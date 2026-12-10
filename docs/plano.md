@@ -39,6 +39,7 @@ que o ponto de entrada roda.
 **Entrega**
 - O Cluaupp usa o front-end da CL++ (lexer, parser, checker) sem copiar
   código. Depende da decisão D1 (`decisoes.md`).
+- A ponte com o front-end em `src/clpp/`.
 - Regras do alvo Roblox em `src/target/`:
   - erro ao usar `@clpp.fs`, `@clpp.sys`, `@clpp.process`, `@clpp.notify`,
     `@clpp.net`, `extern`;
@@ -53,7 +54,8 @@ que o ponto de entrada roda.
 ## Etapa 2: o gerador de Luau (núcleo)
 
 **Entrega**: `src/emit/` transforma a árvore checada em Luau legível, com
-tipos do Luau. Ordem, do mais simples ao mais complexo:
+tipos do Luau, seguindo `sintaxe.md` (o que vira o quê) e `saida-luau.md`
+(como sai). Ordem, do mais simples ao mais complexo:
 
 1. valores, variáveis, `const`, operadores (`.:` vira `..`, `not`, `and`)
 2. `if`, `guard`, `while`, `for in`, intervalos `a .. b` (fim exclusivo)
@@ -100,7 +102,9 @@ tipos do Luau. Ordem, do mais simples ao mais complexo:
 - `cluaupp.toml` (nome, pastas, versão da API).
 - `cluaupp init <nome>`: copia `templates/game/`.
 - `cluaupp build`: compila todos os `.clp`, escolhe Script, LocalScript ou
-  ModuleScript e escreve `default.project.json` do Rojo.
+  ModuleScript e escreve `default.project.json` do Rojo (`src/utils/`).
+- O módulo `Clpp` (`saida-luau.md`, seção 5) vai para o projeto.
+- `out/sourcemap.json` e `cluaupp trace` (`src/target/source-map.clp`).
 - `cluaupp serve`: `build` + `rojo serve`, recompilando ao salvar.
 
 **Testes**
@@ -118,8 +122,8 @@ exemplo.
 
 ## Etapa 6: remotes tipados
 
-**Entrega**: um contrato declarado uma vez gera os dois lados, com a
-validação no servidor gerada (tipos, faixas dos números com tamanho, limite
+**Entrega**: `src/flare/`. Um contrato declarado uma vez gera os dois lados,
+com a validação no servidor gerada (tipos, faixas dos números com tamanho, limite
 de chamadas por jogador).
 
 **Testes**
@@ -153,7 +157,7 @@ na `main` e a versão 2.0.0.
 | `runtime/*` (Luau) | `libs/` | uma lib por vez, etapa 7 |
 | `examples/`, `templates/` | `examples/`, `templates/` | reescrever na sintaxe nova |
 | `docs/` (site Astro) | ideias e textos | reescrever na etapa 8 |
-| `src/*.ts` | nada | lógica de referência, não de código |
+| `src/*.ts` | `src/*.clp` | mesma árvore; destino de cada arquivo em `src/README.md` |
 
 ## Fora do escopo por enquanto
 

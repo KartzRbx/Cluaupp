@@ -12,7 +12,7 @@ jogo/src/Server/Main.clp
 árvore checada
    │
    ▼  src/emit  → texto Luau
-   ▼  src/project → arquivos .luau + default.project.json
+   ▼  src/utils → arquivos .luau + default.project.json
    ▼
 Rojo → Roblox Studio
 ```
@@ -22,7 +22,7 @@ Rojo → Roblox Studio
 | Repositório | Responsável por |
 | --- | --- |
 | **CLpp** | a linguagem: lexer, parser, checker, LSP, extensão do VS Code |
-| **Cluaupp** | o Roblox: regras do alvo, tipos da API, gerador de Luau, projeto e Rojo, remotes, libs |
+| **Cluaupp** | o Roblox: regras do alvo, tipos da API, gerador de Luau, projeto e Rojo, remotes (Flare), libs |
 
 O Cluaupp nunca copia o parser ou o checker: usa os da CL++ (decisão D1).
 Uma mudança de sintaxe acontece uma vez, no CLpp, e o Cluaupp recebe.
@@ -37,7 +37,14 @@ Uma mudança de sintaxe acontece uma vez, no CLpp, e o Cluaupp recebe.
 ## Regras entre as pastas
 
 - `emit/` recebe árvore e devolve texto; não toca em arquivos.
-- `project/` cuida de arquivos e do Rojo; não gera Luau.
+- `utils/` cuida de arquivos e do Rojo; não gera Luau.
 - `api/` só roda quando a versão da API muda; o resultado fica em
   `declarations/`, versionado.
 - `target/` só acrescenta regras ao checker; não muda a linguagem.
+
+## Documentos que definem a saída
+
+- `sintaxe.md`: cada recurso da CL++ e da API do Roblox, e o Luau que gera.
+- `saida-luau.md`: como o Luau gerado é organizado e formatado.
+- `src/README.md`: a árvore de `src/`, que segue a do Cluaupp antigo, com o
+  destino de cada arquivo antigo.

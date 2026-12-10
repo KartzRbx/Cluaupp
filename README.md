@@ -23,6 +23,8 @@ Players.PlayerAdded.Connect(func(Player player) {
 | [`docs/plano.md`](docs/plano.md) | as etapas, o que cada uma entrega e como é testada |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | o caminho de um arquivo `.clp` até o Studio |
 | [`docs/decisoes.md`](docs/decisoes.md) | as decisões de sintaxe e as que ainda estão em aberto |
+| [`docs/sintaxe.md`](docs/sintaxe.md) | cada recurso da CL++ e do Roblox, e o Luau que ele gera |
+| [`docs/saida-luau.md`](docs/saida-luau.md) | como o Luau gerado é organizado e formatado |
 | [`src/`](src/README.md) | o Cluaupp, em CL++ |
 | [`tests/`](tests/README.md) | os testes de cada etapa |
 

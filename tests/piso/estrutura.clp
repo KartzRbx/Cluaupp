@@ -5,7 +5,7 @@ link @clpp.fs as Fs
 link @clpp.text as Text
 
 const array<string> FOLDERS = {
-    "src/cli", "src/target", "src/emit", "src/api", "src/project", "src/remotes",
+    "src/cli", "src/clpp", "src/target", "src/emit", "src/api", "src/utils", "src/flare",
     "api/dump", "api/overrides", "api/fixtures", "declarations", "libs",
     "templates/game", "examples",
     "tests/check", "tests/emit", "tests/run", "tests/api", "tests/project"
@@ -13,6 +13,7 @@ const array<string> FOLDERS = {
 
 const array<string> DOCUMENTS = {
     "README.md", "docs/plano.md", "docs/arquitetura.md", "docs/decisoes.md",
+    "docs/sintaxe.md", "docs/saida-luau.md",
     "src/cluaupp.clp", "legacy/LEGACY.md"
 }
 

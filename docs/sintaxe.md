@@ -1,0 +1,480 @@
+# Sintaxe: da CL++ para o Luau do Roblox
+
+Cada recurso da CL++, o que ele vira no Luau, e cada recurso do Luau e do
+Roblox, como se escreve em CL++. Este é o contrato do gerador (`src/emit/`):
+cada linha das tabelas vira um teste em `tests/emit/` e, quando dá para rodar
+fora do Studio, em `tests/run/`.
+
+Regras que valem para tudo:
+
+1. **A CL++ não muda para caber no Roblox.** O programa faz a mesma coisa no
+   `clpp-boot` e no Roblox. Onde o Luau se comporta diferente (índice a partir
+   de 1, divisão, texto), o gerador corrige, e isso está escrito aqui.
+2. **O Roblox entra pela CL++.** Os nomes da API ficam iguais aos do Studio;
+   a forma de escrever é a da CL++ (`.` nos métodos, `::` nos enums, tipo na
+   variável).
+3. **O que não existe no Roblox é erro no `cluaupp check`,** nunca um Luau que
+   quebra rodando.
+
+Fontes conferidas: luau.org (sintaxe, tipos, biblioteca, desempenho),
+create.roblox.com (API e guias), e o comportamento real do `clpp-boot` 0.1.2
+para cada caso marcado com *(medido)*.
+
+Legenda do estado: **decidido**, **proposto** (falta o seu ok), **aberto**
+(há opções; ver `decisoes.md`).
+
+---
+
+## 1. Arquivos e scripts
+
+| CL++ | Luau gerado | Estado |
+| --- | --- | --- |
+| arquivo `Main.clp` | `Main.luau` (ou `Main.server.luau` / `Main.client.luau`) | decidido |
+| `!server` no topo | Script (`.server.luau`) | decidido (S7) |
+| `!client` no topo | LocalScript (`.client.luau`) | decidido (S7) |
+| `!module` ou nada | ModuleScript (`.luau`) | decidido (S7) |
+| `!as Nome` | nome do ModuleScript no Rojo | decidido |
+| `!native` no topo | `--!native` | proposto |
+| código solto no arquivo | roda quando o script começa (Script) ou no primeiro `require` (módulo), igual ao Luau | decidido |
+| todo arquivo gerado | começa com `--!strict` | decidido |
+
+`--!native` só ajuda em scripts de servidor (e clientes Android): o checker
+avisa quando aparece num `!client`.
+
+## 2. Comentários
+
+| CL++ | Luau | Estado |
+| --- | --- | --- |
+| `<< nota` | não vai para a saída | proposto |
+| `<<[ ... ]>>` | não vai para a saída | proposto |
+| `<<{ documentação }>>` sobre uma declaração | `--[=[ documentação ]=]` sobre a função ou tipo (formato que o Studio e o Moonwave leem) | proposto |
+
+A saída não leva os comentários comuns porque ela é gerada, não lida para
+manutenção; quem lê o código lê o `.clp`. A documentação vai junto porque o
+autocomplete do Studio mostra.
+
+## 3. Tipos
+
+| CL++ | Luau | Observação |
+| --- | --- | --- |
+| `number` | `number` | inteiro; o Luau só tem double: exato até 2^53 |
+| `float` | `number` | |
+| `i8`..`i64`, `u8`..`u64` | `number` | `i64`/`u64` só até 2^53 no Roblox: literal maior é erro no check |
+| `f16`, `f32`, `f64` | `number` | |
+| `string` | `string` | |
+| `bool` | `boolean` | |
+| `void` | `()` no retorno | |
+| `auto` | o tipo inferido, escrito por extenso | |
+| `any` | `any` | |
+| `optional<T>` | `T?` | |
+| `array<T>` | `{ T }` | |
+| `dictionary<K, V>` | `{ [K]: V }` | |
+| `func` | `(...any) -> ...any` | |
+| `func<A, B, R>` | `(A, B) -> R` | `func<void>` vira `() -> ()` |
+| `def X` | `type X` exportado + tabela de classe (seção 9) | |
+| `enum class E` | `type E` união com tag (seção 10) | |
+| `def Money = number` | `type Money = number` | |
+| `Base & { ... }` | `Base & { ... }` | o Luau tem interseção igual |
+| `template<T>` | genérico `<T>` | |
+
+Os números com tamanho não "dão a volta" nem na CL++ *(medido:
+`(u8 250) + (u8 10)` dá `260`)*, então viram `number` sem custo. A faixa é
+conferida na compilação e na validação dos remotes (seção 18).
+
+## 4. Valores
+
+| CL++ | Luau | Estado |
+| --- | --- | --- |
+| `42`, `0xFF`, `0b101`, `1_000` | igual | decidido |
+| `255u8`, `0.5f32` | `255`, `0.5` | decidido |
+| `2.5` | `2.5` | decidido |
+| `"texto"`, `'texto'` | `"texto"` | decidido |
+| `` `x=${x}` `` | `` `x={x}` `` (com a conversão da seção 6 quando precisa) | decidido |
+| `true`, `false` | igual | decidido |
+| `null` | `nil` | decidido |
+| `{ 1, 2, 3 }` | `{ 1, 2, 3 }` | decidido |
+| `array<number>(1, 2)` | `{ 1, 2 }` | decidido |
+| `{ a = 1, ["b c"] = 2 }` | `{ a = 1, ["b c"] = 2 }` | decidido |
+| `comptime { ... }` | o valor já calculado, escrito como literal | decidido |
+| `(f32 x)` | `x` | decidido |
+| `(number f)` com `f` float | `Clpp.whole(f)` (erro se tiver fração, como na CL++) | proposto |
+
+*(medido)* `(number -2.7)` é erro na CL++, não arredonda: o gerador mantém.
+
+## 5. Operadores
+
+| CL++ | Luau | Observação |
+| --- | --- | --- |
+| `+ - *` | igual | |
+| `/` entre `float` | `/` | |
+| `/` entre `number` | `a // b` se os dois são sem sinal (`u8`..`u64`) ou constantes positivas; senão `Clpp.idiv(a, b)` | a CL++ trunca para zero *(medido: `-7 / 2` = `-3`)*, o `//` do Luau arredonda para baixo (`-4`) |
+| `%` entre `number` | `a % b` nos mesmos casos; senão `Clpp.imod(a, b)` | *(medido: `-7 % 2` = `-1` na CL++, `1` no Luau)* |
+| `== != < <= > >=` | `== ~= < <= > >=` | |
+| `and or not` (`!`) | `and or not` | |
+| `.:` | `..` (seção 6) | |
+| `& \| ^` | `bit32.band`, `bit32.bor`, `bit32.bxor` | 32 bits no Roblox: o check recusa constantes maiores |
+| `shl`, `shr` | `bit32.lshift`, `bit32.rshift` | idem |
+| `c ? a : b` | `if c then a else b` | |
+| `x += 1` (e `-= *= /= %=`) | `x += 1` | o Luau tem os mesmos |
+| `x++`, `x--` | `x += 1`, `x -= 1` | só como comando |
+| `a .. b` (intervalo) | só dentro de `for` (seção 8) | fim exclusivo |
+| `x:is<T>`, `x:isnt<T>` | seção 11 | |
+
+## 6. Texto
+
+| CL++ | Luau | Observação |
+| --- | --- | --- |
+| `"a" .: b` com `b` string | `"a" .. b` | |
+| `"a" .: n` com `n` number | `"a" .. n` | inteiros saem iguais (`3`) |
+| `"a" .: f` com `f` float | `"a" .. Clpp.text(f)` | *(medido)* a CL++ escreve `2.0`, o Luau `2` |
+| `.:` com `bool`, `null`, array, def, enum | `Clpp.text(v)` | a CL++ escreve `{1, 2}`, `E::A(3)`, `null` |
+| `` `${x}` `` | `` `{x}` `` ou `` `{Clpp.text(x)}` `` | mesma regra |
+| `len(s)` | `utf8.len(s)` | *(medido)* `len("ação")` = 4: conta letras, não bytes |
+| `s[i]` | `Clpp.char(s, i)` | letra, a partir de 0 |
+| `Text.upper(s)`, `lower` | `string.upper(s)`, `string.lower(s)` | |
+| `Text.split(s, ",")` | `string.split(s, ",")` | o retorno vira array da CL++ (já começa em 1 no Luau, índices corrigidos no uso) |
+| demais funções de `@clpp.text` | uma por uma no `src/emit/README.md`, na etapa 2 | |
+
+O tipo é conhecido na compilação, então o `Clpp.text` só aparece onde é
+preciso: texto com texto e texto com inteiro saem como `..` puro.
+
+## 7. Variáveis e constantes
+
+| CL++ | Luau |
+| --- | --- |
+| `number x = 1` | `local x: number = 1` |
+| `auto x = 1` | `local x = 1` |
+| `const number MAX = 5` | `local MAX = 5` (o check já impede reatribuir) |
+| `const` com array ou dicionário | `local X = table.freeze({ ... })` |
+| variável sem valor `number x` | `local x: number = 0` (o valor padrão da CL++) |
+
+O Luau tem um `const` novo, mas recente; o gerador não depende dele.
+
+## 8. Controle de fluxo
+
+| CL++ | Luau |
+| --- | --- |
+| `if (c) { } else if (d) { } else { }` | `if c then elseif d then else end` |
+| `guard (c) else { return }` | `if not c then return end` |
+| `while (c) { }` | `while c do end` |
+| `do { } while (c)` | `repeat until not (c)` |
+| `for (number i in 0 .. n)` | `for i = 0, n - 1 do` |
+| `for (number i in a .. b)` com expressões | `for i = a, b - 1 do` |
+| `for (T v in lista)` | `for _, v in lista do` |
+| `for (K k in dicionario)` | `for k in dicionario do` |
+| `break`, `continue` | `break`, `continue` |
+| `match` | cadeia de `if` (seção 10) |
+| `defer x` | seção 13 |
+| `return x` | `return x` |
+
+O intervalo da CL++ exclui o fim *(medido)*, por isso o `- 1`. Com constante
+o gerador já faz a conta: `0 .. 5` vira `for i = 0, 4 do`.
+
+## 9. Funções e `def`
+
+### Funções
+
+| CL++ | Luau |
+| --- | --- |
+| `number Add(number a, number b) { }` | `local function Add(a: number, b: number): number end` |
+| `export number Add(...)` | função do módulo, no `return` final |
+| `template<T> T Last(array<T> v)` | `local function Last<T>(v: { T }): T` |
+| `func (number x) -> number { }` | `function(x: number): number end` |
+| closure (usa variável de fora) | closure do Luau, igual |
+| `!deprecated("motivo")` | `@deprecated` na função |
+| `!test` / `void TestX()` | não vai para o build; roda no `cluaupp test` |
+
+Os nomes ficam como foram escritos: `Add` continua `Add`. Nome que é palavra
+do Luau (`end`, `local`, `then`, `elseif`, `repeat`, `until`, `function`,
+`nil`) ganha `_` no fim.
+
+### `def`
+
+```clpp
+def Hero {
+    string Name
+    number Health = 100
+
+    void Hit(number damage) {
+        @Health -= damage
+    }
+}
+
+Hero ada = Hero { Name = "Ada" }
+ada.Hit(30)
+```
+
+```lua
+export type Hero = {
+	Name: string,
+	Health: number,
+	Hit: (self: Hero, damage: number) -> (),
+}
+
+local Hero = {}
+Hero.__index = Hero
+
+function Hero.Hit(self: Hero, damage: number)
+	self.Health -= damage
+end
+
+local ada: Hero = setmetatable({ Name = "Ada", Health = 100 }, Hero) :: any
+ada:Hit(30)
+```
+
+| CL++ | Luau |
+| --- | --- |
+| `Hero { Name = "Ada" }` | `setmetatable({ Name = "Ada", Health = 100 }, Hero)`: todos os campos, sempre na ordem da declaração |
+| `@Health` | `self.Health` |
+| `@this` | `self` |
+| `ada.Hit(30)` | `ada:Hit(30)` |
+| `def Boss:Hero` | `setmetatable(Boss, { __index = Hero })` e o tipo `Hero & { ... }` |
+| `abstract def`, `final def` | igual a `def`; a regra é só do check |
+| `value def` | tabela congelada (`table.freeze`) e `__eq` comparando os campos |
+| `!private` | campo normal; a regra é só do check |
+| `operator +` (e `- * / % == <`) | `__add`, `__sub`, `__mul`, `__div`, `__mod`, `__eq`, `__lt` |
+
+Criar o objeto com todos os campos de uma vez, sempre na mesma ordem, dá a
+todos os objetos o mesmo formato de tabela: é o que o guia de desempenho do
+Luau pede.
+
+## 10. Enums e `match`
+
+```clpp
+enum class Shape {
+    Circle(float r),
+    Rect(float w, float h),
+    Point
+}
+```
+
+```lua
+export type Shape =
+	{ kind: "Circle", r: number }
+	| { kind: "Rect", w: number, h: number }
+	| { kind: "Point" }
+
+local Shape = {
+	Circle = function(r: number): Shape return { kind = "Circle", r = r } end,
+	Rect = function(w: number, h: number): Shape return { kind = "Rect", w = w, h = h } end,
+	Point = table.freeze({ kind = "Point" }) :: Shape,
+}
+```
+
+| CL++ | Luau |
+| --- | --- |
+| `Shape::Circle(2.0)` | `Shape.Circle(2.0)` |
+| `Shape::Point` | `Shape.Point` (uma tabela só, congelada) |
+| `match (s) { Shape::Circle(r) => ... }` | `if s.kind == "Circle" then local r = s.r ... elseif ...` |
+| `_ =>` | `else` |
+| `A, B =>` | `if s.kind == "A" or s.kind == "B" then` |
+| `match` sobre número ou texto | `if v == 1 then ... elseif v == 2 then` |
+
+O formato `{ kind = "..." }` é a "união com tag" do próprio Luau: o checker
+do Studio entende e estreita o tipo dentro de cada `if`.
+
+## 11. `optional`, `null` e testes de tipo
+
+| CL++ | Luau |
+| --- | --- |
+| `optional<Part> p = null` | `local p: Part? = nil` |
+| `if (p != null)` / `if (p)` | `if p ~= nil then` / `if p then` |
+| `guard (p) else { return }` | `if not p then return end` |
+| `x:is<string>` | `type(x) == "string"` |
+| `x:is<number>` | `type(x) == "number" and x % 1 == 0` |
+| `x:is<float>` | `type(x) == "number"` |
+| `x:is<Vector3>` (tipo de dado do Roblox) | `typeof(x) == "Vector3"` |
+| `x:is<Part>` (instância) | `typeof(x) == "Instance" and x:IsA("Part")` |
+| `x:is<Hero>` (def) | `Clpp.isDef(x, Hero)` (sobe a herança) |
+| `x:is<A \| B>` | os testes unidos por `or` |
+| `x:isnt<T>` | `not (...)` |
+
+## 12. Coleções
+
+| CL++ | Luau | Observação |
+| --- | --- | --- |
+| `a[i]` | `a[i + 1]` | a CL++ começa em 0; com constante, `a[0]` vira `a[1]` |
+| `len(a)` | `#a` | |
+| `push(a, v)` | `table.insert(a, v)` | |
+| `pop(a)` | `table.remove(a)` | |
+| `insert(a, i, v)` | `table.insert(a, i + 1, v)` | |
+| `remove(a, i)` | `table.remove(a, i + 1)` | |
+| `find(a, v)` | `(table.find(a, v) or 0) - 1` | *(medido)* a CL++ devolve o índice ou `-1` |
+| `find(d, k)` (dicionário) | `d[k] ~= nil` | devolve `bool` |
+| `sort(a)` | `table.sort(a)` | |
+| `freeze(x)`, `unfreeze`, `isfreeze` | `table.freeze(x)`, `table.clone(x)`, `table.isfrozen(x)` | |
+| `d[k]` (leitura) | `d[k]`; no build de depuração `Clpp.get(d, k)` | ver abaixo |
+
+*(medido)* Ler uma chave que não existe, ou um índice fora do array, é erro na
+CL++. O Luau devolve `nil` em silêncio. Proposta: `cluaupp build` gera o
+acesso direto (rápido), `cluaupp build --debug` e os testes geram o acesso
+conferido, que dá o mesmo erro da CL++. Ver D6.
+
+## 13. Erros
+
+| CL++ | Luau |
+| --- | --- |
+| `report("texto")` | `error("texto", 0)` |
+| `report(NotFound { ... })` | `error(setmetatable({ ... }, NotFound), 0)` |
+| `try { A } catch (NotFound e) { B } catch (e) { C }` | `local ok, err = pcall(function() A end)` e, se falhou, `if Clpp.isDef(err, NotFound) then B else C end` |
+| `return`, `break`, `continue` dentro do `try` | o gerador devolve um marcador do `pcall` e repete a ação fora dele |
+| `defer x` | o corpo da função vai para um `pcall`, e o `x` roda depois, com erro ou sem |
+| `assert(c, "msg")` | `assert(c, "msg")` |
+
+O `try` e o `defer` são os únicos pontos em que a saída precisa de mais de
+uma linha por linha da CL++. O formato exato fica em `saida-luau.md`.
+
+## 14. Módulos
+
+| CL++ | Luau |
+| --- | --- |
+| `link "./Enemies.clp" as Enemies` | `local Enemies = require(script.Parent.Enemies)` (caminho calculado pela árvore do Rojo) |
+| `link "../Shared/Util.clp" as Util` | `require(script.Parent.Parent.Shared.Util)` |
+| `export` | a declaração entra na tabela do `return` do módulo |
+| sem `export` | `local`, invisível fora |
+| `link @roblox.Players as Players` | `local Players = game:GetService("Players")` |
+| `link @clpp.math as Math` | nada: as chamadas viram `math.*` direto (seção 15) |
+
+Um `require` por arquivo, sempre no topo, na ordem dos `link`.
+
+## 15. Biblioteca padrão da CL++ no Roblox
+
+| Módulo | No Roblox | Vira |
+| --- | --- | --- |
+| `@clpp.math` | sim | `math.*` (`sqrt`, `floor`, `max`, `clamp`, `round`…) e `math.pi` |
+| `@clpp.text` | sim | `string.*`, `utf8.*` |
+| `@clpp.table` | sim | `table.*` |
+| `@clpp.random` | sim | `Random.new()` do Roblox |
+| `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode` |
+| `@clpp.time` | em parte | `Time.clock()` → `os.clock()`; `Time.now()` → `os.time()`; `Time.sleep` é erro: use `Task.wait` |
+| `@clpp.vec` | sim | `Vec3` → `Vector3`, `Vec2` → `Vector2` |
+| `@clpp.collections` | sim | gerado do próprio `.clp` |
+| `@clpp.tasks` | não | o Roblox tem o `task` de verdade (seção 17) |
+| `@clpp.fs`, `path`, `io`, `env`, `process`, `sys`, `notify`, `net`, `https`, `crypto`, `regex` | não | erro no check, com a alternativa na mensagem |
+| `extern "c"` | não | erro no check |
+| `post(x)` | sim | `print(x)` (com `Clpp.text` se `x` não for texto ou inteiro) |
+| `warn(x)` | sim | `warn(x)` |
+| `args()` | não | erro no check |
+
+## 16. A API do Roblox
+
+### Serviços e globais
+
+| Luau | CL++ |
+| --- | --- |
+| `game:GetService("Players")` | `link @roblox.Players as Players` |
+| `game` | `Game` |
+| `workspace` | `Workspace` |
+| `script` | `Script` |
+| `Enum.Material.Neon` | `Enum.Material::Neon` |
+
+### Instâncias
+
+| Luau | CL++ |
+| --- | --- |
+| `Instance.new("Part")` + propriedades + `Parent` | `Part p = Part { Size = Vector3(4, 1, 2), Parent = Workspace }` |
+| `part.Name` | `part.Name` |
+| `part:Destroy()` | `part.Destroy()` |
+| `part:Clone()` | `Part copia = part.Clone()` |
+| `x:IsA("Part")` | `x:is<Part>` |
+| `obj:FindFirstChild("Door")` | `optional<Part> door = obj.FindFirstChild("Door")` (S4) |
+| `obj:WaitForChild("Door")` | `Part door = obj.WaitForChild("Door")` |
+| `obj:WaitForChild("Door", 5)` | `optional<Part> door = obj.WaitForChild("Door", 5)` |
+| `obj:FindFirstChildOfClass("Humanoid")` | `optional<Humanoid> h = obj.FindFirstChildOfClass("Humanoid")` (o tipo vem do texto) |
+| `obj:GetChildren()` | `array<Instance> filhos = obj.GetChildren()` |
+| `obj:GetAttribute("Hp")` | `optional<number> hp = obj.GetAttribute("Hp")` (gera a conferência do tipo) |
+| `obj:SetAttribute("Hp", 10)` | `obj.SetAttribute("Hp", 10)` |
+
+Criando com `Part { ... }`, a saída é sempre:
+
+```lua
+local p = Instance.new("Part")
+p.Size = Vector3.new(4, 1, 2)
+p.Parent = workspace
+```
+
+com o `Parent` por último, como a Roblox recomenda (evita replicação e
+eventos repetidos), não importa a ordem em que foi escrito.
+
+### Tipos de dados
+
+| Luau | CL++ |
+| --- | --- |
+| `Vector3.new(1, 2, 3)` | `Vector3(1, 2, 3)` |
+| `Vector3.zero`, `Vector3.yAxis` | igual |
+| `CFrame.new(pos)`, `CFrame.Angles(0, math.pi, 0)` | `CFrame(pos)`, `CFrame.Angles(0, Math.pi, 0)` |
+| `cf:Inverse()` | `cf.Inverse()` |
+| `Color3.fromRGB(255, 0, 0)` | `Color3.fromRGB(255, 0, 0)` |
+| `UDim2.fromScale(1, 1)` | `UDim2.fromScale(1, 1)` |
+| `a + b`, `cf * cf`, `v * 2` | igual: os operadores vêm das declarações |
+| `v.X`, `v.Magnitude`, `v.Unit` | igual |
+
+Regra: `Tipo(...)` é o construtor (`.new`); funções estáticas continuam com
+`.` também no Luau; métodos de um valor viram `:`.
+
+### Eventos
+
+| Luau | CL++ |
+| --- | --- |
+| `sig:Connect(function(hit) end)` | `sig.Connect(func(BasePart hit) { })` (S2) |
+| `sig:Once(fn)` | `sig.Once(fn)` |
+| `sig:Wait()` | `auto hit = sig.Wait()` |
+| `sig:ConnectParallel(fn)` | `sig.ConnectParallel(fn)` (só em script sob um `Actor`) |
+| `conn:Disconnect()` | `conn.Disconnect()` |
+
+Proposto (S8): nos lugares em que o tipo da função já é conhecido, como no
+`Connect`, os tipos dos parâmetros podem ser omitidos:
+`part.Touched.Connect(func(hit) { })`, com `hit` sendo `BasePart`. É uma
+mudança na CL++ (repositório CLpp), útil fora do Roblox também.
+
+## 17. Esperar e rodar em paralelo
+
+| Luau | CL++ |
+| --- | --- |
+| `task.wait(1)` | `Task.wait(1.0)` |
+| `task.spawn(fn)` | `Task.spawn(fn)` |
+| `task.defer(fn)` | `Task.defer(fn)` |
+| `task.delay(2, fn)` | `Task.delay(2.0, fn)` |
+| `task.cancel(t)` | `Task.cancel(t)` |
+| `task.desynchronize()`, `task.synchronize()` | `Task.desynchronize()`, `Task.synchronize()` |
+| `wait`, `spawn`, `delay` (antigos) | não existem na CL++: o check sugere o `Task` |
+
+`link @roblox.task as Task` (biblioteca global do Luau, não serviço: não gera
+`GetService`). O check recusa `require` (um `link` usado) dentro de um trecho
+dessincronizado.
+
+## 18. Remotes
+
+Etapa 6. O jeito básico (o `RemoteEvent` do Roblox) funciona desde a etapa 3,
+com a API normal:
+
+```clpp
+RemoteEvent buy = Storage.WaitForChild("BuyItem")
+buy.OnServerEvent.Connect(func(Player player, any itemId) {
+    guard (itemId:is<string>) else {
+        return
+    }
+})
+```
+
+O jeito tipado, com a validação gerada, está em aberto (D5).
+
+## 19. O que o Luau tem e a CL++ ainda não
+
+| Luau | Decisão |
+| --- | --- |
+| várias respostas: `local ok, err = pcall(f)`, `local x, y, z = cf:ToEulerAnglesXYZ()` | aberto (D7) |
+| funções com `...` (vários argumentos) | as da API funcionam (as declarações sabem); a CL++ não ganha `...` por enquanto |
+| metatabelas livres, `__index` como função | não exposto; o `def` cobre o uso normal |
+| `coroutine` | não exposto; o `Task` cobre |
+| `buffer` | `link @roblox.buffer as Buffer`, API igual |
+| `vector` (o tipo nativo) | não exposto; no Roblox se usa `Vector3` |
+| `string.format`, padrões do Lua (`gsub`, `match`) | `link @roblox.string as LuaString`, API igual |
+| `getfenv`, `setfenv`, `loadstring` | nunca: atrapalham as otimizações do Luau |
+
+## 20. Fora do alvo Roblox
+
+Recusado no `cluaupp check`, com a mensagem dizendo o que usar:
+`extern`, `args()`, `Time.sleep`, os módulos de sistema (`fs`, `path`, `io`,
+`env`, `process`, `sys`, `notify`, `net`, `https`, `crypto`, `regex`),
+`@clpp.tasks` e constantes de bits acima de 32.

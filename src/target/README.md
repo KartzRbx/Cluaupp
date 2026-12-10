@@ -1,11 +1,12 @@
-# src/target/ — o alvo Roblox no checker
+# src/target/: o alvo Roblox
 
-O que muda quando o código vai para o Roblox:
+As regras que o Roblox acrescenta ao checker da CL++ e as análises do projeto
+inteiro. Vem de `legacy/src/target/` (mapa arquivo a arquivo em
+`src/README.md`).
 
-- módulos que não existem lá viram erro (`@clpp.fs`, `@clpp.sys`,
-  `@clpp.process`, `@clpp.notify`, `extern`);
-- `!server`, `!client` e `!module` dizem onde o arquivo roda, e o checker
-  recusa API do lado errado (DataStore no cliente, PlayerGui no servidor);
-- números com tamanho (`u8`, `i32`) viram `number`, com a faixa conferida.
-
-Etapa 1.
+- Etapa 1: módulos proibidos (`roblox.clp`), `!server` / `!client`
+  (`context.clp`), mensagens (`diagnostics.clp`).
+- Etapa 3: serviços (`services.clp`), trechos paralelos (`parallel.clp`).
+- Etapa 4: árvore do jogo (`datamodel.clp`), mapa de linhas
+  (`source-map.clp`), cache (`cache.clp`).
+- Etapa 6: autoridade do servidor e segurança dos remotes.
