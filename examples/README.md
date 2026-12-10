@@ -1,15 +1,7 @@
-# Sample game
+# examples/ — jogos de exemplo
 
-Same Roblox service tree as `cluaupp init` (`templates/game`). Language samples: [CL++ examples](https://github.com/KartzRbx/CLPP/tree/main/examples).
+Projetos completos em CL++ que também servem de teste de ponta a ponta.
+Os exemplos antigos (`legacy/examples/`) usam a sintaxe antiga e servem
+só de referência do que reescrever.
 
-| Folder | Rojo | Tag |
-| --- | --- | --- |
-| `src/ServerScriptService/*.server.clpp` | Script | server |
-| `src/StarterPlayer/StarterPlayerScripts/*.client.clpp` | LocalScript | client |
-| `src/StarterPlayer/StarterCharacterScripts/*.client.clpp` | LocalScript (character) | client |
-| `src/ReplicatedStorage/Shared/*.clp` / `*.clh` | ModuleScript | none |
-
-```bash
-cd examples/game
-npx cluaupp build .
-```
+Etapa 8.

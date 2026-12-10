@@ -1,34 +1,21 @@
-node_modules/
-vendor/
-*.tgz
-*.log
+# Saída do Cluaupp e do Rojo em projetos de teste
+out/
 build/
+*.rbxl
+*.rbxlx
+*.rbxm
+
+# Bytecode da CL++
+*.clpb
+
+# Sistema e segredos
 .DS_Store
+*.log
 .env
 .env.*
-!.env.example
 *.pem
 *.key
 credentials.json
-secrets.json
-.vercel
-.rojo.pid
-.cluaupp-watch.lock
-.cluaupp/
 
-# API registry cache / large normalized profiles (regenerate with cluaupp api generate)
-api/.cache/
-api/normalized/
-api/generated/
-api/snapshots/
-
-# Local playground from `npm run dev` — never part of the CLI
-/game/
-/site/
-/Packages/
-/Packages/
-/libs/
-/out/
-/wally.toml
-/default.project.json
-/cluaupp.config.json
+# Dependências do host antigo, se alguém rodar algo em legacy/
+node_modules/
