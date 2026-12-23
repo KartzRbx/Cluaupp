@@ -8,6 +8,9 @@ build/
 # Bytecode da CL++
 *.clpb
 
+# Onde está a CL++ nesta máquina
+clpp_packages/*.path
+
 # Sistema e segredos
 .DS_Store
 *.log

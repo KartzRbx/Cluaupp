@@ -1,0 +1,18 @@
+524288
+75025
+394
+ababab!
+6.0
+true
+line	tab "quoted"
+true
+144
+145
+146
+{1, 4, 9, 16, 25}
+5 25
+true
+{{"a", "b"}, {}, {"cc"}}
+true
+frozen: cannot change a frozen value (it was frozen with freeze(); call unfreeze() first)
+{0.5, 1.5}

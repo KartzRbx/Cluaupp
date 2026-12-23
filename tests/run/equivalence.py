@@ -1,0 +1,167 @@
+"""Traduz programas da CL++ para Luau, roda e compara com a saida da CL++.
+
+  python tests/run/equivalence.py [--clpp PASTA_DA_CLPP] [--strict] [nome...]
+
+Usa os golden da CL++ (tests/golden) e os de tests/run. Cada .clp roda em
+paralelo, na propria pasta temporaria. Ferramentas: clpp-boot, clpp-vm, luau e
+(com --strict) luau-lsp, no PATH ou nas variaveis CLPP_BIN, LUAU e LUAU_LSP.
+
+Os de tests/emit comparam o texto do Luau gerado com o .luau ao lado
+(--update grava de novo; confira o diff antes de commitar).
+"""
+import argparse, concurrent.futures as cf, difflib, glob, os, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+EXE = ".exe" if os.name == "nt" else ""
+
+# Programas que nao fazem sentido no Roblox, com o motivo.
+SKIP = {
+    "ffi": "extern", "ffi_structs": "extern", "sys_machine": "@clpp.sys",
+    "time_json": "HttpService: testado na F24", "tasks": "@clpp.tasks", "tasks_wait": "@clpp.tasks", "teste": "sem .out",
+}
+
+# Programas que so valem ate uma linha: depois dela usam o HttpService.
+UNTIL = {"state_machine": 20}
+
+
+def known(name, line):
+    """Avisos que vem do proprio programa de teste, nao do gerador."""
+    if "Unused" in line:
+        # Nomes que o .clp declara e nao usa; o Clpp sobrando seria nosso.
+        return "'Clpp'" not in line
+    if "Unknown global 'game'" in line:
+        return True
+    # `a and x ~= "(" or b and x ~= "["`: o Luau acha que x ja e "(" no segundo.
+    if name == "collections" and 'cannot be compared with "["' in line:
+        return True
+    # O Luau esquece o `if not player then return end` depois de `player and ...`.
+    return name == "returns" and "could be nil" in line
+
+
+def tool(name, env, pattern):
+    if os.environ.get(env):
+        return os.environ[env]
+    stored = sorted(glob.glob(os.path.expanduser(pattern)))
+    return stored[-1] if stored else shutil.which(name) or name
+
+
+def run(cmd, **kw):
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, **kw)
+    return p.returncode, p.stdout, p.stderr
+
+
+def build(sources, output, cmd, cwd):
+    """So compila de novo quando algum fonte mudou."""
+    files = glob.glob(os.path.join(sources, "**", "*.clp"), recursive=True)
+    if os.path.exists(output) and all(os.path.getmtime(f) < os.path.getmtime(output) for f in files):
+        return 0, "", ""
+    return run(cmd, cwd=cwd)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--clpp", default=os.path.join(os.path.dirname(ROOT), "CL++"))
+    ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--keep", help="pasta onde deixar o Luau gerado")
+    ap.add_argument("--update", action="store_true", help="grava os .luau de tests/emit")
+    ap.add_argument("-v", action="store_true")
+    ap.add_argument("names", nargs="*")
+    a = ap.parse_args()
+    bins = os.environ.get("CLPP_BIN", os.path.join(a.clpp, "bootstrap", "target", "release"))
+    boot, vm = (os.path.join(bins, n + EXE) for n in ("clpp-boot", "clpp-vm"))
+    luau = tool("luau", "LUAU", "~/.rokit/tool-storage/luau-lang/luau/*/luau" + EXE)
+    lsp = tool("luau-lsp", "LUAU_LSP", "~/.rokit/tool-storage/johnnymorganz/luau-lsp/*/luau-lsp" + EXE)
+    work = a.keep or tempfile.mkdtemp(prefix="cluaupp-")
+    os.makedirs(work, exist_ok=True)
+    emitter = os.path.join(work, "emit.clpb")
+    # O compilador da CL++ rodando na VM: bem mais rapido que no interpretador.
+    compiler = os.path.join(work, "clpp.clpb")
+    build(os.path.join(a.clpp, "src"), compiler, [boot, "--no-check", "src/clpp.clp", "src/clpp.clp", compiler], a.clpp)
+    code, out, err = build(os.path.join(ROOT, "src"), emitter, [vm, compiler, "src/emit.clp", emitter], ROOT)
+    if code:
+        sys.exit("nao compilou o emissor:\n" + out + err)
+
+    env = dict(os.environ, CLPP_STD=os.environ.get("CLPP_STD", os.path.join(a.clpp, "std")).replace("\\", "/"))
+    cases = []
+    for folder in (os.path.join(a.clpp, "tests", "golden"), HERE):
+        for path in sorted(glob.glob(os.path.join(folder, "*.clp"))):
+            name = os.path.splitext(os.path.basename(path))[0]
+            if a.names and name not in a.names:
+                continue
+            cases.append((name, path, True))
+            if folder == HERE:
+                # Os daqui tambem sem --checked: e o codigo que vai para o jogo.
+                cases.append((name, path, False))
+
+    shapes = os.path.join(os.path.dirname(HERE), "emit")
+    for path in sorted(glob.glob(os.path.join(shapes, "*.clp"))):
+        name = os.path.splitext(os.path.basename(path))[0]
+        if not a.names or name in a.names:
+            cases.append((name, path, None))
+
+    def shape(name, path):
+        folder = os.path.join(work, "emit-" + name)
+        os.makedirs(folder, exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "runtime", "Clpp.luau"), folder)
+        code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")], cwd=shapes, env=env)
+        if code:
+            return name, "EMIT", (out + err).strip()
+        got = open(os.path.join(folder, "u0.luau"), encoding="utf-8").read()
+        if a.update:
+            open(path[:-4] + ".luau", "w", encoding="utf-8", newline="\n").write(got)
+        want = open(path[:-4] + ".luau", encoding="utf-8").read()
+        if got != want:
+            diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
+            return name, "DIFF", "\n".join(diff)
+        code, out, err = run([lsp, "analyze", "--platform=standard", "u0.luau"], cwd=folder) if a.strict else (0, "", "")
+        notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
+        return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
+
+    def one(case):
+        if case[2] is None:
+            return shape(*case[:2])
+        name, path, checked = case
+        if name in SKIP or not os.path.exists(path[:-4] + ".out"):
+            return name, "SKIP", SKIP.get(name, "sem .out")
+        folder = os.path.join(work, name if checked else name + "-solto")
+        os.makedirs(folder, exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "runtime", "Clpp.luau"), folder)
+        try:
+            code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=os.path.dirname(path), env=env)
+            if code:
+                return name, "EMIT", (out + err).strip()
+            code, out, err = run([luau, "u0.luau"], cwd=folder)
+        except subprocess.TimeoutExpired:
+            return name, "TIME", "passou de 60 s"
+        # Diferencas aceitas (o motivo esta em tests/run/diferencas/README.md).
+        accepted = os.path.join(HERE, "diferencas", name + ".out")
+        limit = UNTIL.get(name)
+        want = open(accepted if os.path.exists(accepted) else path[:-4] + ".out", encoding="utf-8").read().replace("\r", "").rstrip()
+        got = out.replace("\r", "").rstrip()
+        if limit:
+            want, got, err = "\n".join(want.split("\n")[:limit]), "\n".join(got.split("\n")[:limit]), ""
+        if got != want:
+            diff = "\n".join(list(difflib.unified_diff(want.split("\n"), got.split("\n"), "clpp", "luau", lineterm="", n=0))[2:14])
+            return name, "DIFF", diff + ("\n" + err.strip()[:600] if err.strip() else "")
+        if a.strict:
+            files = [f for f in os.listdir(folder) if f.startswith("u")]
+            code, out, err = run([lsp, "analyze", "--platform=standard"] + files, cwd=folder)
+            notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
+            if notes:
+                return name, "LINT", "\n".join(notes[:8] + ([f"... {len(notes)} linhas"] if len(notes) > 8 else []))
+        return name, "ok", ""
+
+    with cf.ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
+        results = list(ex.map(one, cases))
+    bad = [r for r in results if r[1] not in ("ok", "SKIP")]
+    for name, state, note in results:
+        if state != "ok" and (state != "SKIP" or a.v):
+            print(f"{state} {name}\n" + "\n".join("    " + l for l in note.split("\n")))
+    print(f"{sum(r[1] == 'ok' for r in results)} iguais, {len(bad)} com problema, {sum(r[1] == 'SKIP' for r in results)} fora do alvo")
+    if not a.keep:
+        shutil.rmtree(work, ignore_errors=True)
+    return 1 if bad else 0
+
+
+sys.exit(main())

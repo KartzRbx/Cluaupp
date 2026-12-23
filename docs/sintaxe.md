@@ -59,7 +59,7 @@ autocomplete do Studio mostra.
 | --- | --- | --- |
 | `number` | `number` | inteiro; o Luau só tem double: exato até 2^53 |
 | `float` | `number` | |
-| `i8`..`i64`, `u8`..`u64` | `number` | `i64`/`u64` só até 2^53 no Roblox: literal maior é erro no check |
+| `i8`..`i64`, `u8`..`u64`, `f16`, `f32` | `number`, mantido na faixa do tipo; dentro de um array, um `buffer` | ver `saida-luau.md`, 5.1. `i64`/`u64` só até 2^53 no Roblox |
 | `f16`, `f32`, `f64` | `number` | |
 | `string` | `string` | |
 | `bool` | `boolean` | |
@@ -161,7 +161,7 @@ O Luau tem um `const` novo, mas recente; o gerador não depende dele.
 | `for (number i in 0 .. n)` | `for i = 0, n - 1 do` |
 | `for (number i in a .. b)` com expressões | `for i = a, b - 1 do` |
 | `for (T v in lista)` | `for _, v in lista do` |
-| `for (K k in dicionario)` | `for k in dicionario do` |
+| `for (K k in dicionario)` | `for k in dicionario do` (sem ordem garantida: decisão S9) |
 | `break`, `continue` | `break`, `continue` |
 | `match` | cadeia de `if` (seção 10) |
 | `defer x` | seção 13 |
@@ -180,7 +180,7 @@ o gerador já faz a conta: `0 .. 5` vira `for i = 0, 4 do`.
 | `export number Add(...)` | função do módulo, no `return` final |
 | `template<T> T Last(array<T> v)` | `local function Last<T>(v: { T }): T` |
 | `func (number x) -> number { }` | `function(x: number): number end` |
-| closure (usa variável de fora) | closure do Luau, igual |
+| closure (usa variável de fora) | closure do Luau; se a variável muda, a closure leva uma cópia dela, como na CL++ |
 | `!deprecated("motivo")` | `@deprecated` na função |
 | `!test` / `void TestX()` | não vai para o build; roda no `cluaupp test` |
 

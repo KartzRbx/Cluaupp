@@ -39,6 +39,19 @@ com o `Parent` sempre por último no Luau gerado.
 `part.Touched.Connect(func(hit) { })`, com `hit` virando `BasePart` pelo
 tipo do evento. Mudança na CL++ (repositório CLpp), útil fora do Roblox.
 
+**S9. Dicionário não tem ordem no Luau.** Na CL++ ele guarda a ordem de
+inserção. Manter isso custaria uma segunda tabela em todo dicionário, então o
+`for` anda na ordem do Luau e o texto (`post(d)`) sai em ordem alfabética.
+
+**S10. Tipos compactos viram `buffer`.** Arrays de `i8`..`f64` e de `value def`
+compactos moram num buffer; a variável solta fica `number` (os números que
+levaram a isso estão em `saida-luau.md`, 5.1). Com isso o tipo vale sempre: a
+CL++ de hoje deixa um `array<u8>` guardar 300 e um parâmetro `i16` receber
+60000, e o Luau gerado dá a volta nos dois. Vale corrigir na CL++ também.
+
+**S11. O módulo `Clpp` é o centro.** Tudo que a CL++ tem e o Luau não mora
+nele; o resto da saída usa as formas mais novas do Luau.
+
 **A1. O Cluaupp é escrito em CL++** e usa o front-end da CL++.
 
 **A2. A árvore de `src/` segue a do Cluaupp antigo** (`api/`, `clpp/`,
@@ -49,20 +62,17 @@ em `src/README.md` e é apagado do `legacy/` quando o novo tiver testes.
 `saida-luau.md` como o arquivo sai; os testes de `tests/emit/` comparam letra
 por letra.
 
-## Em aberto
+**D1. O parser da CL++ entra como pacote.** `link "pkg:clpp/parser/parser.clp"`,
+com `clpp_packages/clpp.path` apontando para a pasta `src` da CL++ (ou
+`compiler/` da release). O arquivo é de cada máquina e não vai para o git.
 
-**D1. Como o Cluaupp chega ao parser e ao checker da CL++.**
-Recomendação: a release da CL++ já leva o compilador (`compiler/`); a CL++
-ganha um link `@clpp.compiler` que aponta para ele, e o Cluaupp faz
-`link @clpp.compiler as Compiler`. Mudança pequena no CLpp, feita no
-começo da etapa 1.
+**D3. Os testes usam o `luau` de linha de comando e o `luau-lsp`.** Os dois
+vêm pelo rokit; o Lune só volta se os testes precisarem de `task`.
+
+## Em aberto
 
 **D2. Formato do arquivo do projeto.** `cluaupp.toml` (a CL++ já lê TOML)
 ou `cluaupp.json`. Recomendação: TOML.
-
-**D3. Runtime dos testes.** Lune para rodar o Luau gerado fora do Studio.
-Alternativa: o `luau` de linha de comando. Recomendação: Lune, porque tem
-`task` e mais da biblioteca do Roblox.
 
 **D4. Versão.** O Cluaupp antigo está na 1.5.1. A refatoração sai como
 2.0.0.

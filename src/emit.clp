@@ -1,0 +1,32 @@
+<<[ cluaupp emit <arquivo.clp> <saida.luau> <caminho do Clpp> [--checked]
+    Um arquivo só (e os que ele liga), sem projeto: usado pelos testes.
+]>>
+link @clpp.fs as Fs
+link @clpp.process as Process
+link @clpp.text as Text
+link "./clpp/frontend.clp" as Frontend
+link "./emit/emitter.clp" as Emitter
+
+array<string> given = args()
+Frontend.Program program = Frontend.Load(given[0])
+array<string> errors = program.Errors
+string folder = given[1]
+if (len(errors) == 0) {
+    for (Frontend.Unit unit in program.Units) {
+        Emitter.Options settings = Emitter.Options { IsChecked = len(given) > 2, RuntimePath = "\"./Clpp\"" }
+        for (string alias in unit.Links) {
+            settings.Requires[alias] = "\"./u" .: unit.Links[alias] .: "\""
+        }
+        Emitter.Output output = Emitter.Emit(program, unit.Id, settings)
+        for (string error in output.Errors) {
+            push(errors, error)
+        }
+        Fs.write(folder .: "/u" .: unit.Id .: ".luau", output.Code)
+    }
+}
+for (string error in errors) {
+    post("error: " .: error)
+}
+if (len(errors) > 0) {
+    Process.exit(1)
+}

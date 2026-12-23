@@ -88,22 +88,59 @@ arquivo ficar com a cara de um script normal do Studio.
 
 ## 5. O módulo `Clpp`
 
-Algumas coisas da CL++ não existem iguais no Luau. Em vez de espalhar código
-por todo arquivo, elas ficam num ModuleScript só, `ReplicatedStorage.Clpp`,
-que o `cluaupp build` coloca no projeto. Lista completa, e só isto:
+O que a CL++ tem e o Luau não fica num ModuleScript só, `ReplicatedStorage.Clpp`
+(`runtime/Clpp.luau`), que o `cluaupp build` coloca no projeto. O arquivo
+gerado usa primeiro o Luau moderno e só chama o `Clpp` onde o resultado seria
+outro. Quando não precisa dele, não tem o `require`.
 
-| Função | Para quê | Onde aparece |
+| Grupo | O que traz | Onde aparece |
 | --- | --- | --- |
-| `Clpp.idiv(a, b)` | divisão de inteiros que trunca para zero, como a CL++ | `/` entre `number` que podem ser negativos |
-| `Clpp.imod(a, b)` | resto com o sinal do dividendo, como a CL++ | `%` idem |
-| `Clpp.whole(f)` | `(number f)`: erro se `f` tiver fração | conversão de float |
-| `Clpp.text(v)` | um valor em texto do jeito da CL++ (`2.0`, `null`, `{1, 2}`, `E::A(3)`) | `.:`, `post`, templates |
-| `Clpp.char(s, i)` | a letra `i` (a partir de 0, contando letras e não bytes) | `s[i]` |
-| `Clpp.isDef(v, Def)` | `v:is<Def>`, subindo a herança | `:is`, `catch` com tipo |
-| `Clpp.get(t, k)` | leitura conferida, com o erro da CL++ | só no `build --debug` |
+| Buffers | `packed`, `layout`, o tipo `Packed<T>` | `array<i16>`, `array<ValueDef>` (seção 5.1) |
+| Números | `idiv`, `imod`, `whole`, `u8`..`f16` (dão a volta) | `/` e `%` que podem ser negativos, `u8 x = ...` |
+| Texto | `text`, `float`, `char`, `sub`, `lower`, `upper`, ... | `.:`, `post`, `s[i]`, `@clpp.text` |
+| Tipos | `isDef`, `isEnum`, `isArray`, `same` | `:is<T>`, `catch` com tipo, `==` de enums com dados |
+| Coleções | `slice`, `range`, `sort`, `remove`, `keys`, ... | `a[1 .. 3]`, `@clpp.table` |
+| Erros | `message`, `fail`, `at`, `get`, `set` | `catch (e)`; os três últimos só com `--checked` |
 
-Quando nada disso é usado, o arquivo não tem `require` do `Clpp`. Um jogo que
-só usa `string`, inteiros positivos e a API do Roblox não depende dele.
+Do Luau moderno, direto na saída: `if a then b else c`, `` `{x}` ``, `for _, x
+in lista do`, `+=`, `..=`, `continue`, genéricos, uniões com `kind`,
+`table.freeze`, `table.clone` e tipos com operadores
+(`typeof(setmetatable(...))`).
+
+### 5.1 Tipos compactos são buffers
+
+`i8`..`i64`, `u8`..`u64`, `f16`, `f32` e `f64` dentro de um array moram num
+`buffer`, um do lado do outro. O mesmo vale para um array de `value def` só
+com números e `bool`, quando pelo menos um campo é compacto.
+
+| CL++ | Luau |
+| --- | --- |
+| `array<i16> h = { 1, 2 }` | `local h: Clpp.Packed<number> = Clpp.packed("i16", { 1, 2 })` |
+| `h[i]` | `buffer.readi16(h.data, i * 2)` |
+| `h[i] = v` | `buffer.writei16(h.data, i * 2, v)` |
+| `for (i16 x in h)` | `for _i = 0, h.count - 1 do` com a leitura direta |
+| `push(h, v)`, `len(h)` | `h:push(v)`, `h.count` |
+| `voxels[i].Height` | `buffer.readi16(voxels.data, i * 3 + 1)`: lê só o campo |
+
+Medido com 200 mil itens (`luau` 0.746, sem codegen):
+
+| | tabela | buffer |
+| --- | --- | --- |
+| `array<i16>` | 4095 KB | 391 KB |
+| registro `u8, i16, i16` | 37500 KB | 976 KB |
+
+**Uma variável solta não vira buffer.** `i16 x` continua `number`: um buffer
+para cada número gastou 6250 KB nos mesmos 200 mil valores, contra nada numa
+variável local. O valor é mantido na faixa do tipo com `Clpp.i16(...)` quando
+pode sair dela. Um `def` comum também continua tabela, porque ele muda e é
+comparado por identidade.
+
+O Luau não tem `f16` nem inteiros de 64 bits em buffer: `f16` ocupa um `f32`
+(já arredondado) e `i64`/`u64` ocupam um `f64`, exatos até 2^53.
+
+Sem `--checked`, ler depois do fim (mas dentro do espaço reservado) devolve
+um valor velho ou zero, e `h[i] = v` não confere se o array foi congelado. Com
+`--checked` as duas coisas dão o erro da CL++.
 
 ## 6. Casos que viram mais de uma linha
 
