@@ -10,7 +10,7 @@ Os de tests/emit comparam o texto do Luau gerado com o .luau ao lado
 (--update grava de novo; confira o diff antes de commitar). Os de tests/project
 geram projetos inteiros e, com --strict, passam pelo Rojo (ROJO).
 """
-import argparse, concurrent.futures as cf, difflib, glob, os, shutil, subprocess, sys, tempfile
+import argparse, concurrent.futures as cf, difflib, glob, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -200,6 +200,9 @@ def main():
             state = text_of(name, got, name + ".esperado.luau")
             if state[1] != "ok":
                 return state
+            notes = lines(folder) + watch(folder)
+            if notes:
+                return name, "TRACE", "\n".join(notes)
         if not a.strict:
             return name, "ok", ""
         code, out, err = run([rojo, "build", "-o", "jogo.rbxlx"], cwd=folder)
@@ -213,6 +216,49 @@ def main():
         code, out, err = run([lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types, "--sourcemap=sourcemap.json", "out"], cwd=folder)
         notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and "Unused" not in l]
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
+
+    def lines(folder):
+        """Cada texto "#x" de Linhas.clp, procurado no Luau, volta a linha dele."""
+        where, notes, asked, want = "ReplicatedStorage.Shared.Linhas", [], [], []
+        source = open(os.path.join(folder, "src", "shared", "Linhas.clp"), encoding="utf-8").read().split("\n")
+        made = open(os.path.join(folder, "out", "shared", "Linhas.luau"), encoding="utf-8").read().split("\n")
+        for at, line in enumerate(source, 1):
+            for tag in re.findall(r"#\w+", line):
+                found = [i for i, l in enumerate(made, 1) if tag + '"' in l or tag + "`" in l]
+                if len(found) != 1:
+                    notes.append(f"{tag} aparece {len(found)} vezes no Luau")
+                    continue
+                asked.append(f"{where}:{found[0]}: {tag}")
+                want.append(f"src/shared/Linhas.clp:{at}: {tag}")
+        # Como o Output mostra a pilha, as copias do cliente e o que nao e nosso.
+        asked += [f"Script '{where}', Line 1 - x", "Players.Ana.PlayerScripts.Client.Main:8: nil", "Outro.Shared.Linhas:9: x", "Workspace.Coisa:3: x"]
+        want += [asked[-4], "src/client/Main.clp:4: nil", asked[-2], asked[-1]]
+        log = os.path.join(folder, "erros.log")
+        open(log, "w", encoding="utf-8").write("\n".join(asked))
+        code, out, err = run([vm, command, "trace", "erros.log"], cwd=folder, env=env)
+        got = [l for l in out.replace("\r", "").split("\n") if l and not l.startswith("    ")]
+        return notes + [f"esperado {w}, veio {g}" for w, g in zip(want, got + [""] * len(want)) if w != g] + ([err] if code else [])
+
+    def watch(folder):
+        """`cluaupp serve` gera de novo quando um arquivo muda."""
+        main = os.path.join(folder, "src", "client", "Main.clp")
+        before = open(main, encoding="utf-8").read()
+        log = os.path.join(folder, "serve.log")
+        with open(log, "w") as out:
+            p = subprocess.Popen([vm, command, "serve", "--no-rojo", "--once"], cwd=folder, env=env, stdout=out, stderr=out)
+            try:
+                limit = time.time() + 30
+                while "olhando" not in open(log, encoding="utf-8").read() and time.time() < limit and p.poll() is None:
+                    time.sleep(0.1)
+                open(main, "w", encoding="utf-8").write(before + 'post("mudou")\n')
+                p.wait(30)
+            except subprocess.TimeoutExpired:
+                return ["o serve nao viu a mudanca: " + open(log, encoding="utf-8").read()]
+            finally:
+                p.kill()
+        made = open(os.path.join(folder, "out", "client", "Main.client.luau"), encoding="utf-8").read()
+        open(main, "w", encoding="utf-8").write(before)
+        return [] if 'print("mudou")' in made else ["o serve nao gerou de novo: " + open(log, encoding="utf-8").read()]
 
     def text_of(name, got, file):
         file = os.path.join(projects, file)

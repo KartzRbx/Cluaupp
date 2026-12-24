@@ -71,6 +71,104 @@ const Estoque = require(script.Parent.Estoque)
 const primeira: number = Estoque.Vender()
 print(`total: {primeira + Estoque.Vender()}`)
 
+-- out/shared/Linhas.luau
+--!strict
+-- Gerado pelo Cluaupp a partir de src/shared/Linhas.clp. Não edite: edite o .clp.
+
+----- Dependencies -----
+const Preco = require(script.Parent.Preco)
+const Clpp = require(game:GetService("ReplicatedStorage").Cluaupp.Clpp)
+
+----- Types -----
+type Pedido =
+	{ kind: "Compra", valor: number }
+	| { kind: "Troca", nome: string }
+	| { kind: "Nada" }
+
+export type Conta = {
+	Saldo: number,
+	Mostra: (self: any) -> (),
+}
+
+----- Definitions -----
+const Pedido = {}
+Pedido.__enum = {
+	name = "Pedido",
+	Compra = { { name = "valor" } } :: { any },
+	Troca = { { name = "nome" } } :: { any },
+	Nada = {} :: { any },
+}
+
+function Pedido.Compra(valor: number): Pedido
+	return { kind = "Compra", valor = valor }
+end
+
+function Pedido.Troca(nome: string): Pedido
+	return { kind = "Troca", nome = nome }
+end
+Pedido.Nada = table.freeze({ kind = "Nada" } :: any) :: Pedido
+
+const Conta = {}
+Conta.__index = Conta
+Conta.__name = "Conta"
+
+const function Tipo(n: number): string
+	if n > 10 then
+		return "#grande"
+	elseif n > 5 then
+		return "#medio"
+	else
+		return "#pequeno"
+	end
+end
+
+const function Atende(n: number)
+	local pedido: Pedido = Pedido.Compra(n)
+	if pedido.kind == "Compra" then
+		local valor = pedido.valor
+		print(`{Preco.Total(valor)}#compra`)
+	elseif pedido.kind == "Troca" then
+		local nome = pedido.nome
+		print(`{nome}#troca`)
+	else
+		print("#nada")
+	end
+	local avisa = function(texto: string)
+		print(`{texto}#dentro`)
+	end
+	avisa("#chama")
+	do
+		const _ok, _result = pcall(function()
+			error("#falha", 0)
+		end)
+		if not _ok then
+			local problema = Clpp.message(_result)
+			print(`{problema}#pegou`)
+		end
+	end
+	local lista: { string } = {
+		"um texto comprido para a tabela quebrar em varias linhas no Luau",
+		"outro texto comprido para a tabela quebrar em varias linhas",
+	}
+	for _, item in lista do
+		print(`{item}#item`)
+	end
+	while n > 0 do
+		n -= 1
+		print("#volta")
+	end
+end
+
+function Conta.Mostra(self: Conta)
+	print(`{self.Saldo}#saldo`)
+end
+
+return {
+	Atende = Atende,
+	Conta = Conta,
+	Tipo = Tipo,
+}
+
 -- out/shared/Preco.luau
 --!strict
 -- Gerado pelo Cluaupp a partir de src/shared/Preco.clp. Não edite: edite o .clp.

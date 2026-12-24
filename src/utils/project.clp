@@ -13,6 +13,7 @@ link "../clpp/frontend.clp" as Frontend
 link "../emit/emitter.clp" as Emitter
 link "../target/rules.clp" as Rules
 link "./rojo.clp" as Rojo
+link "../target/trace.clp" as Trace
 
 const string CONFIG = "cluaupp.toml"
 const string ROJO = "default.project.json"
@@ -20,6 +21,7 @@ const string ROJO = "default.project.json"
 const string INCLUDE = "include"
 << A lista do que o último build gravou, para apagar o que sobrar.
 const string LIST = ".cluaupp"
+const string MAP = ".trace"
 
 export def Game {
     << "" ou "pasta/".
@@ -33,6 +35,8 @@ export def Game {
     << Id do arquivo -> o Luau.
     dictionary<number, string> Code
     array<string> Errors
+    << O mapa de cada arquivo, para o `cluaupp trace`.
+    array<Trace.File> Maps
     number Count
 }
 
@@ -169,6 +173,7 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
             push(game.Errors, error)
         }
         game.Code[unit.Id] = output.Code
+        push(game.Maps, Trace.File { Place = game.Spots[unit.Id].Place, Source = shown, Lines = output.Map })
     }
 }
 
@@ -217,6 +222,38 @@ export Game Open(string folder, Api.Model api, bool isChecked) {
     return game
 }
 
+<< Os mapas do último build; vazio se ainda não houve um.
+export array<Trace.File> Maps(string folder) {
+    string output = "out"
+    if (IsProject(folder)) {
+        output = Setting(Encoding.toml(Fs.read(folder .: "/" .: CONFIG)), "output", "out")
+    }
+    string file = folder .: "/" .: output .: "/" .: MAP
+    if (not Fs.exists(file)) {
+        return array<Trace.File>()
+    }
+    return Trace.Read(Fs.read(file))
+}
+
+<< Tudo que muda o resultado do build, num texto só, para o `serve` comparar.
+export string Snapshot(string folder) {
+    array<string> parts = {}
+    string source = "src"
+    for (string file in array<string>(CONFIG, ROJO)) {
+        if (Fs.exists(folder .: "/" .: file)) {
+            push(parts, Fs.read(folder .: "/" .: file))
+        }
+    }
+    if (IsProject(folder)) {
+        source = Setting(Encoding.toml(Fs.read(folder .: "/" .: CONFIG)), "source", "src")
+    }
+    for (string file in Files.Sources(Frontend.Normalize(folder .: "/" .: source))) {
+        push(parts, file)
+        push(parts, Fs.read(file))
+    }
+    return Text.join(parts, "\0")
+}
+
 << Só apaga o que o próprio Cluaupp gravou.
 bool IsOurs(Game game, string file) {
     if (not Text.startsWith(file, game.Output .: "/") or Text.contains(file, "..") or not Text.endsWith(file, ".luau") or not Fs.exists(game.Root .: file)) {
@@ -253,5 +290,6 @@ export Result Build(string folder, string runtime, Api.Model api, bool isChecked
         }
     }
     Files.Write(list, Text.join(files, "\n"))
+    Files.Write(game.Root .: game.Output .: "/" .: MAP, Trace.Write(game.Maps))
     return result
 }

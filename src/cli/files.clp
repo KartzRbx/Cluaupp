@@ -13,7 +13,7 @@ bool IsWindows() {
 
 << O caminho como o `cmd` espera. Os caracteres que ele interpreta mudariam o
 << comando.
-string ForCmd(string path) {
+export string ForCmd(string path) {
     for (string c in Text.chars("&|<>^%\"")) {
         if (Text.contains(path, c)) {
             report("o caminho tem o caractere " .: c .: ", que o Windows não aceita aqui: " .: path)

@@ -14,7 +14,7 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 | 1 | `cluaupp check`: o checker da CL++ com o alvo Roblox | |
 | 2 | Gerador de Luau para o núcleo da linguagem | |
 | 3 | Tipos da API da Roblox | |
-| 4 | Projeto e Rojo: `init`, `build`, `serve` | |
+| 4 | Projeto e Rojo: `init`, `build`, `serve` | feita |
 | 5 | Editor: o servidor de linguagem conhece o Roblox | |
 | 6 | Remotes tipados | |
 | 7 | CluauppLibs revisadas | |
@@ -105,7 +105,7 @@ tipos do Luau, seguindo `sintaxe.md` (o que vira o quê) e `saida-luau.md`
   ModuleScript e lê o `default.project.json` do Rojo, que é do usuário, para
   saber onde cada pasta fica no jogo (`src/utils/`).
 - O módulo `Clpp` (`saida-luau.md`, seção 5) vai para o projeto.
-- `out/sourcemap.json` e `cluaupp trace` (`src/target/source-map.clp`).
+- `out/.trace`, o mapa de linhas, e `cluaupp trace` (`src/target/trace.clp`).
 - `cluaupp serve`: `build` + `rojo serve`, recompilando ao salvar.
 
 **Testes**

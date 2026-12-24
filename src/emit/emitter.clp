@@ -85,8 +85,14 @@ const dictionary<string, string> OLD = {
     ["wait"] = "Task.wait", ["spawn"] = "Task.spawn", ["delay"] = "Task.delay"
 }
 
+<< O que separa uma linha gerada do número da linha do .clp de onde ela veio.
+<< Só existe durante a geração: um texto com \0 sai escrito como \000.
+const string MARK = "\0"
+
 export def Output {
     string Code
+    << Para cada linha do Luau, a do .clp (0: nenhuma).
+    array<number> Map
     array<string> Errors
 }
 
@@ -116,6 +122,9 @@ def Emitter {
     << Cada comptime roda uma vez, antes do código solto.
     array<string> ComptimeNames
     array<string> ComptimeLines
+    << A linha do .clp que está virando Luau, e a de cada linha pronta.
+    number At
+    array<number> Map
 
     << ------------------------------------------------------------ escrita
 
@@ -142,7 +151,20 @@ def Emitter {
             << Senão o Luau leria uma chamada da linha de cima.
             line = ";" .: text
         }
-        push(@Lines, @Tabs() .: line)
+        string mark = MARK .: @At
+        number end = Text.indexOf(line, "\n")
+        if (end >= 0) {
+            << Uma expressão de várias linhas: a primeira também precisa da marca.
+            line = line[0 .. end] .: mark .: line[end .. len(line)]
+        }
+        push(@Lines, @Tabs() .: line .: mark)
+    }
+
+    void AtNode(Ast.Node node) {
+        number line = Frontend.LineOf(@Unit, node)
+        if (line > 0) {
+            @At = line
+        }
     }
 
     string Runtime(string name) {
@@ -2793,6 +2815,13 @@ def Emitter {
     }
 
     void Statement(Ast.Node node) {
+        number before = @At
+        @AtNode(node)
+        @StatementLines(node)
+        @At = before
+    }
+
+    void StatementLines(Ast.Node node) {
         match (node.Kind) {
             Ast.NodeKind::Block => {
                 @Line("do")
@@ -2845,6 +2874,7 @@ def Emitter {
     }
 
     void If(Ast.Node node, string word) {
+        @AtNode(node)
         @Line(word .: " " .: @Condition(node.Children[0]).Code .: " then")
         @Open()
         @Narrow(node.Children[0], true)
@@ -3392,6 +3422,7 @@ def Emitter {
         number i = 1
         while (i < len(node.Children)) {
             Ast.Node arm = node.Children[i]
+            @AtNode(arm)
             array<string> tests = {}
             bool wildcard = false
             array<string> binds = {}
@@ -3825,6 +3856,7 @@ def Emitter {
             if (child.Kind != Ast.NodeKind::FunctionDeclaration) {
                 continue
             }
+            @AtNode(child)
             @Doc(child)
             @Mutated = dictionary<string, bool>()
             @CollectMutated(child, @Mutated)
@@ -3883,6 +3915,7 @@ def Emitter {
             @Error(node, "funções extern não existem no Roblox")
             return
         }
+        @AtNode(node)
         @Doc(node)
         @Mutated = dictionary<string, bool>()
         @CollectMutated(node, @Mutated)
@@ -3941,6 +3974,7 @@ def Emitter {
         << Constantes
         for (Ast.Node node in main) {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and @IsConstant(node)) {
+                @AtNode(node)
                 @Doc(node)
                 string type = @Qualify(node.TypeName, @Unit)
                 Ex value = @Expression(node.Children[0], type)
@@ -3955,6 +3989,7 @@ def Emitter {
 
         << Tipos
         for (Ast.Node node in @Unit.Module.Declarations) {
+            @AtNode(node)
             match (node.Kind) {
                 Ast.NodeKind::DefDeclaration => {
                     @DefType(node)
@@ -3978,6 +4013,7 @@ def Emitter {
         dictionary<string, bool> ready = {}
         for (Ast.Node node in main) {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and not @IsConstant(node) and not find(@Live, node.Name) and find(usedByFunctions, node.Name)) {
+                @AtNode(node)
                 declared[node.Name] = true
                 string type = @GlobalType(@Unit, node.Name)
                 string line = "local " .: Names.Local(node.Name) .: ": " .: @TypeText(type)
@@ -4007,6 +4043,7 @@ def Emitter {
         }
         for (Ast.Node node in @Unit.Module.Declarations) {
             if (node.Kind == Ast.NodeKind::EnumDeclaration) {
+                @AtNode(node)
                 @Enum(node)
             }
         }
@@ -4026,6 +4063,7 @@ def Emitter {
                     missing += 1
                     continue
                 }
+                @AtNode(node)
                 @DefHeader(node)
                 push(placed, node.Name)
             }
@@ -4074,6 +4112,7 @@ def Emitter {
         @InModuleBody = true
         optional<string> result = null
         for (Ast.Node node in main) {
+            @AtNode(node)
             if (node.Kind == Ast.NodeKind::VariableDeclaration) {
                 if (@IsConstant(node) or find(ready, node.Name)) {
                     continue
@@ -4131,6 +4170,7 @@ def Emitter {
             if (find(@Settings.Requires, alias)) {
                 target = @Settings.Requires[alias]
             }
+            @At = @Unit.LinkLines[alias]
             @Line("const " .: Names.Local(alias) .: " = require(" .: target .: ")")
         }
         << TypeOf também avalia: só conta o que foi mesmo escrito.
@@ -4147,6 +4187,7 @@ def Emitter {
             used = true
         }
         if (used) {
+            @At = 0
             @Line("const Clpp = require(" .: @Settings.RuntimePath .: ")")
         }
         array<string> dependencies = @Take()
@@ -4158,6 +4199,7 @@ def Emitter {
                 if (not known.IsService) {
                     push(@Errors, @Unit.Path .: ": @roblox." .: known.Name .: " não é um serviço: " .: known.Name .: " já pode ser usado sem link")
                 }
+                @At = @Unit.LinkLines[alias]
                 @Line("const " .: Names.Local(alias) .: " = game:GetService(" .: Names.Quote(known.Name) .: ")")
             }
         }
@@ -4190,7 +4232,28 @@ def Emitter {
         while (len(@Lines) > 0 and @Lines[len(@Lines) - 1] == "") {
             pop(@Lines)
         }
-        return Text.join(@Lines, "\n") .: "\n"
+        return @Unmark(Text.join(@Lines, "\n")) .: "\n"
+    }
+
+    << Tira as marcas e guarda o mapa. Uma linha sem marca é da de cima.
+    string Unmark(string text) {
+        array<string> clean = {}
+        number at = 0
+        for (string line in Text.split(text, "\n")) {
+            number mark = Text.indexOf(line, MARK)
+            if (mark >= 0) {
+                << Com duas marcas, a primeira é do trecho mais de dentro.
+                at = Text.toNumber(Text.split(line, MARK)[1])
+                push(clean, line[0 .. mark])
+            } else {
+                if (line == "" or Text.startsWith(line, "--")) {
+                    at = 0
+                }
+                push(clean, line)
+            }
+            push(@Map, at)
+        }
+        return Text.join(clean, "\n")
     }
 
     << `return { ... }` no fim do arquivo, junto com o que tem `export`.
@@ -4245,5 +4308,5 @@ def Emitter {
 export Output Emit(Frontend.Program program, number id, Api.Model api, Options settings) {
     Emitter emitter = Emitter { Program = program, Api = api, Unit = program.Units[id], Settings = settings }
     string code = emitter.File()
-    return Output { Code = code, Errors = emitter.Errors }
+    return Output { Code = code, Map = emitter.Map, Errors = emitter.Errors }
 }

@@ -35,7 +35,9 @@ Precisa da [CL++ 0.1.2+](https://github.com/KartzRbx/CLpp/releases).
 ```
 clpp-boot --no-check src/cluaupp.clp api                 baixa a lista de classes da Roblox (uma vez)
 clpp-boot --no-check src/cluaupp.clp init meu-jogo       cria um jogo
-clpp-boot --no-check src/cluaupp.clp build meu-jogo      gera o Luau dele; depois, `rojo serve`
+clpp-boot --no-check src/cluaupp.clp build meu-jogo      gera o Luau dele
+clpp-boot --no-check src/cluaupp.clp serve meu-jogo      gera, abre o `rojo serve` e gera de novo ao salvar
+clpp-boot --no-check src/cluaupp.clp trace "<erro>" meu-jogo   mostra a linha do .clp de um erro do Roblox
 clpp-boot --no-check src/cluaupp.clp check src/Server    confere uma pasta ou um arquivo
 clpp-boot --no-check src/cluaupp.clp emit Heal.clp       mostra o Luau gerado
 ```

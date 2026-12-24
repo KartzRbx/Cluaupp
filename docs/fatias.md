@@ -36,8 +36,8 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 | F26 | Tipos de dados: `Vector3`, `CFrame`, `Color3`, `UDim2` | 3 | `tests/api` | sim |
 | F27 | `cluaupp.toml` e `cluaupp init` | 4 | `tests/project` | sim |
 | F28 | `cluaupp build`: Script/LocalScript/ModuleScript e Rojo | 4 | `rojo build` | sim |
-| F29 | Mapa de linhas e `cluaupp trace` | 4 | erro aponta o `.clp` | |
-| F30 | `cluaupp serve` | 4 | recompila ao salvar | |
+| F29 | Mapa de linhas e `cluaupp trace` | 4 | erro aponta o `.clp` | sim |
+| F30 | `cluaupp serve` | 4 | recompila ao salvar | sim |
 | F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | |
 | F32 | Contrato de remotes | 6 | os dois lados gerados | |
 | F33 | Validação e limite de chamadas no servidor | 6 | dados errados recusados | |

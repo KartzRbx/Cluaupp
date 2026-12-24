@@ -282,6 +282,7 @@ def Loader {
                 }
             } else if (Text.startsWith(target, "@roblox.")) {
                 unit.Roblox[alias] = name
+                unit.LinkLines[alias] = unit.Tokens[node.StartToken].Line
             } else {
                 unit.Natives[alias] = name
             }

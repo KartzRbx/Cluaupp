@@ -7,14 +7,18 @@
 link @clpp.env as Env
 link @clpp.fs as Fs
 link @clpp.https as Https
+link @clpp.io as Io
 link @clpp.process as Process
+link @clpp.sys as Sys
 link @clpp.text as Text
+link @clpp.time as Time
 link "./api/generate.clp" as Generate
 link "./api/model.clp" as Api
 link "./cli/files.clp" as Files
 link "./clpp/frontend.clp" as Frontend
 link "./emit/emitter.clp" as Emitter
 link "./target/rules.clp" as Rules
+link "./target/trace.clp" as Trace
 link "./cli/init.clp" as Init
 link "./utils/project.clp" as Project
 
@@ -26,12 +30,13 @@ void Usage() {
     post("")
     post("  init <nome>                         cria um jogo numa pasta nova")
     post("  build [pasta] [--checked]           gera o Luau do jogo, para o Rojo")
+    post("  serve [pasta]                       build, rojo serve, e de novo a cada arquivo salvo")
+    post("  trace <erro | arquivo | -> [pasta]  troca as linhas do Luau pelas do .clp")
     post("  check <arquivo ou pasta>            confere o código com as regras do Roblox")
     post("  emit <arquivo> [-o saida.luau]      mostra o Luau de um arquivo")
     post("       [--checked]                    com índices e chaves conferidos")
     post("  api [dump.json]                     baixa a lista de classes da Roblox")
     post("")
-    post("em breve: serve e trace (docs/fatias.md)")
 }
 
 string Home() {
@@ -106,6 +111,107 @@ void Build(array<string> given) {
         Fail(result.Errors)
     }
     post(result.Total .: " arquivo(s): " .: result.Written .: " gravado(s), " .: result.Removed .: " apagado(s)")
+}
+
+<< Um build enquanto o `serve` roda: o erro aparece e ele continua.
+void Rebuild(string folder, Api.Model api) {
+    try {
+        Project.Result result = Project.Build(folder, Fs.read(Home() .: "runtime/Clpp.luau"), api, false)
+        for (string error in result.Errors) {
+            post("error: " .: error)
+        }
+        if (len(result.Errors) > 0) {
+            post(len(result.Errors) .: " erro(s): o jogo continua com a versão de antes")
+        } else {
+            post("pronto: " .: result.Written .: " gravado(s), " .: result.Removed .: " apagado(s)")
+        }
+    } catch (problem) {
+        post("error: " .: problem)
+    }
+}
+
+<< O Rojo roda ao lado: numa janela própria no Windows, e nos outros sistemas
+<< junto deste processo, terminando com ele.
+void StartRojo(string folder) {
+    if (Sys.os() == "windows") {
+        Process.status("cmd", array<string>("/d", "/c", "start", "Rojo serve", "/min", "/d", Files.ForCmd(folder), "cmd", "/k", "rojo", "serve"))
+        return
+    }
+    string script = "cd \"$1\" && { rojo serve & r=$!; while kill -0 \"$2\" 2>/dev/null; do sleep 1; done; kill $r; } >/dev/null 2>&1 &"
+    Process.status("sh", array<string>("-c", script, "cluaupp", folder, "" .: Process.pid()))
+}
+
+void Serve(array<string> given) {
+    string folder = "."
+    bool hasRojo = true
+    bool once = false
+    for (number i in 1 .. len(given)) {
+        if (given[i] == "--no-rojo") {
+            hasRojo = false
+        } else if (given[i] == "--once") {
+            << Para os testes: termina depois da primeira mudança.
+            once = true
+        } else {
+            folder = given[i]
+        }
+    }
+    if (not Project.IsProject(folder)) {
+        post("cluaupp serve: não há cluaupp.toml em " .: folder)
+        Process.exit(1)
+    }
+    Api.Model api = LoadApi()
+    string before = Project.Snapshot(folder)
+    Rebuild(folder, api)
+    if (hasRojo) {
+        StartRojo(folder)
+    }
+    post("olhando os arquivos (Ctrl+C para parar)")
+    while (true) {
+        Time.sleep(500)
+        string now = before
+        try {
+            now = Project.Snapshot(folder)
+        } catch {
+            << Um arquivo no meio de ser salvo: fica para a próxima volta.
+            continue
+        }
+        if (now != before) {
+            before = now
+            Rebuild(folder, api)
+            if (once) {
+                return
+            }
+        }
+    }
+}
+
+void ShowTrace(array<string> given) {
+    string folder = "."
+    if (len(given) > 2) {
+        folder = given[2]
+    }
+    array<Trace.File> maps = Project.Maps(folder)
+    if (len(maps) == 0) {
+        post("cluaupp trace: não há build em " .: folder .: " (rode 'cluaupp build' antes)")
+        Process.exit(1)
+    }
+    string text = given[1]
+    if (text == "-") {
+        text = Io.readAll()
+    } else if (not Text.contains(text, "\n") and Fs.exists(text)) {
+        text = Fs.read(text)
+    }
+    for (string line in Text.split(Text.trimEnd(Text.replace(text, "\r", "")), "\n")) {
+        Trace.Found found = Trace.Translate(maps, line)
+        post(found.Text)
+        string file = folder .: "/" .: found.Source
+        if (found.Line > 0 and Fs.exists(file)) {
+            array<string> code = Text.split(Text.replace(Fs.read(file), "\r", ""), "\n")
+            if (found.Line <= len(code)) {
+                post("    " .: found.Line .: " | " .: Text.trim(code[found.Line - 1]))
+            }
+        }
+    }
 }
 
 void Check(string path) {
@@ -201,13 +307,15 @@ string command = ""
 if (len(given) > 0) {
     command = given[0]
 }
-if ((command == "check" or command == "emit" or command == "init") and len(given) < 2) {
-    post("cluaupp " .: command .: ": falta o nome ou o caminho")
+if ((command == "check" or command == "emit" or command == "init" or command == "trace") and len(given) < 2) {
+    post("cluaupp " .: command .: ": falta dizer o quê")
     Process.exit(1)
 }
 match (command) {
     "init" => Init.Create(given[1], Home())
     "build" => Build(given)
+    "serve" => Serve(given)
+    "trace" => ShowTrace(given)
     "check" => Check(given[1])
     "emit" => EmitFile(given)
     "api" => UpdateApi(given)
