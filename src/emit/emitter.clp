@@ -1034,7 +1034,7 @@ def Emitter {
             if (kind != "") {
                 string list = @Wrap(owner, P_PREFIX)
                 if (kind == "record" or @Settings.IsChecked) {
-                    return list .: ":set(" .: @Expression(place.Children[1], "number").Code .: ", " .: value .: ")"
+                    return @Runtime("set") .: "(" .: owner.Code .: ", " .: @Expression(place.Children[1], "number").Code .: ", " .: value .: ")"
                 }
                 string stored = value
                 if (kind == "f16") {
@@ -1402,9 +1402,6 @@ def Emitter {
             string base = Types.Base(Types.Strip(target.Type))
             Ast.Node key = node.Children[1]
             if (key.Kind == Ast.NodeKind::BinaryExpression and key.Name == "..") {
-                if (packed != "") {
-                    return @Make(@Wrap(target, P_PREFIX) .: ":slice(" .: @Expression(key.Children[0], "").Code .: ", " .: @Expression(key.Children[1], "").Code .: ")", P_PREFIX, Types.Strip(target.Type))
-                }
                 string helper = "slice"
                 string result = Types.Strip(target.Type)
                 if (base == "string") {
@@ -1417,7 +1414,7 @@ def Emitter {
             }
             if (packed != "") {
                 string list = @Wrap(target, P_PREFIX)
-                string code = list .: ":get(" .: @Expression(key, "number").Code .: ")"
+                string code = @Runtime("at") .: "(" .: list .: ", " .: @Expression(key, "number").Code .: ")"
                 if (packed != "record" and not @Settings.IsChecked) {
                     code = "buffer.read" .: Types.Access(packed) .: "(" .: list .: ".data, " .: @Offset(key, Types.Bytes(packed), 0) .: ")"
                 }
@@ -1947,12 +1944,12 @@ def Emitter {
         string element = Types.Arg(type, 0)
         match (name) {
             "len" => return Ex { Code = owner .: ".count", Prec = P_PREFIX, Type = "number", Positive = true }
-            "push" => return @Make(owner .: ":push(" .: @Expression(node.Children[2], element).Code .: ")", P_PREFIX, "void")
-            "pop" => return @Make(owner .: ":pop()", P_PREFIX, element)
-            "insert" => return @Make(owner .: ":insert(" .: values[1].Code .: ", " .: @Expression(node.Children[3], element).Code .: ")", P_PREFIX, "void")
-            "remove" => return @Make(owner .: ":remove(" .: values[1].Code .: ")", P_PREFIX, element)
-            "find" => return @Make(owner .: ":find(" .: values[1].Code .: ")", P_PREFIX, "number")
-            "sort" => return @Make(owner .: ":sort()", P_PREFIX, "void")
+            "push" => return @Make(@Runtime("push") .: "(" .: list.Code .: ", " .: @Expression(node.Children[2], element).Code .: ")", P_PREFIX, "void")
+            "pop" => return @Make(@Runtime("pop") .: "(" .: list.Code .: ")", P_PREFIX, element)
+            "insert" => return @Make(@Runtime("insert") .: "(" .: list.Code .: ", " .: values[1].Code .: ", " .: @Expression(node.Children[3], element).Code .: ")", P_PREFIX, "void")
+            "remove" => return @Make(@Runtime("remove") .: "(" .: list.Code .: ", " .: values[1].Code .: ")", P_PREFIX, element)
+            "find" => return @Make(@Runtime("find") .: "(" .: list.Code .: ", " .: values[1].Code .: ")", P_PREFIX, "number")
+            "sort" => return @Make(@Runtime("sort") .: "(" .: list.Code .: ")", P_PREFIX, "void")
             _ => {}
         }
         return null

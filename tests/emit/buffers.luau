@@ -64,7 +64,7 @@ end
 Raise(heights, 5)
 print(`sum {Sum(heights)}`)
 local chunk: Chunk = setmetatable({ Blocks = Clpp.packed("u8"), Voxels = Clpp.packed(Voxel.__layout) }, Chunk) :: any
-chunk.Voxels:push(table.freeze(setmetatable({ Block = 1, Height = -4 }, Voxel)) :: any)
+Clpp.push(chunk.Voxels, table.freeze(setmetatable({ Block = 1, Height = -4 }, Voxel)) :: any)
 print(chunk:Total())
 
 return {}

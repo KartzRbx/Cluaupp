@@ -181,9 +181,9 @@ o gerador já faz a conta: `0 .. 5` vira `for i = 0, 4 do`.
 
 | CL++ | Luau |
 | --- | --- |
-| `number Add(number a, number b) { }` | `local function Add(a: number, b: number): number end` |
+| `number Add(number a, number b) { }` | `const function Add(a: number, b: number): number end` |
 | `export number Add(...)` | função do módulo, no `return` final |
-| `template<T> T Last(array<T> v)` | `local function Last<T>(v: { T }): T` |
+| `template<T> T Last(array<T> v)` | `const function Last<T>(v: { T }): T` |
 | `func (number x) -> number { }` | `function(x: number): number end` |
 | closure (usa variável de fora) | closure do Luau; se a variável muda, a closure leva uma cópia dela, como na CL++ |
 | `!deprecated("motivo")` | `@deprecated` na função |

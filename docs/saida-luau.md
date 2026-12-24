@@ -119,7 +119,7 @@ com números e `bool`, quando pelo menos um campo é compacto.
 | `h[i]` | `buffer.readi16(h.data, i * 2)` |
 | `h[i] = v` | `buffer.writei16(h.data, i * 2, v)` |
 | `for (i16 x in h)` | `for _i = 0, h.count - 1 do` com a leitura direta |
-| `push(h, v)`, `len(h)` | `h:push(v)`, `h.count` |
+| `push(h, v)`, `len(h)` | `Clpp.push(h, v)`, `h.count` |
 | `voxels[i].Height` | `buffer.readi16(voxels.data, i * 3 + 1)`: lê só o campo |
 
 Medido com 200 mil itens (`luau` 0.746, sem codegen):
@@ -128,6 +128,21 @@ Medido com 200 mil itens (`luau` 0.746, sem codegen):
 | --- | --- | --- |
 | `array<i16>` | 4095 KB | 391 KB |
 | registro `u8, i16, i16` | 37500 KB | 976 KB |
+
+O próprio `Clpp` segue o mesmo estilo da saída: `const`, `const function`,
+tamanhos reservados com `table.create`, tabelas fixas congeladas e `@native`
+nas contas e nos buffers. As operações são funções (`Clpp.push(h, v)`), não
+métodos: achar um método passaria pelo `__index`, que também precisa atender
+`h[i]`. Tempo por operação num servidor de teste do Studio, 100 mil itens:
+
+| | antes | agora |
+| --- | --- | --- |
+| `push` | 810 ns | 435 ns |
+| `sort` | 2039 ns | 484 ns |
+| `Clpp.f32` | 573 ns | 140 ns |
+
+O efeito do `@native` ainda não foi medido: o processador usado no teste não
+tem suporte à compilação nativa do Luau.
 
 **Uma variável solta não vira buffer.** `i16 x` continua `number`: um buffer
 para cada número gastou 6250 KB nos mesmos 200 mil valores, contra nada numa

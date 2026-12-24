@@ -104,3 +104,16 @@ post(chunk.Blocks .: " " .: chunk.Rows)
 
 freeze(row)
 post(isfreeze(row))
+
+<< Arredondar para f32 e f16: empates vão para o par, o que passa do maior vira
+<< infinito e o que é pequeno demais vira 0.
+array<float> hard = { 16777217.0, 16777219.0, 65519.0, 65520.0, 0.00000001, 0.00006, 2049.0, 2051.0, -2049.0, 0.1 }
+for (float value in hard) {
+    f32 single = value
+    f16 half = value
+    float wideSingle = single
+    float wideHalf = half
+    post((wideSingle == value) .: " " .: (wideSingle - value) .: " " .: (wideHalf - value))
+}
+array<number> repeated = { 3, 1, 3, 2, 1 }
+post(repeated[1 .. 4])
