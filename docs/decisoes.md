@@ -33,7 +33,9 @@ com o `Parent` sempre por último no Luau gerado.
 `game:GetService("Players")`.
 
 **S7. Onde o arquivo roda.** `!server` (Script), `!client` (LocalScript),
-`!module` (ModuleScript, o padrão).
+`!module` (ModuleScript, o padrão). Com `export`, um `!server` ou `!client`
+também é um ModuleScript, mas só daquele lado: o check recusa quem ligar do
+outro.
 
 **S8 (proposta). Tipos dos parâmetros opcionais onde já são conhecidos.**
 `part.Touched.Connect(func(hit) { })`, com `hit` virando `BasePart` pelo
@@ -72,7 +74,8 @@ vêm pelo rokit; o Lune só volta se os testes precisarem de `task`.
 ## Em aberto
 
 **D2. Formato do arquivo do projeto.** `cluaupp.toml` (a CL++ já lê TOML)
-ou `cluaupp.json`. Recomendação: TOML.
+ou `cluaupp.json`. Feito com TOML, a recomendação; ainda dá para trocar. O
+lugar de cada pasta no jogo não está nele: vem do `default.project.json`.
 
 **D4. Versão.** O Cluaupp antigo está na 1.5.1. A refatoração sai como
 2.0.0.

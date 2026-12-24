@@ -30,12 +30,37 @@ export array<string> Check(Frontend.Unit unit) {
     if (unit.Mode == "client" and unit.IsNative) {
         push(errors, Place(unit, "1: !native não ajuda num !client: o código nativo é do servidor"))
     }
-    for (Ast.Node node in unit.Module.Declarations) {
-        if (unit.Mode != "module" and node.IsExported) {
-            push(errors, Place(unit, Frontend.LineOf(unit, node) .: ": um !" .: unit.Mode .: " não exporta nada: ponha '" .: node.Name .: "' num módulo"))
+    if (unit.IsScript) {
+        for (Ast.Node node in unit.Module.Declarations) {
+            if (node.Kind == Ast.NodeKind::ReturnStatement) {
+                push(errors, Place(unit, Frontend.LineOf(unit, node) .: ": return fora de função: só um módulo devolve um valor"))
+            }
         }
-        if (unit.Mode != "module" and node.Kind == Ast.NodeKind::ReturnStatement) {
-            push(errors, Place(unit, Frontend.LineOf(unit, node) .: ": só um módulo devolve um valor"))
+    }
+    return errors
+}
+
+<< O que cada arquivo pode ligar: um Script não tem `require`, e o cliente não
+<< recebe o que está no servidor (nem o contrário).
+export array<string> CheckLinks(Frontend.Program program, Frontend.Unit unit) {
+    array<string> errors = {}
+    for (string alias in unit.Links) {
+        Frontend.Unit target = program.Units[unit.Links[alias]]
+        string place = unit.LinkLines[alias] .: ": "
+        if (target.IsScript) {
+            push(errors, Place(unit, place .: target.Path .: " é um script !" .: target.Mode .: ": para ligar, ele precisa ter um export"))
+        } else if (target.Side != "shared" and target.Side != unit.Side) {
+            string who = "um módulo compartilhado"
+            if (unit.Side == "server") {
+                who = "o servidor"
+            } else if (unit.Side == "client") {
+                who = "o cliente"
+            }
+            string where = "do servidor"
+            if (target.Side == "client") {
+                where = "do cliente"
+            }
+            push(errors, Place(unit, place .: target.Path .: " é " .: where .: ": " .: who .: " não enxerga"))
         }
     }
     return errors

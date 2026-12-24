@@ -76,6 +76,8 @@ export def Options {
     string RuntimePath
     << Nome do link -> o que vai dentro do require.
     dictionary<string, string> Requires
+    << O caminho do .clp escrito no topo; vazio: o do próprio arquivo.
+    string Source
 }
 
 << Funções antigas do Roblox e o que usar no lugar.
@@ -417,11 +419,11 @@ def Emitter {
     }
 
     << `Part p = Part { ... }`: uma linha por propriedade.
-    void NewInstance(Ast.Node node, string name, string type) {
+    void NewInstance(Ast.Node node, string word, string name, string type) {
         if (not @CheckCreatable(node, type)) {
             return
         }
-        @Line("local " .: name .: " = Instance.new(" .: Names.Quote(@RobloxName(type)) .: ")")
+        @Line(word .: name .: " = Instance.new(" .: Names.Quote(@RobloxName(type)) .: ")")
         @Properties(node, name, type)
     }
 
@@ -1422,6 +1424,7 @@ def Emitter {
         }
         optional<Frontend.Unit> unit = @LinkOf(owner)
         if (unit != null) {
+            @CheckLinked(node, unit)
             string type = ""
             if (find(unit.Globals, node.Name)) {
                 type = @GlobalType(unit, node.Name)
@@ -1441,6 +1444,38 @@ def Emitter {
         return Ex {
             Code = @Wrap(target, P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
             Positive = Types.IsUnsigned(found.Type)
+        }
+    }
+
+    << `Link.Nome` precisa existir lá e ter export.
+    void CheckLinked(Ast.Node node, Frontend.Unit unit) {
+        if (find(unit.Defs, node.Name)) {
+            @Error(node, "para criar um " .: node.Name .: ", use " .: node.Name .: " { Campo = valor }")
+            return
+        }
+        optional<Ast.Node> found = null
+        if (find(unit.Globals, node.Name)) {
+            found = unit.Globals[node.Name]
+        } else if (find(unit.Functions, node.Name)) {
+            found = unit.Functions[node.Name]
+        } else if (find(unit.Enums, node.Name)) {
+            found = unit.Enums[node.Name]
+        }
+        optional<Ast.Node> result = unit.Result
+        if (result != null) {
+            if (result.Kind != Ast.NodeKind::DictionaryLiteral) {
+                return
+            }
+            for (Ast.Node entry in result.Children) {
+                if (entry.Children[0].Name == node.Name or entry.Children[0].Value == node.Name) {
+                    return
+                }
+            }
+        }
+        if (found == null) {
+            @Error(node, unit.Name .: " não tem '" .: node.Name .: "'")
+        } else if (not found.IsExported) {
+            @Error(node, "'" .: node.Name .: "' de " .: unit.Name .: " não tem export")
         }
     }
 
@@ -2869,7 +2904,7 @@ def Emitter {
                         offset = "_i * " .: Types.Bytes(kind)
                     }
                     @Indent += 1
-                    @Line("local " .: name .: " = buffer.read" .: Types.Access(kind) .: "(" .: code .: ".data, " .: offset .: ")")
+                    @Line("const " .: name .: " = buffer.read" .: Types.Access(kind) .: "(" .: code .: ".data, " .: offset .: ")")
                     @Indent -= 1
                     @Open()
                     @Declare(item.Name, type)
@@ -2910,12 +2945,20 @@ def Emitter {
         return false
     }
 
+    << Como declarar uma variável: o `const` do Luau também não deixa reatribuir.
+    string Word(Ast.Node node) {
+        if (node.IsConst) {
+            return "const "
+        }
+        return "local "
+    }
+
     void Variable(Ast.Node node) {
         string type = @Qualify(node.TypeName, @Unit)
         string code = ""
         if (@IsNewInstance(node)) {
             string made = @ScopeType(node.Children[0].Children[0])
-            @NewInstance(node.Children[0], Names.Local(node.Name), made)
+            @NewInstance(node.Children[0], @Word(node), Names.Local(node.Name), made)
             @Declare(node.Name, made)
             return
         }
@@ -2926,15 +2969,15 @@ def Emitter {
                 type = value.Type
                 << `auto` guarda o tipo, mas não o escreve.
                 @Declare(node.Name, type)
-                @Line("local " .: Names.Local(node.Name) .: " = " .: code)
+                @Line(@Word(node) .: Names.Local(node.Name) .: " = " .: code)
                 return
             }
         } else {
             code = @ZeroValue(type)
         }
         @Declare(node.Name, type)
-        string annotated = "local " .: Names.Local(node.Name) .: ": " .: @TypeText(type)
-        if (code == "nil") {
+        string annotated = @Word(node) .: Names.Local(node.Name) .: ": " .: @TypeText(type)
+        if (code == "nil" and not node.IsConst) {
             if (not Types.IsOptional(type) and type != "") {
                 << Sem valor ainda: a CL++ garante que ela recebe um antes do uso.
                 @Line(annotated)
@@ -2968,7 +3011,7 @@ def Emitter {
         if (node.Kind == Ast.NodeKind::CallExpression and value.Prec == P_PREFIX and Text.endsWith(value.Code, ")") and not Text.startsWith(value.Code, "(table.find")) {
             @Line(value.Code)
         } else {
-            @Line("local _ = " .: value.Code)
+            @Line("const _ = " .: value.Code)
         }
     }
 
@@ -3134,7 +3177,7 @@ def Emitter {
         if (jumps) {
             head = "function(): ...any"
         }
-        @Line("local " .: names .: " = pcall(" .: head)
+        @Line("const " .: names .: " = pcall(" .: head)
         for (string line in body) {
             push(@Lines, line)
         }
@@ -3341,7 +3384,7 @@ def Emitter {
         if (not simple) {
             @Line("do")
             @Indent += 1
-            @Line("local _subject = " .: subject.Code)
+            @Line("const _subject = " .: subject.Code)
             subject = @Make("_subject", P_PREFIX, subject.Type)
         }
         bool total = @IsTotal(node)
@@ -3630,7 +3673,7 @@ def Emitter {
     void Enum(Ast.Node node) {
         string name = Names.Local(node.Name)
         string type = @Unit.Id .: "$" .: node.Name
-        @Line("local " .: name .: " = {}")
+        @Line("const " .: name .: " = {}")
         @Line(name .: ".__enum = {")
         @Indent += 1
         @Line("name = " .: Names.Quote(node.Name) .: ",")
@@ -3678,7 +3721,7 @@ def Emitter {
     void DefHeader(Ast.Node node) {
         string name = Names.Local(node.Name)
         string base = @BaseDef(@Unit.Id .: "$" .: node.Name)
-        @Line("local " .: name .: " = {}")
+        @Line("const " .: name .: " = {}")
         @Line(name .: ".__index = " .: name)
         @Line(name .: ".__name = " .: Names.Quote(node.Name))
         if (base != "") {
@@ -3844,7 +3887,7 @@ def Emitter {
         @Mutated = dictionary<string, bool>()
         @CollectMutated(node, @Mutated)
         @Open()
-        string word = "local function "
+        string word = "const function "
         if (forward) {
             word = "function "
         }
@@ -3902,9 +3945,9 @@ def Emitter {
                 string type = @Qualify(node.TypeName, @Unit)
                 Ex value = @Expression(node.Children[0], type)
                 if (Types.Base(type) == "array" or Types.Base(type) == "dictionary") {
-                    @Line("local " .: @GlobalName(node.Name) .: ": " .: @TypeText(type) .: " = table.freeze(" .: value.Code .: ")")
+                    @Line("const " .: @GlobalName(node.Name) .: ": " .: @TypeText(type) .: " = table.freeze(" .: value.Code .: ")")
                 } else {
-                    @Line("local " .: @GlobalName(node.Name) .: " = " .: value.Code)
+                    @Line("const " .: @GlobalName(node.Name) .: " = " .: value.Code)
                 }
             }
         }
@@ -3932,18 +3975,34 @@ def Emitter {
 
         << Variáveis que as funções usam: precisam existir antes delas.
         dictionary<string, bool> declared = {}
+        dictionary<string, bool> ready = {}
         for (Ast.Node node in main) {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and not @IsConstant(node) and not find(@Live, node.Name) and find(usedByFunctions, node.Name)) {
                 declared[node.Name] = true
                 string type = @GlobalType(@Unit, node.Name)
-                @Line("local " .: Names.Local(node.Name) .: ": " .: @TypeText(type))
+                string line = "local " .: Names.Local(node.Name) .: ": " .: @TypeText(type)
+                << Um valor que não depende de nada já entra aqui.
+                string value = ""
+                if (len(node.Children) == 0) {
+                    value = @ZeroValue(type)
+                    if (value == "nil" or Text.contains(value, "(")) {
+                        value = ""
+                    }
+                } else if (@IsPure(node.Children[0])) {
+                    value = @Convert(@Expression(node.Children[0], type), type).Code
+                }
+                if (value != "") {
+                    ready[node.Name] = true
+                    line = line .: " = " .: value
+                }
+                @Line(line)
             }
         }
         array<string> state = @Take()
 
         << Definições: enums e defs primeiro, funções na ordem do arquivo.
         if (len(@Live) > 0) {
-            @Line("local Module = {}")
+            @Line("const Module = {}")
             @Line("")
         }
         for (Ast.Node node in @Unit.Module.Declarations) {
@@ -4016,14 +4075,14 @@ def Emitter {
         optional<string> result = null
         for (Ast.Node node in main) {
             if (node.Kind == Ast.NodeKind::VariableDeclaration) {
-                if (@IsConstant(node)) {
+                if (@IsConstant(node) or find(ready, node.Name)) {
                     continue
                 }
                 string type = @GlobalType(@Unit, node.Name)
                 if (@IsNewInstance(node) and not find(@Live, node.Name)) {
                     string made = @ScopeType(node.Children[0].Children[0])
                     if (not find(declared, node.Name)) {
-                        @NewInstance(node.Children[0], Names.Local(node.Name), made)
+                        @NewInstance(node.Children[0], @Word(node), Names.Local(node.Name), made)
                     } else if (@CheckCreatable(node, made)) {
                         @Line(Names.Local(node.Name) .: " = Instance.new(" .: Names.Quote(@RobloxName(made)) .: ")")
                         @Properties(node.Children[0], Names.Local(node.Name), made)
@@ -4044,11 +4103,11 @@ def Emitter {
                         }
                     }
                 } else if (node.IsAuto) {
-                    @Line("local " .: name .: " = " .: code)
-                } else if (code == "nil" and not Types.IsOptional(type)) {
+                    @Line(@Word(node) .: name .: " = " .: code)
+                } else if (code == "nil" and not Types.IsOptional(type) and not node.IsConst) {
                     @Line("local " .: name .: ": " .: @TypeText(type))
                 } else {
-                    @Line("local " .: name .: ": " .: @TypeText(type) .: " = " .: code)
+                    @Line(@Word(node) .: name .: ": " .: @TypeText(type) .: " = " .: code)
                 }
                 continue
             }
@@ -4072,7 +4131,7 @@ def Emitter {
             if (find(@Settings.Requires, alias)) {
                 target = @Settings.Requires[alias]
             }
-            @Line("local " .: Names.Local(alias) .: " = require(" .: target .: ")")
+            @Line("const " .: Names.Local(alias) .: " = require(" .: target .: ")")
         }
         << TypeOf também avalia: só conta o que foi mesmo escrito.
         bool used = false
@@ -4088,7 +4147,7 @@ def Emitter {
             used = true
         }
         if (used) {
-            @Line("local Clpp = require(" .: @Settings.RuntimePath .: ")")
+            @Line("const Clpp = require(" .: @Settings.RuntimePath .: ")")
         }
         array<string> dependencies = @Take()
         for (string alias in @Unit.Roblox) {
@@ -4099,7 +4158,7 @@ def Emitter {
                 if (not known.IsService) {
                     push(@Errors, @Unit.Path .: ": @roblox." .: known.Name .: " não é um serviço: " .: known.Name .: " já pode ser usado sem link")
                 }
-                @Line("local " .: Names.Local(alias) .: " = game:GetService(" .: Names.Quote(known.Name) .: ")")
+                @Line("const " .: Names.Local(alias) .: " = game:GetService(" .: Names.Quote(known.Name) .: ")")
             }
         }
         array<string> services = @Take()
@@ -4108,7 +4167,11 @@ def Emitter {
         if (@Unit.IsNative) {
             push(@Lines, "--!native")
         }
-        push(@Lines, "-- Gerado pelo Cluaupp a partir de " .: @Unit.Path .: ". Não edite: edite o .clp.")
+        string source = @Settings.Source
+        if (source == "") {
+            source = @Unit.Path
+        }
+        push(@Lines, "-- Gerado pelo Cluaupp a partir de " .: source .: ". Não edite: edite o .clp.")
         push(@Lines, "")
         @Section("Services", services)
         @Section("Dependencies", dependencies)
@@ -4117,7 +4180,7 @@ def Emitter {
         @Section("State", state)
         @Section("Definitions", definitions)
         @Section("Main", body)
-        if (@Unit.Mode == "module") {
+        if (not @Unit.IsScript) {
             if (result != null) {
                 push(@Lines, "return " .: result)
             } else {

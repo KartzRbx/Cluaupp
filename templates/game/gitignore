@@ -1,0 +1,6 @@
+# O Luau gerado: o cluaupp build refaz
+/out/
+/sourcemap.json
+*.rbxl
+*.rbxlx
+*.lock

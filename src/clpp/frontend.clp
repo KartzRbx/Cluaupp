@@ -22,6 +22,12 @@ export def Unit {
     string Name
     << "module", "server" ou "client".
     string Mode
+    << Quem pode ligar este arquivo: "shared", "server" ou "client". Num
+    << projeto, a pasta também decide (src/utils/project.clp).
+    string Side
+    << Um !server ou !client que não exporta nada: Script ou LocalScript.
+    << Com `export` ou `return valor`, é um módulo daquele lado.
+    bool IsScript
     bool IsNative
     Ast.Module Module
     array<TokenModule.Token> Tokens
@@ -34,6 +40,8 @@ export def Unit {
     optional<Ast.Node> Result = null
     << Nome do link -> Id do arquivo ligado.
     dictionary<string, number> Links
+    << Nome do link -> linha onde ele está.
+    dictionary<string, number> LinkLines
     << Nome do link -> módulo da biblioteca padrão ("math").
     dictionary<string, string> Natives
     << Nome do link -> serviço ou biblioteca da Roblox ("Players").
@@ -205,11 +213,20 @@ def Loader {
         }
         Unit unit = Unit {
             Id = id, Path = path, Name = head.Name, Mode = head.Mode, IsNative = head.IsNative,
-            Module = module, Tokens = tokens
+            Module = module, Tokens = tokens, Side = "shared"
         }
         push(@Result.Units, unit)
         for (Ast.Node node in module.Declarations) {
             @Index(unit, node)
+        }
+        if (head.Mode != "module") {
+            unit.Side = head.Mode
+            unit.IsScript = unit.Result == null
+            for (Ast.Node node in module.Declarations) {
+                if (node.IsExported) {
+                    unit.IsScript = false
+                }
+            }
         }
         return id
     }
@@ -261,6 +278,7 @@ def Loader {
                 number id = @Load(Normalize(source), where)
                 if (id >= 0) {
                     unit.Links[alias] = id
+                    unit.LinkLines[alias] = unit.Tokens[node.StartToken].Line
                 }
             } else if (Text.startsWith(target, "@roblox.")) {
                 unit.Roblox[alias] = name
@@ -285,6 +303,7 @@ def Loader {
             alias = @Result.Units[id].Name
         }
         unit.Links[alias] = id
+        unit.LinkLines[alias] = unit.Tokens[node.StartToken].Line
     }
 }
 
@@ -292,6 +311,15 @@ def Loader {
 export Program Load(string path) {
     Loader loader = Loader { Result = Program {} }
     loader.Load(Normalize(path), path)
+    return loader.Result
+}
+
+<< Vários arquivos num programa só; o que é ligado por muitos é lido uma vez.
+export Program LoadAll(array<string> paths) {
+    Loader loader = Loader { Result = Program {} }
+    for (string path in paths) {
+        loader.Load(Normalize(path), path)
+    }
     return loader.Result
 }
 

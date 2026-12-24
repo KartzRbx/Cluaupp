@@ -2,7 +2,7 @@
 -- Gerado pelo Cluaupp a partir de modern.clp. Não edite: edite o .clp.
 
 ----- Dependencies -----
-local Clpp = require("./Clpp")
+const Clpp = require("./Clpp")
 
 ----- Types -----
 type Shape =
@@ -21,7 +21,7 @@ type Vec = typeof(setmetatable(
 ))
 
 ----- Definitions -----
-local Shape = {}
+const Shape = {}
 Shape.__enum = {
 	name = "Shape",
 	Circle = { { name = "radius", shape = "float" } } :: { any },
@@ -38,7 +38,7 @@ function Shape.Square(side: number): Shape
 end
 Shape.Empty = table.freeze({ kind = "Empty" } :: any) :: Shape
 
-local Vec = {}
+const Vec = {}
 Vec.__index = Vec
 Vec.__name = "Vec"
 
@@ -50,7 +50,7 @@ function Vec.__eq(a: any, b: any): boolean
 	return a.X == b.X and a.Y == b.Y
 end
 
-local function Area(shape: Shape): number
+const function Area(shape: Shape): number
 	if shape.kind == "Circle" then
 		local r = shape.radius
 		return math.pi * r * r
@@ -62,13 +62,13 @@ local function Area(shape: Shape): number
 	end
 end
 
-local function Pick<T>(first: boolean, a: T, b: T): T
+const function Pick<T>(first: boolean, a: T, b: T): T
 	return if first then a else b
 end
 
-local function Safe(divisor: number): string
+const function Safe(divisor: number): string
 	do
-		local _ok, _result, _value = pcall(function(): ...any
+		const _ok, _result, _value = pcall(function(): ...any
 			return "return", `result {Clpp.idiv(100, divisor)}`
 		end)
 		if not _ok then
@@ -81,7 +81,7 @@ local function Safe(divisor: number): string
 	return nil :: any
 end
 
-local function Counter(): () -> number
+const function Counter(): () -> number
 	local count: number = 0
 	return (function()
 		local count = count

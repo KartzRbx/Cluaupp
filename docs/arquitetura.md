@@ -12,7 +12,7 @@ jogo/src/Server/Main.clp
 árvore checada
    │
    ▼  src/emit  → texto Luau
-   ▼  src/utils → arquivos .luau + default.project.json
+   ▼  src/utils → arquivos .luau, nos lugares que o default.project.json diz
    ▼
 Rojo → Roblox Studio
 ```

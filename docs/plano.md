@@ -99,10 +99,11 @@ tipos do Luau, seguindo `sintaxe.md` (o que vira o quê) e `saida-luau.md`
 ## Etapa 4: projeto e Rojo
 
 **Entrega**
-- `cluaupp.toml` (nome, pastas, versão da API).
+- `cluaupp.toml` (nome e pastas).
 - `cluaupp init <nome>`: copia `templates/game/`.
 - `cluaupp build`: compila todos os `.clp`, escolhe Script, LocalScript ou
-  ModuleScript e escreve `default.project.json` do Rojo (`src/utils/`).
+  ModuleScript e lê o `default.project.json` do Rojo, que é do usuário, para
+  saber onde cada pasta fica no jogo (`src/utils/`).
 - O módulo `Clpp` (`saida-luau.md`, seção 5) vai para o projeto.
 - `out/sourcemap.json` e `cluaupp trace` (`src/target/source-map.clp`).
 - `cluaupp serve`: `build` + `rojo serve`, recompilando ao salvar.

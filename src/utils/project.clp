@@ -1,0 +1,257 @@
+<<[ Um jogo: o cluaupp.toml, os .clp e o lugar de cada um no Roblox.
+
+    `Open` lê e confere tudo; `Build` grava o Luau em `output`.
+]>>
+!as Project
+
+link @clpp.encoding as Encoding
+link @clpp.fs as Fs
+link @clpp.text as Text
+link "../api/model.clp" as Api
+link "../cli/files.clp" as Files
+link "../clpp/frontend.clp" as Frontend
+link "../emit/emitter.clp" as Emitter
+link "../target/rules.clp" as Rules
+link "./rojo.clp" as Rojo
+
+const string CONFIG = "cluaupp.toml"
+const string ROJO = "default.project.json"
+<< O módulo Clpp e o que vem de fora do projeto (pacotes, biblioteca padrão).
+const string INCLUDE = "include"
+<< A lista do que o último build gravou, para apagar o que sobrar.
+const string LIST = ".cluaupp"
+
+export def Game {
+    << "" ou "pasta/".
+    string Root
+    string Source
+    string Output
+    Frontend.Program Program
+    << Id do arquivo -> arquivo gerado e lugar no jogo.
+    dictionary<number, string> Outputs
+    dictionary<number, Rojo.Spot> Spots
+    << Id do arquivo -> o Luau.
+    dictionary<number, string> Code
+    array<string> Errors
+    number Count
+}
+
+export def Result {
+    array<string> Errors
+    number Written
+    number Removed
+    number Total
+}
+
+export bool IsProject(string folder) {
+    return Fs.exists(folder .: "/" .: CONFIG)
+}
+
+string Setting(dictionary<string, any> config, string name, string fallback) {
+    if (find(config, name)) {
+        any value = config[name]
+        if (value:is<string>) {
+            return Frontend.Normalize(value)
+        }
+        report(CONFIG .: ": " .: name .: " precisa ser um texto")
+    }
+    return fallback
+}
+
+<< O arquivo gerado de um .clp, a partir da raiz do projeto.
+string OutputOf(Game game, Frontend.Unit unit) {
+    string ending = ".luau"
+    if (unit.IsScript) {
+        ending = "." .: unit.Mode .: ".luau"
+    }
+    string base = game.Root .: game.Source .: "/"
+    if (not Text.startsWith(unit.Path, base)) {
+        return game.Output .: "/" .: INCLUDE .: "/" .: unit.Name .: ending
+    }
+    string folder = Frontend.Folder(unit.Path[len(base) .. len(unit.Path)])
+    if (folder != "") {
+        folder = folder .: "/"
+    }
+    return game.Output .: "/" .: folder .: unit.Name .: ending
+}
+
+<< Põe cada arquivo no lugar e confere se ele pode estar ali.
+void Arrange(Game game, array<Rojo.Mount> mounts) {
+    dictionary<string, string> taken = { [Text.lower(game.Output .: "/" .: INCLUDE .: "/Clpp.luau")] = "o módulo Clpp" }
+    for (Frontend.Unit unit in game.Program.Units) {
+        string file = OutputOf(game, unit)
+        game.Outputs[unit.Id] = file
+        << `Main.server.luau` e `Main.luau` teriam o mesmo nome no jogo.
+        string key = Text.lower(Frontend.Folder(file) .: "/" .: unit.Name .: ".luau")
+        if (find(taken, key)) {
+            push(game.Errors, unit.Path .: ": o nome '" .: unit.Name .: "' já é de " .: taken[key] .: " na mesma pasta")
+        }
+        taken[key] = unit.Path
+        if (Text.lower(unit.Name) == "init") {
+            push(game.Errors, unit.Path .: ": 'init' vira a própria pasta no Rojo: use outro nome")
+        }
+        optional<Rojo.Spot> spot = Rojo.Locate(mounts, file)
+        if (spot == null) {
+            push(game.Errors, unit.Path .: ": " .: Frontend.Folder(file) .: " não está em nenhum $path do " .: ROJO)
+            continue
+        }
+        game.Spots[unit.Id] = spot
+        string side = Rojo.SideOf(spot)
+        string service = spot.Place[0]
+        if (unit.Side != "shared" and side != "shared" and unit.Side != side) {
+            push(game.Errors, unit.Path .: ": um !" .: unit.Mode .: " não pode ficar em " .: service)
+        } else if (unit.Side == "server" and side == "shared" and not (unit.IsScript and service == "Workspace")) {
+            push(game.Errors, unit.Path .: ": um !server não pode ficar em " .: service .: ": o cliente recebe uma cópia")
+        } else if (unit.IsScript and not Rojo.Runs(spot, unit.Mode)) {
+            push(game.Errors, unit.Path .: ": um !" .: unit.Mode .: " sem export não roda em " .: service)
+        }
+        if (unit.Side == "shared") {
+            unit.Side = side
+        }
+    }
+}
+
+<< O Roblox recusa módulos que se ligam em círculo.
+void Circles(Game game, Frontend.Unit unit, dictionary<number, number> state, array<string> trail) {
+    state[unit.Id] = 1
+    push(trail, unit.Path)
+    for (string alias in unit.Links) {
+        Frontend.Unit target = game.Program.Units[unit.Links[alias]]
+        if (not find(state, target.Id)) {
+            Circles(game, target, state, trail)
+        } else if (state[target.Id] == 1) {
+            array<string> circle = {}
+            for (number i in find(trail, target.Path) .. len(trail)) {
+                push(circle, trail[i])
+            }
+            push(circle, target.Path)
+            push(game.Errors, unit.Path .: ": os arquivos se ligam em círculo: " .: Text.join(circle, " -> "))
+        }
+    }
+    pop(trail)
+    state[unit.Id] = 2
+}
+
+void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
+    for (Frontend.Unit unit in game.Program.Units) {
+        for (string error in Rules.Check(unit)) {
+            push(game.Errors, error)
+        }
+        for (string error in Rules.CheckLinks(game.Program, unit)) {
+            push(game.Errors, error)
+        }
+        if (not find(game.Spots, unit.Id)) {
+            continue
+        }
+        string shown = unit.Path
+        if (game.Root != "" and Text.startsWith(shown, game.Root)) {
+            shown = shown[len(game.Root) .. len(shown)]
+        } else if (Text.contains(shown, ":") or Text.startsWith(shown, "/")) {
+            << O caminho desta máquina não vai para o jogo.
+            shown = shown[Text.lastIndexOf(shown, "/") + 1 .. len(shown)]
+        }
+        Emitter.Options settings = Emitter.Options {
+            IsChecked = isChecked, RuntimePath = Rojo.PathTo(game.Spots[unit.Id], runtime), Source = shown
+        }
+        for (string alias in unit.Links) {
+            number id = unit.Links[alias]
+            if (not find(game.Spots, id)) {
+                continue
+            }
+            string path = Rojo.PathTo(game.Spots[unit.Id], game.Spots[id])
+            if (path == "") {
+                push(game.Errors, unit.Path .: ":" .: unit.LinkLines[alias] .: ": não dá para chegar a " .: game.Program.Units[id].Path .: " daqui: o jogo copia os dois para lugares diferentes")
+            }
+            settings.Requires[alias] = path
+        }
+        Emitter.Output output = Emitter.Emit(game.Program, unit.Id, api, settings)
+        for (string error in output.Errors) {
+            push(game.Errors, error)
+        }
+        game.Code[unit.Id] = output.Code
+    }
+}
+
+export Game Open(string folder, Api.Model api, bool isChecked) {
+    string root = Frontend.Normalize(folder)
+    if (root != "") {
+        root = root .: "/"
+    }
+    Game game = Game { Root = root, Program = Frontend.Program {} }
+    dictionary<string, any> config = Encoding.toml(Fs.read(root .: CONFIG))
+    game.Source = Setting(config, "source", "src")
+    game.Output = Setting(config, "output", "out")
+    if (game.Output == "" or Text.startsWith(game.Output, "..") or Text.startsWith(game.Output, "/") or Text.contains(game.Output, ":")) {
+        push(game.Errors, CONFIG .: ": output precisa ser uma pasta dentro do projeto")
+        return game
+    }
+    if (not Fs.exists(root .: ROJO)) {
+        push(game.Errors, root .: ROJO .: ": não encontrado: é ele que diz onde cada pasta fica no jogo")
+        return game
+    }
+    if (not Fs.exists(root .: game.Source)) {
+        push(game.Errors, CONFIG .: ": a pasta source '" .: game.Source .: "' não existe")
+        return game
+    }
+    array<string> files = Files.Sources(root .: game.Source)
+    game.Count = len(files)
+    game.Program = Frontend.LoadAll(files)
+    if (len(game.Program.Errors) > 0) {
+        game.Errors = game.Program.Errors
+        return game
+    }
+    array<Rojo.Mount> mounts = Rojo.Read(Fs.read(root .: ROJO))
+    optional<Rojo.Spot> runtime = Rojo.Locate(mounts, game.Output .: "/" .: INCLUDE .: "/Clpp.luau")
+    if (runtime == null or Rojo.SideOf(runtime) != "shared") {
+        push(game.Errors, ROJO .: ": falta \"$path\": \"" .: game.Output .: "/" .: INCLUDE .: "\" dentro do ReplicatedStorage")
+        return game
+    }
+    Arrange(game, mounts)
+    dictionary<number, number> state = {}
+    for (Frontend.Unit unit in game.Program.Units) {
+        if (not find(state, unit.Id)) {
+            Circles(game, unit, state, array<string>())
+        }
+    }
+    Translate(game, runtime, api, isChecked)
+    return game
+}
+
+<< Só apaga o que o próprio Cluaupp gravou.
+bool IsOurs(Game game, string file) {
+    if (not Text.startsWith(file, game.Output .: "/") or Text.contains(file, "..") or not Text.endsWith(file, ".luau") or not Fs.exists(game.Root .: file)) {
+        return false
+    }
+    return Text.contains(Fs.read(game.Root .: file), "-- Gerado pelo Cluaupp")
+}
+
+<< Grava o jogo. Com erro, não toca em nada.
+export Result Build(string folder, string runtime, Api.Model api, bool isChecked) {
+    Game game = Open(folder, api, isChecked)
+    Result result = Result { Errors = game.Errors, Total = game.Count }
+    if (len(game.Errors) > 0) {
+        return result
+    }
+    string list = game.Root .: game.Output .: "/" .: LIST
+    array<string> before = {}
+    if (Fs.exists(list)) {
+        before = Text.split(Fs.read(list), "\n")
+    }
+    array<string> files = {}
+    for (Frontend.Unit unit in game.Program.Units) {
+        string file = game.Outputs[unit.Id]
+        push(files, file)
+        if (Files.Write(game.Root .: file, game.Code[unit.Id])) {
+            result.Written += 1
+        }
+    }
+    Files.Write(game.Root .: game.Output .: "/" .: INCLUDE .: "/Clpp.luau", runtime)
+    for (string file in before) {
+        if (file != "" and find(files, file) < 0 and IsOurs(game, file)) {
+            Files.Remove(game.Root .: file)
+            result.Removed += 1
+        }
+    }
+    Files.Write(list, Text.join(files, "\n"))
+    return result
+}

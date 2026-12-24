@@ -7,7 +7,8 @@ paralelo, na propria pasta temporaria. Ferramentas: clpp-boot, clpp-vm, luau e
 (com --strict) luau-lsp, no PATH ou nas variaveis CLPP_BIN, LUAU e LUAU_LSP.
 
 Os de tests/emit comparam o texto do Luau gerado com o .luau ao lado
-(--update grava de novo; confira o diff antes de commitar).
+(--update grava de novo; confira o diff antes de commitar). Os de tests/project
+geram projetos inteiros e, com --strict, passam pelo Rojo (ROJO).
 """
 import argparse, concurrent.futures as cf, difflib, glob, os, shutil, subprocess, sys, tempfile
 
@@ -98,6 +99,8 @@ def main():
     home = os.path.join(work, "home")
     os.makedirs(os.path.join(home, "api", "dump"), exist_ok=True)
     shutil.copytree(os.path.join(ROOT, "api", "overrides"), os.path.join(home, "api", "overrides"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "templates"), os.path.join(home, "templates"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "runtime"), os.path.join(home, "runtime"), dirs_exist_ok=True)
     command = os.path.join(work, "cluaupp.clpb")
     code, out, err = build(os.path.join(ROOT, "src"), command, [vm, compiler, "src/cluaupp.clp", command], ROOT)
     if code:
@@ -154,6 +157,77 @@ def main():
         if not a.names or name in a.names:
             cases.append((name, path, None))
 
+    projects = os.path.join(os.path.dirname(HERE), "project")
+    rojo = tool("rojo", "ROJO", "~/.rokit/tool-storage/rojo-rbx/rojo/*/rojo" + EXE)
+
+    def project(name, _):
+        """Gera um projeto inteiro e monta com o Rojo."""
+        base = os.path.join(work, "projetos-" + name)
+        shutil.rmtree(base, ignore_errors=True)
+        os.makedirs(base)
+        cluaupp = [vm, command]
+        if name == "init":
+            code, out, err = run(cluaupp + ["init", name], cwd=base, env=env)
+            if code:
+                return name, "PROJECT", out + err
+        else:
+            shutil.copytree(os.path.join(projects, name), os.path.join(base, name))
+        folder = os.path.join(base, name)
+        code, out, err = run(cluaupp + ["build", name], cwd=base, env=env)
+        if name == "erros":
+            got = "\n".join(sorted(l for l in out.replace("\r", "").split("\n") if l.startswith("error: "))) + "\n"
+            if code == 0 or os.path.exists(os.path.join(folder, "out")):
+                return name, "PROJECT", "devia recusar sem gravar nada\n" + out + err
+            return text_of(name, got, "erros.esperado.txt")
+        if code:
+            return name, "PROJECT", out + err
+        # Sem mudanca, nada e gravado; um .clp a menos leva o .luau junto.
+        code, again, err = run(cluaupp + ["build"], cwd=folder, env=env)
+        if code or " 0 gravado(s), 0 apagado(s)" not in again:
+            return name, "PROJECT", "o segundo build devia ser vazio: " + again + err
+        extra = os.path.join(folder, "src", "shared", "Sobra.clp")
+        open(extra, "w").write("export const number X = 1\n")
+        run(cluaupp + ["build"], cwd=folder, env=env)
+        there = os.path.exists(os.path.join(folder, "out", "shared", "Sobra.luau"))
+        os.remove(extra)
+        code, again, err = run(cluaupp + ["build"], cwd=folder, env=env)
+        if not there or " 0 gravado(s), 1 apagado(s)" not in again or os.path.exists(os.path.join(folder, "out", "shared", "Sobra.luau")):
+            return name, "PROJECT", "nao apagou o que sobrou: " + again + err
+        if name != "init":
+            made = sorted(glob.glob(os.path.join(folder, "out", "**", "*.luau"), recursive=True))
+            shown = [(os.path.relpath(f, folder).replace("\\", "/"), f) for f in made]
+            got = "".join(f"-- {n}\n" + open(f, encoding="utf-8").read() + "\n" for n, f in shown if "/include/" not in n)
+            state = text_of(name, got, name + ".esperado.luau")
+            if state[1] != "ok":
+                return state
+        if not a.strict:
+            return name, "ok", ""
+        code, out, err = run([rojo, "build", "-o", "jogo.rbxlx"], cwd=folder)
+        if code:
+            return name, "ROJO", out + err
+        code, out, err = run([rojo, "sourcemap", "--include-non-scripts", "-o", "sourcemap.json"], cwd=folder)
+        if code:
+            return name, "ROJO", out + err
+        if not types:
+            return name, "ok", ""
+        code, out, err = run([lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types, "--sourcemap=sourcemap.json", "out"], cwd=folder)
+        notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and "Unused" not in l]
+        return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
+
+    def text_of(name, got, file):
+        file = os.path.join(projects, file)
+        if a.update:
+            open(file, "w", encoding="utf-8", newline="\n").write(got)
+        want = open(file, encoding="utf-8").read()
+        if got == want:
+            return name, "ok", ""
+        diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
+        return name, "DIFF", "\n".join(diff)
+
+    for name in ("loja", "erros", "init"):
+        if not a.names or name in a.names:
+            cases.append((name, "", "project"))
+
     def shape(name, path):
         folder = os.path.join(work, "emit-" + name)
         os.makedirs(folder, exist_ok=True)
@@ -177,6 +251,8 @@ def main():
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
 
     def one(case):
+        if case[2] == "project":
+            return project(*case[:2])
         if case[2] == "folder":
             return folder_check(*case[:2])
         if case[2] == "check":

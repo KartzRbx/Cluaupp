@@ -1,0 +1,11 @@
+error: erros/src/client/Main.clp:2: erros/src/server/Cofre.clp é do servidor: o cliente não enxerga
+error: erros/src/client/Main.clp:3: não dá para chegar a erros/src/corpo/Pulo.clp daqui: o jogo copia os dois para lugares diferentes
+error: erros/src/client/Main.clp:5: 'Secreto' de Itens não tem export
+error: erros/src/client/Main.clp:5: Itens não tem 'Nada'
+error: erros/src/client/Main.clp:6: para criar um Item, use Item { Campo = valor }
+error: erros/src/client/Trocado.clp: um !server não pode ficar em StarterPlayer
+error: erros/src/shared/Chave.clp: um !server não pode ficar em ReplicatedStorage: o cliente recebe uma cópia
+error: erros/src/shared/Ida.clp:2: erros/src/server/Main.clp é um script !server: para ligar, ele precisa ter um export
+error: erros/src/shared/Volta.clp: os arquivos se ligam em círculo: erros/src/shared/Ida.clp -> erros/src/shared/Volta.clp -> erros/src/shared/Ida.clp
+error: erros/src/shared/init.clp: 'init' vira a própria pasta no Rojo: use outro nome
+error: erros/src/solto/Perdido.clp: out/solto não está em nenhum $path do default.project.json

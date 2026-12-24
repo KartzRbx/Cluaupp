@@ -2,7 +2,7 @@
 -- Gerado pelo Cluaupp a partir de buffers.clp. Não edite: edite o .clp.
 
 ----- Dependencies -----
-local Clpp = require("./Clpp")
+const Clpp = require("./Clpp")
 
 ----- Types -----
 type Voxel = {
@@ -17,15 +17,15 @@ type Chunk = {
 }
 
 ----- State -----
-local heights: Clpp.Packed<number>
+local heights: Clpp.Packed<number> = Clpp.packed("i16", { 10, 20, 30 })
 
 ----- Definitions -----
-local Voxel = {}
+const Voxel = {}
 Voxel.__index = Voxel
 Voxel.__name = "Voxel"
 Voxel.__layout = Clpp.layout(Voxel, { { "Block", "u8" }, { "Height", "i16" } })
 
-local Chunk = {}
+const Chunk = {}
 Chunk.__index = Chunk
 Chunk.__name = "Chunk"
 
@@ -45,23 +45,22 @@ function Chunk.Total(self: Chunk): number
 	return total
 end
 
-local function Raise(heights: Clpp.Packed<number>, by: number)
+const function Raise(heights: Clpp.Packed<number>, by: number)
 	for i = 0, heights.count - 1 do
 		buffer.writei16(heights.data, i * 2, buffer.readi16(heights.data, i * 2) + by)
 	end
 end
 
-local function Sum(heights: Clpp.Packed<number>): number
+const function Sum(heights: Clpp.Packed<number>): number
 	local sum: number = 0
 	for _i = 0, heights.count - 1 do
-		local height = buffer.readi16(heights.data, _i * 2)
+		const height = buffer.readi16(heights.data, _i * 2)
 		sum += height
 	end
 	return sum
 end
 
 ----- Main -----
-heights = Clpp.packed("i16", { 10, 20, 30 })
 Raise(heights, 5)
 print(`sum {Sum(heights)}`)
 local chunk: Chunk = setmetatable({ Blocks = Clpp.packed("u8"), Voxels = Clpp.packed(Voxel.__layout) }, Chunk) :: any

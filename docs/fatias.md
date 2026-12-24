@@ -4,7 +4,7 @@ As etapas de `plano.md` cortadas em pedaços pequenos. Regra: uma fatia só é
 marcada como feita quando o teste da última coluna passa. Quem retoma o
 trabalho começa pela primeira sem marca.
 
-F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim.
+F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 | F15 | `try`, `catch`, `report`, `defer` | 2 | idem | sim |
 | F16 | `template`, aliases de tipo, `comptime` | 2 | idem | sim |
 | F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | |
-| F18 | `link` entre arquivos e `export` | 2 | projeto de vários arquivos | |
+| F18 | `link` entre arquivos e `export` | 2 | projeto de vários arquivos | sim |
 | F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | |
 | F20 | Equivalência: os programas golden da CL++ rodando em Luau | 2 | saída igual à do `clpp-boot` | sim |
 | F21 | `--!strict` sem avisos (`luau-lsp analyze`) | 2 | zero avisos | sim |
@@ -34,8 +34,8 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 | F24 | Serviços, globais, propriedades, métodos com `:` | 3 | `tests/api` | sim |
 | F25 | Eventos, `FindFirstChild`, `WaitForChild`, criar instância | 3 | `tests/api` | sim |
 | F26 | Tipos de dados: `Vector3`, `CFrame`, `Color3`, `UDim2` | 3 | `tests/api` | sim |
-| F27 | `cluaupp.toml` e `cluaupp init` | 4 | `tests/project` | |
-| F28 | `cluaupp build`: Script/LocalScript/ModuleScript e Rojo | 4 | `rojo build` | |
+| F27 | `cluaupp.toml` e `cluaupp init` | 4 | `tests/project` | sim |
+| F28 | `cluaupp build`: Script/LocalScript/ModuleScript e Rojo | 4 | `rojo build` | sim |
 | F29 | Mapa de linhas e `cluaupp trace` | 4 | erro aponta o `.clp` | |
 | F30 | `cluaupp serve` | 4 | recompila ao salvar | |
 | F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | |
@@ -49,8 +49,6 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 
 - **F04**: a quebra de linhas longas fora de tabelas.
 - **F17**: `json` (com o `HttpService`).
-- **F18**: roda entre arquivos nos golden; falta o caminho do `require` dentro
-  do projeto do Rojo (F28).
 - **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
   repositório.
 

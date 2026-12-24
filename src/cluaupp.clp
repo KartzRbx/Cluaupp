@@ -15,6 +15,8 @@ link "./cli/files.clp" as Files
 link "./clpp/frontend.clp" as Frontend
 link "./emit/emitter.clp" as Emitter
 link "./target/rules.clp" as Rules
+link "./cli/init.clp" as Init
+link "./utils/project.clp" as Project
 
 const string VERSION = "2.0.0-dev"
 const string DUMP_URL = "https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/Mini-API-Dump.json"
@@ -22,12 +24,14 @@ const string DUMP_URL = "https://raw.githubusercontent.com/MaximumADHD/Roblox-Cl
 void Usage() {
     post("cluaupp " .: VERSION)
     post("")
+    post("  init <nome>                         cria um jogo numa pasta nova")
+    post("  build [pasta] [--checked]           gera o Luau do jogo, para o Rojo")
     post("  check <arquivo ou pasta>            confere o código com as regras do Roblox")
     post("  emit <arquivo> [-o saida.luau]      mostra o Luau de um arquivo")
     post("       [--checked]                    com índices e chaves conferidos")
     post("  api [dump.json]                     baixa a lista de classes da Roblox")
     post("")
-    post("em breve: init, build e serve (docs/fatias.md)")
+    post("em breve: serve e trace (docs/fatias.md)")
 }
 
 string Home() {
@@ -60,6 +64,9 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
         for (string error in Rules.Check(unit)) {
             push(errors, error)
         }
+        for (string error in Rules.CheckLinks(program, unit)) {
+            push(errors, error)
+        }
         Emitter.Output output = Emitter.Emit(program, unit.Id, api, Emitter.Options { RuntimePath = "script.Parent.Clpp" })
         for (string error in output.Errors) {
             push(errors, error)
@@ -68,7 +75,49 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
     return errors
 }
 
+void Fail(array<string> errors) {
+    for (string error in errors) {
+        post("error: " .: error)
+    }
+    post("")
+    post(len(errors) .: " erro(s)")
+    Process.exit(1)
+}
+
+void Build(array<string> given) {
+    string folder = "."
+    bool isChecked = false
+    for (number i in 1 .. len(given)) {
+        if (given[i] == "--checked") {
+            isChecked = true
+        } else if (Text.startsWith(given[i], "-")) {
+            post("cluaupp build: opção desconhecida: " .: given[i])
+            Process.exit(1)
+        } else {
+            folder = given[i]
+        }
+    }
+    if (not Project.IsProject(folder)) {
+        post("cluaupp build: não há cluaupp.toml em " .: folder .: " (crie um jogo com 'cluaupp init <nome>')")
+        Process.exit(1)
+    }
+    Project.Result result = Project.Build(folder, Fs.read(Home() .: "runtime/Clpp.luau"), LoadApi(), isChecked)
+    if (len(result.Errors) > 0) {
+        Fail(result.Errors)
+    }
+    post(result.Total .: " arquivo(s): " .: result.Written .: " gravado(s), " .: result.Removed .: " apagado(s)")
+}
+
 void Check(string path) {
+    << Num projeto, a pasta de cada arquivo também é conferida.
+    if (Project.IsProject(path)) {
+        Project.Game game = Project.Open(path, LoadApi(), false)
+        if (len(game.Errors) > 0) {
+            Fail(game.Errors)
+        }
+        post(game.Count .: " arquivo(s) sem erros")
+        return
+    }
     array<string> files = { path }
     if (not Text.endsWith(path, ".clp")) {
         files = Files.Sources(path)
@@ -152,11 +201,13 @@ string command = ""
 if (len(given) > 0) {
     command = given[0]
 }
-if ((command == "check" or command == "emit") and len(given) < 2) {
-    post("cluaupp " .: command .: ": falta o caminho")
+if ((command == "check" or command == "emit" or command == "init") and len(given) < 2) {
+    post("cluaupp " .: command .: ": falta o nome ou o caminho")
     Process.exit(1)
 }
 match (command) {
+    "init" => Init.Create(given[1], Home())
+    "build" => Build(given)
     "check" => Check(given[1])
     "emit" => EmitFile(given)
     "api" => UpdateApi(given)

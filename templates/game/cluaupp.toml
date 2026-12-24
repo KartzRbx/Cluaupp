@@ -1,0 +1,6 @@
+name = "{{name}}"
+
+# Onde está o CL++ e onde sai o Luau. O lugar de cada pasta dentro do jogo
+# fica no default.project.json.
+source = "src"
+output = "out"

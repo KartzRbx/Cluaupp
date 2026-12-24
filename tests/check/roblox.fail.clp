@@ -14,5 +14,5 @@ Part handle = part.FindFirstChild("Handle")             << expect: pode ser null
 part.Material = Enum.Material::Lava                     << expect: Enum.Material não tem 'Lava'
 Player fake = Player { Name = "x" }                     << expect: Player não pode ser criado
 post(Vector3.up)                                        << expect: Vector3 não tem 'up'
-export number shared = 1                                << expect: um !server não exporta nada
+return                                                  << expect: só um módulo devolve um valor
 break                                                   << expect: break

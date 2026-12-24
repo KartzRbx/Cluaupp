@@ -30,8 +30,10 @@ Legenda do estado: **decidido**, **proposto** (falta o seu ok), **aberto**
 | CL++ | Luau gerado | Estado |
 | --- | --- | --- |
 | arquivo `Main.clp` | `Main.luau` (ou `Main.server.luau` / `Main.client.luau`) | decidido |
-| `!server` no topo | Script (`.server.luau`) | decidido (S7) |
-| `!client` no topo | LocalScript (`.client.luau`) | decidido (S7) |
+| `!server` no topo, sem `export` | Script (`.server.luau`) | decidido (S7) |
+| `!server` com `export` | ModuleScript que só o servidor pode ligar | decidido (S7) |
+| `!client` no topo, sem `export` | LocalScript (`.client.luau`) | decidido (S7) |
+| `!client` com `export` | ModuleScript que só o cliente pode ligar | decidido (S7) |
 | `!module` ou nada | ModuleScript (`.luau`) | decidido (S7) |
 | `!as Nome` | nome do ModuleScript no Rojo | decidido |
 | `!native` no topo | `--!native` | proposto |
@@ -144,11 +146,14 @@ preciso: texto com texto e texto com inteiro saem como `..` puro.
 | --- | --- |
 | `number x = 1` | `local x: number = 1` |
 | `auto x = 1` | `local x = 1` |
-| `const number MAX = 5` | `local MAX = 5` (o check já impede reatribuir) |
-| `const` com array ou dicionário | `local X = table.freeze({ ... })` |
+| `const number MAX = 5` | `const MAX = 5` |
+| `const` com array ou dicionário | `const X = table.freeze({ ... })` |
 | variável sem valor `number x` | `local x: number = 0` (o valor padrão da CL++) |
 
-O Luau tem um `const` novo, mas recente; o gerador não depende dele.
+O `const` do Luau já está ligado no Studio e nos clientes de PC, Android e iOS
+*(conferido em 2026-12-24)*. O que o gerador cria e ninguém troca também sai
+com `const`: serviços, `require`, funções e as tabelas dos `def`. O `local`
+fica para as variáveis e para o que precisa ser declarado antes de ter valor.
 
 ## 8. Controle de fluxo
 
@@ -328,11 +333,11 @@ uma linha por linha da CL++. O formato exato fica em `saida-luau.md`.
 
 | CL++ | Luau |
 | --- | --- |
-| `link "./Enemies.clp" as Enemies` | `local Enemies = require(script.Parent.Enemies)` (caminho calculado pela árvore do Rojo) |
+| `link "./Enemies.clp" as Enemies` | `const Enemies = require(script.Parent.Enemies)` (caminho calculado pelo `default.project.json`) |
 | `link "../Shared/Util.clp" as Util` | `require(script.Parent.Parent.Shared.Util)` |
-| `export` | a declaração entra na tabela do `return` do módulo |
+| `export` | a declaração entra na tabela do `return` do módulo (o `export function` do Luau ainda está desligado na Roblox) |
 | sem `export` | `local`, invisível fora |
-| `link @roblox.Players as Players` | `local Players = game:GetService("Players")` |
+| `link @roblox.Players as Players` | `const Players = game:GetService("Players")` |
 | `link @clpp.math as Math` | nada: as chamadas viram `math.*` direto (seção 15) |
 
 Um `require` por arquivo, sempre no topo, na ordem dos `link`.

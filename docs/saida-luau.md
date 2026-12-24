@@ -15,20 +15,20 @@ tiver conteúdo:
 -- Gerado pelo Cluaupp a partir de src/Server/Combat.clp. Não edite: edite o .clp.
 
 ----- Services -----
-local Players = game:GetService("Players")
+const Players = game:GetService("Players")
 
 ----- Dependencies -----
-local Weapons = require(script.Parent.Weapons)
-local Clpp = require(game:GetService("ReplicatedStorage").Clpp)
+const Weapons = require(script.Parent.Weapons)
+const Clpp = require(game:GetService("ReplicatedStorage").Clpp)
 
 ----- Constants -----
-local MAX_HEALTH = 100
+const MAX_HEALTH = 100
 
 ----- Types -----
 export type Hero = { ... }
 
 ----- Definitions -----
-local Hero = {}
+const Hero = {}
 Hero.__index = Hero
 ...
 
@@ -166,7 +166,7 @@ end
 
 Os campos são usados direto (`s.r`), sem criar `local r` quando ele só
 aparece uma ou duas vezes. Se o `match` é sobre uma expressão, ela é guardada
-uma vez em `local _shape = ...`.
+uma vez em `const _shape = ...`.
 
 ### `try` / `catch`
 
@@ -179,7 +179,7 @@ try {
 ```
 
 ```lua
-local _ok, _err = pcall(Load, key)
+const _ok, _err = pcall(Load, key)
 if not _ok then
 	if Clpp.isDef(_err, NotFound) then
 		print("missing " .. _err.Key)
@@ -196,7 +196,7 @@ fim elimina o `else error(...)`.
 ### `defer`
 
 ```lua
-local _ok, _err = pcall(function()
+const _ok, _err = pcall(function()
 	-- corpo da função
 end)
 -- o que estava no defer
@@ -265,16 +265,16 @@ Players.PlayerAdded.Connect(func(Player player) {
 -- Gerado pelo Cluaupp a partir de src/Server/Heal.clp. Não edite: edite o .clp.
 
 ----- Services -----
-local Players = game:GetService("Players")
+const Players = game:GetService("Players")
 
 ----- Constants -----
-local HEAL = 20
+const HEAL = 20
 
 ----- Definitions -----
 --[=[
 	Cura o personagem quando ele aparece.
 ]=]
-local function OnCharacter(character: Model)
+const function OnCharacter(character: Model)
 	local hum = character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 	if not hum then
 		return

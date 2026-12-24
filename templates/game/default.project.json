@@ -1,0 +1,26 @@
+{
+	"name": "{{name}}",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"Server": {
+				"$path": "out/server"
+			}
+		},
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "out/shared"
+			},
+			"Cluaupp": {
+				"$path": "out/include"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": {
+					"$path": "out/client"
+				}
+			}
+		}
+	}
+}

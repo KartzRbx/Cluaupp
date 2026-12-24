@@ -30,6 +30,9 @@
 {"Name": "Player", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Event", "Name": "CharacterAdded", "Security": "None", "Parameters": [{"Name": "character", "Type": {"Category": "Class", "Name": "Model"}}]}]},
 {"Name": "Players", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Property", "Name": "LocalPlayer", "Tags": ["ReadOnly"], "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Player"}},
+ {"MemberType": "Function", "Name": "GetPlayers", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
+ {"MemberType": "Event", "Name": "PlayerRemoving", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]},
  {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},
  {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]}
 ], "Enums": [{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}

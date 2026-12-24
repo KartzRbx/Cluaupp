@@ -2,14 +2,14 @@
 -- Gerado pelo Cluaupp a partir de roblox_heal.clp. Não edite: edite o .clp.
 
 ----- Services -----
-local Players = game:GetService("Players")
+const Players = game:GetService("Players")
 
 ----- Constants -----
-local HEAL = 20
+const HEAL = 20
 
 ----- Definitions -----
 -- Cura o personagem quando ele aparece.
-local function OnCharacter(character: Model)
+const function OnCharacter(character: Model)
 	local hum: Humanoid? = character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 	if not hum then
 		return

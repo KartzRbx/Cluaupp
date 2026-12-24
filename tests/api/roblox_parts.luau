@@ -2,12 +2,12 @@
 -- Gerado pelo Cluaupp a partir de roblox_parts.clp. Não edite: edite o .clp.
 
 ----- Dependencies -----
-local Clpp = require("./Clpp")
+const Clpp = require("./Clpp")
 
 ----- Definitions -----
-local function Describe(part: BasePart): string
+const function Describe(part: BasePart): string
 	do
-		local _subject = part.Material
+		const _subject = part.Material
 		if _subject == Enum.Material.Neon then
 			return "brilha"
 		else

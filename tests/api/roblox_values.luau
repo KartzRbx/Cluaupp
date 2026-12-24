@@ -2,10 +2,10 @@
 -- Gerado pelo Cluaupp a partir de roblox_values.clp. Não edite: edite o .clp.
 
 ----- Services -----
-local Players = game:GetService("Players")
+const Players = game:GetService("Players")
 
 ----- Dependencies -----
-local Clpp = require("./Clpp")
+const Clpp = require("./Clpp")
 
 ----- Main -----
 local red: Color3 = Color3.fromRGB(255, 0, 0)
