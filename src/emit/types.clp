@@ -10,7 +10,7 @@ const array<string> INTS = array<string>("number", "i8", "i16", "i32", "i64", "u
 const array<string> FLOATS = array<string>("float", "f16", "f32", "f64")
 const array<string> BUILT_IN = array<string>(
     "number", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "float", "f16", "f32", "f64",
-    "string", "bool", "void", "any", "auto", "null", "func", "array", "dictionary", "optional"
+    "string", "bool", "void", "any", "auto", "null", "func", "array", "dictionary", "optional", "signal"
 )
 
 export bool IsInt(string type) {

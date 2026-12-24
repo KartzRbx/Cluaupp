@@ -9,8 +9,8 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
 | F01 | Ponte com o front-end da CL++ (`src/clpp/`) | 1 | lê e analisa um `.clp` | sim |
-| F02 | `cluaupp check` com arquivo ou pasta | 1 | erro de sintaxe com linha | |
-| F03 | Regras do alvo: módulos proibidos, `!server`/`!client` | 1 | `tests/check` | |
+| F02 | `cluaupp check` com arquivo ou pasta | 1 | erro de sintaxe com linha | sim |
+| F03 | Regras do alvo: módulos proibidos, `!server`/`!client` | 1 | `tests/check` | sim |
 | F04 | Escritor: tabs, nomes reservados, seções | 2 | `tests/emit` | |
 | F05 | Literais, operadores e precedência | 2 | `tests/emit` + `tests/run` | sim |
 | F06 | Variáveis, `const`, valores padrão | 2 | idem | sim |
@@ -29,11 +29,11 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 | F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | |
 | F20 | Equivalência: os programas golden da CL++ rodando em Luau | 2 | saída igual à do `clpp-boot` | sim |
 | F21 | `--!strict` sem avisos (`luau-lsp analyze`) | 2 | zero avisos | sim |
-| F22 | Leitor do API dump | 3 | dump pequeno | |
-| F23 | Modelo de classes, herança, membros, enums | 3 | `tests/api` | |
-| F24 | Serviços, globais, propriedades, métodos com `:` | 3 | `tests/emit` | |
-| F25 | Eventos, `FindFirstChild`, `WaitForChild`, criar instância | 3 | `tests/emit` | |
-| F26 | Tipos de dados: `Vector3`, `CFrame`, `Color3`, `UDim2` | 3 | `tests/emit` | |
+| F22 | Leitor do API dump | 3 | dump pequeno | sim |
+| F23 | Modelo de classes, herança, membros, enums | 3 | `tests/api` | sim |
+| F24 | Serviços, globais, propriedades, métodos com `:` | 3 | `tests/api` | sim |
+| F25 | Eventos, `FindFirstChild`, `WaitForChild`, criar instância | 3 | `tests/api` | sim |
+| F26 | Tipos de dados: `Vector3`, `CFrame`, `Color3`, `UDim2` | 3 | `tests/api` | sim |
 | F27 | `cluaupp.toml` e `cluaupp init` | 4 | `tests/project` | |
 | F28 | `cluaupp build`: Script/LocalScript/ModuleScript e Rojo | 4 | `rojo build` | |
 | F29 | Mapa de linhas e `cluaupp trace` | 4 | erro aponta o `.clp` | |
@@ -47,10 +47,17 @@ F04, F17, F18 e F19 já funcionam em parte; o que falta em cada uma está no fim
 
 ## O que falta nas fatias começadas
 
-- **F04**: a seção `Services` e a quebra de linhas longas fora de tabelas.
-- **F17**: `json` (precisa do `HttpService`, F24) e `Time.sleep` (vira
-  `Task.wait`, F25).
+- **F04**: a quebra de linhas longas fora de tabelas.
+- **F17**: `json` (com o `HttpService`).
 - **F18**: roda entre arquivos nos golden; falta o caminho do `require` dentro
   do projeto do Rojo (F28).
-- **F19**: `src/emit.clp` é a versão de testes; falta o comando no
-  `src/cluaupp.clp` e o executável.
+- **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
+  repositório.
+
+## O que ainda não é conferido na API
+
+- a quantidade e o tipo dos argumentos de um método da Roblox;
+- `GetAttribute` com o tipo da esquerda, e os parâmetros `ConnectParallel` só
+  sob um `Actor`;
+- a API completa no Studio: os testes usam `api/fixtures/mini.json` e o
+  `luau-lsp`.

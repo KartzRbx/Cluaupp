@@ -12,6 +12,7 @@
 link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "../clpp/frontend.clp" as Frontend
+link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./natives.clp" as Natives
@@ -77,6 +78,11 @@ export def Options {
     dictionary<string, string> Requires
 }
 
+<< Funções antigas do Roblox e o que usar no lugar.
+const dictionary<string, string> OLD = {
+    ["wait"] = "Task.wait", ["spawn"] = "Task.spawn", ["delay"] = "Task.delay"
+}
+
 export def Output {
     string Code
     array<string> Errors
@@ -86,6 +92,7 @@ def Emitter {
     Frontend.Program Program
     Frontend.Unit Unit
     Options Settings
+    Api.Model Api
     array<string> Errors
     array<string> Lines
     number Indent
@@ -127,7 +134,9 @@ def Emitter {
             return
         }
         string line = text
-        if (Text.startsWith(text, "(") and len(@Lines) > 0) {
+        << No começo de um bloco não há linha de cima para emendar (e um `;` ali
+        << seria erro de sintaxe).
+        if (Text.startsWith(text, "(") and len(@Lines) > 0 and Text.startsWith(@Lines[len(@Lines) - 1], @Tabs())) {
             << Senão o Luau leria uma chamada da linha de cima.
             line = ";" .: text
         }
@@ -230,6 +239,9 @@ def Emitter {
         number dot = Text.indexOf(name, ".")
         if (dot > 0) {
             string alias = name[0 .. dot]
+            if (alias == "Enum" and find(@Api.Enums, name[dot + 1 .. len(name)])) {
+                return "rbx$" .: name
+            }
             if (find(unit.Links, alias)) {
                 return unit.Links[alias] .: "$" .: name[dot + 1 .. len(name)]
             }
@@ -238,13 +250,280 @@ def Emitter {
         if (find(unit.Defs, name) or find(unit.Enums, name) or find(unit.Aliases, name)) {
             return unit.Id .: "$" .: name
         }
+        if (@Api.Has(name)) {
+            return "rbx$" .: name
+        }
         return name
+    }
+
+    << ------------------------------------------------------------ Roblox
+
+    << `Part`, de `rbx$Part`; "" quando o tipo não é da Roblox.
+    string RobloxName(string type) {
+        string plain = Types.Strip(type)
+        if (Text.startsWith(plain, "rbx$")) {
+            return plain[4 .. len(plain)]
+        }
+        return ""
+    }
+
+    << Uma classe (Part), e não um tipo de dado (Vector3) nem um enum.
+    bool IsInstance(string type) {
+        optional<Api.Class> known = @Api.Get(@RobloxName(type))
+        return known != null and known.Kind == "class"
+    }
+
+    << Um tipo do índice da API visto pelo emissor: Part -> rbx$Part.
+    string ApiType(string written) {
+        dictionary<string, string> names = {}
+        string word = ""
+        for (string c in Text.chars(written .: " ")) {
+            if (c == "<" or c == ">" or c == "," or c == " ") {
+                if (word != "" and not Types.IsBuiltIn(word)) {
+                    names[word] = "any"
+                    if (@Api.Has(word) or (Text.startsWith(word, "Enum.") and find(@Api.Enums, word[5 .. len(word)]))) {
+                        names[word] = "rbx$" .: word
+                    }
+                }
+                word = ""
+            } else {
+                word = word .: c
+            }
+        }
+        return Types.Substitute(written, names)
+    }
+
+    array<string> ApiTypes(array<string> written) {
+        array<string> types = {}
+        for (string type in written) {
+            push(types, @ApiType(type))
+        }
+        return types
+    }
+
+    Found ApiMember(string type, string name) {
+        if (Types.Base(type) == "signal") {
+            return @SignalMember(type, name)
+        }
+        optional<Api.Member> member = @Api.Find(@RobloxName(type), name)
+        if (member == null) {
+            return Found { Kind = "" }
+        }
+        if (member.Kind == "event") {
+            return Found { Kind = "field", Type = "signal<" .: Text.join(@ApiTypes(member.Params), ",") .: ">" }
+        }
+        string kind = "field"
+        if (member.Kind == "method") {
+            kind = "method"
+        }
+        return Found { Kind = kind, Type = @ApiType(member.Type), Params = @ApiTypes(member.Params) }
+    }
+
+    << Um evento: signal<BasePart> tem Connect, Once, Wait...
+    Found SignalMember(string type, string name) {
+        array<string> given = Types.Args(type)
+        match (name) {
+            "Connect", "Once", "ConnectParallel" => {
+                array<string> parts = {}
+                for (string part in given) {
+                    push(parts, part)
+                }
+                push(parts, "void")
+                return Found { Kind = "method", Type = "rbx$RBXScriptConnection", Params = array<string>("func<" .: Text.join(parts, ",") .: ">") }
+            }
+            "Wait" => {
+                string result = "void"
+                if (len(given) > 0) {
+                    result = given[0]
+                }
+                return Found { Kind = "method", Type = result }
+            }
+            _ => {}
+        }
+        return Found { Kind = "" }
+    }
+
+    << Confere se o membro existe antes de escrever o acesso.
+    void CheckMember(Ast.Node node, string owner, Found found) {
+        string name = @RobloxName(owner)
+        if (found.Kind != "" or (name == "" and Types.Base(Types.Strip(owner)) != "signal")) {
+            return
+        }
+        if (name == "") {
+            name = "um evento"
+        }
+        string help = ""
+        if (@IsInstance(owner)) {
+            help = " (para um filho, use FindFirstChild ou WaitForChild)"
+        }
+        @Error(node, name .: " não tem '" .: node.Name .: "'" .: help)
+    }
+
+    << game, workspace e script, quando o arquivo não tem nada com esse nome.
+    optional<Ex> RobloxGlobal(string name) {
+        if (not @Api.IsLoaded()) {
+            return null
+        }
+        match (name) {
+            "Game" => return @Make("game", P_PREFIX, "rbx$DataModel")
+            "Workspace" => return @Make("workspace", P_PREFIX, "rbx$Workspace")
+            "Script" => return @Make("script", P_PREFIX, "rbx$Instance")
+            _ => {}
+        }
+        return null
+    }
+
+    << O nome de um tipo de dado usado como valor: Vector3.zero, CFrame.Angles().
+    optional<Api.Class> StaticOf(Ast.Node node) {
+        if (node.Kind != Ast.NodeKind::IdentifierExpression or @IsLocal(node.Name) or find(@Unit.Globals, node.Name) or find(@Unit.Functions, node.Name)) {
+            return null
+        }
+        string name = node.Name
+        if (find(@Unit.Roblox, name)) {
+            name = @Unit.Roblox[name]
+        } else if (find(@Unit.Links, name)) {
+            return null
+        }
+        optional<Api.Class> known = @Api.Get(name)
+        if (known != null and known.Kind != "class") {
+            return known
+        }
+        return null
+    }
+
+    << Só as classes que os scripts podem criar.
+    bool CheckCreatable(Ast.Node node, string type) {
+        optional<Api.Class> known = @Api.Get(@RobloxName(type))
+        if (known == null or known.Kind != "class" or not known.IsCreatable) {
+            @Error(node, @RobloxName(type) .: " não pode ser criado com { }")
+            return false
+        }
+        return true
+    }
+
+    << O valor de uma propriedade; `Parent` separado, para ficar por último.
+    Ex Property(Ast.Node field, string type) {
+        Found found = @ApiMember(type, field.Name)
+        @CheckMember(field, type, found)
+        @CheckWritable(field, type)
+        return @Fit(field.Children[0], found.Type)
+    }
+
+    void CheckWritable(Ast.Node node, string owner) {
+        optional<Api.Member> member = @Api.Find(@RobloxName(owner), node.Name)
+        if (member != null and (member.IsReadOnly or member.Kind == "event" or member.Kind == "method")) {
+            @Error(node, @RobloxName(owner) .: "." .: node.Name .: " não pode ser mudado")
+        }
+    }
+
+    << `Part p = Part { ... }`: uma linha por propriedade.
+    void NewInstance(Ast.Node node, string name, string type) {
+        if (not @CheckCreatable(node, type)) {
+            return
+        }
+        @Line("local " .: name .: " = Instance.new(" .: Names.Quote(@RobloxName(type)) .: ")")
+        @Properties(node, name, type)
+    }
+
+    void Properties(Ast.Node node, string name, string type) {
+        string parent = ""
+        number i = 1
+        while (i < len(node.Children)) {
+            Ast.Node field = node.Children[i]
+            string code = @Property(field, type).Code
+            if (field.Name == "Parent") {
+                parent = code
+            } else {
+                @Line(name .: "." .: field.Name .: " = " .: code)
+            }
+            i += 1
+        }
+        if (parent != "") {
+            @Line(name .: ".Parent = " .: parent)
+        }
+    }
+
+    << No meio de uma expressão: o módulo Clpp cria e preenche.
+    Ex CreateInstance(Ast.Node node, string type) {
+        if (not @CheckCreatable(node, type)) {
+            return @Make("nil", P_LITERAL, type)
+        }
+        array<string> parts = {}
+        string parent = ""
+        number i = 1
+        while (i < len(node.Children)) {
+            Ast.Node field = node.Children[i]
+            string code = @Property(field, type).Code
+            if (field.Name == "Parent") {
+                parent = ", " .: code
+            } else {
+                push(parts, field.Name .: " = " .: code)
+            }
+            i += 1
+        }
+        string name = Names.Quote(@RobloxName(type))
+        if (len(parts) == 0 and parent == "") {
+            return @Make("Instance.new(" .: name .: ")", P_PREFIX, type)
+        }
+        string table = "{}"
+        if (len(parts) > 0) {
+            table = @Table(parts)
+        }
+        return @Make(@Runtime("create") .: "(" .: name .: ", " .: table .: parent .: ") :: " .: @RobloxName(type), P_CAST, type)
+    }
+
+    << FindFirstChild e companhia: o tipo vem da variável à esquerda, ou do
+    << nome da classe no FindFirstChildOfClass.
+    optional<Ex> FindChild(Ast.Node node, string method, string code, string wanted) {
+        string target = @RobloxName(wanted)
+        match (method) {
+            "FindFirstChildOfClass", "FindFirstChildWhichIsA", "FindFirstAncestorOfClass", "FindFirstAncestorWhichIsA" => {
+                Ast.Node name = node.Children[1]
+                if (name.Kind != Ast.NodeKind::LiteralExpression) {
+                    return @Make(code, P_PREFIX, "optional<rbx$Instance>")
+                }
+                string found = Names.Decode(name.Value)
+                if (not @Api.IsA(found, "Instance")) {
+                    @Error(node, "a classe '" .: found .: "' não existe")
+                    return null
+                }
+                return @Make(code .: " :: " .: found .: "?", P_CAST, "optional<rbx$" .: found .: ">")
+            }
+            "FindFirstChild", "FindFirstAncestor" => {
+                if (target != "" and not Types.IsOptional(wanted)) {
+                    @Error(node, method .: " pode ser null: use optional<" .: target .: ">")
+                }
+                if (target == "" or target == "Instance") {
+                    return @Make(code, P_PREFIX, "optional<rbx$Instance>")
+                }
+                return @Make(@Runtime("cast") .: "(" .: code .: ", " .: Names.Quote(target) .: ") :: " .: target .: "?", P_CAST, "optional<rbx$" .: target .: ">")
+            }
+            "WaitForChild" => {
+                if (target == "") {
+                    target = "Instance"
+                }
+                if (len(node.Children) > 2) {
+                    return @Make(@Runtime("cast") .: "(" .: code .: ", " .: Names.Quote(target) .: ") :: " .: target .: "?", P_CAST, "optional<rbx$" .: target .: ">")
+                }
+                if (target == "Instance") {
+                    return @Make(code, P_PREFIX, "rbx$Instance")
+                }
+                return @Make(code .: " :: " .: target, P_CAST, "rbx$" .: target)
+            }
+            "Clone" => {
+                if (target != "" and @IsInstance(wanted)) {
+                    return @Make(code .: " :: " .: target, P_CAST, "rbx$" .: target)
+                }
+            }
+            _ => {}
+        }
+        return null
     }
 
     << O arquivo e o nome de `3$Hero` (null quando não é um tipo de arquivo).
     optional<Frontend.Unit> UnitOf(string type) {
         number mark = Text.indexOf(Types.Base(type), "$")
-        if (mark <= 0) {
+        if (mark <= 0 or Text.startsWith(type, "rbx$")) {
             return null
         }
         return @Program.Units[Text.toNumber(type[0 .. mark])]
@@ -375,6 +654,9 @@ def Emitter {
     << O membro de um valor desse tipo: campo ou método, e o tipo dele.
     Found Member(string owner, string name) {
         string type = Types.Strip(owner)
+        if (Text.startsWith(type, "rbx$") or Types.Base(type) == "signal") {
+            return @ApiMember(type, name)
+        }
         number steps = 0
         while (type != "" and steps < 32) {
             optional<Ast.Node> node = @DefOf(type)
@@ -449,6 +731,9 @@ def Emitter {
 
     << O nome de um tipo ou tabela de outro arquivo: `Units.Hero`.
     string Reference(string type) {
+        if (Text.startsWith(type, "rbx$")) {
+            return @NameOf(type)
+        }
         optional<Frontend.Unit> unit = @UnitOf(type)
         string name = Names.Local(@NameOf(type))
         if (unit == null or unit.Id == @Unit.Id) {
@@ -474,6 +759,7 @@ def Emitter {
             "bool" => return "boolean"
             "void" => return "()"
             "null" => return "nil"
+            "signal" => return "RBXScriptSignal"
             "", "any", "auto" => return "any"
             "optional" => {
                 string inner = @TypeText(Types.Arg(type, 0))
@@ -928,7 +1214,7 @@ def Emitter {
             Ast.NodeKind::ThisExpression => return @Make("self", P_PREFIX, @ThisType)
             Ast.NodeKind::MemberExpression => return @MemberAccess(node)
             Ast.NodeKind::ScopeExpression => return @Variant(node)
-            Ast.NodeKind::CallExpression => return @Call(node)
+            Ast.NodeKind::CallExpression => return @Call(node, wanted)
             Ast.NodeKind::UnaryExpression => return @Unary(node)
             Ast.NodeKind::BinaryExpression => return @Binary(node)
             Ast.NodeKind::Assignment => return @AssignedValue(node)
@@ -983,6 +1269,13 @@ def Emitter {
         if (find(@Unit.Globals, name) or find(@Unit.Functions, name)) {
             return @Make(@GlobalName(name), P_PREFIX, @NameType(name))
         }
+        if (find(@Unit.Roblox, name)) {
+            return @Make(Names.Local(name), P_PREFIX, "rbx$" .: @Unit.Roblox[name])
+        }
+        optional<Ex> known = @RobloxGlobal(name)
+        if (known != null) {
+            return known
+        }
         optional<Frontend.Unit> linked = @LinkOf(node)
         if (linked != null) {
             string type = ""
@@ -992,7 +1285,7 @@ def Emitter {
             }
             return @Make(Names.Local(name), P_PREFIX, type)
         }
-        @Error(node, "'" .: name .: "' não existe no Luau gerado")
+        @Error(node, "'" .: name .: "' não foi declarado")
         return @Make(Names.Local(name), P_PREFIX, "")
     }
 
@@ -1119,6 +1412,14 @@ def Emitter {
         if (native != "") {
             return @Native(node, native, node.Name, {})
         }
+        optional<Api.Class> known = @StaticOf(owner)
+        if (known != null) {
+            if (not find(known.Members, node.Name)) {
+                @Error(node, known.Name .: " não tem '" .: node.Name .: "'")
+                return @Make("nil", P_LITERAL, "")
+            }
+            return @Make(known.Name .: "." .: node.Name, P_PREFIX, @ApiType(known.Members[node.Name].Type))
+        }
         optional<Frontend.Unit> unit = @LinkOf(owner)
         if (unit != null) {
             string type = ""
@@ -1133,6 +1434,7 @@ def Emitter {
         }
         Ex target = @Expression(owner, "")
         Found found = @Member(target.Type, node.Name)
+        @CheckMember(node, target.Type, found)
         if (found.Kind == "method") {
             @Error(node, "o método '" .: node.Name .: "' só pode ser chamado, não guardado")
         }
@@ -1213,6 +1515,12 @@ def Emitter {
 
     Ex Variant(Ast.Node node) {
         string type = @ScopeType(node.Children[0])
+        if (Text.startsWith(type, "rbx$Enum.")) {
+            if (find(@Api.Enums[type[9 .. len(type)]], node.Name) < 0) {
+                @Error(node, @NameOf(type) .: " não tem '" .: node.Name .: "'")
+            }
+            return @Make(@NameOf(type) .: "." .: node.Name, P_PREFIX, type)
+        }
         if (@EnumOf(type) == null) {
             @Error(node, "'::' precisa de um enum")
         }
@@ -1283,8 +1591,26 @@ def Emitter {
         return result
     }
 
-    Ex Call(Ast.Node node) {
+    Ex Call(Ast.Node node, string wanted) {
         Ast.Node callee = node.Children[0]
+        optional<Api.Class> built = @StaticOf(callee)
+        if (built != null) {
+            if (not built.HasNew) {
+                @Error(node, built.Name .: " não tem construtor")
+            }
+            return @Make(built.Name .: ".new(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "rbx$" .: built.Name)
+        }
+        if (callee.Kind == Ast.NodeKind::MemberExpression and callee.Name != "[]") {
+            optional<Api.Class> known = @StaticOf(callee.Children[0])
+            if (known != null) {
+                if (not find(known.Members, callee.Name)) {
+                    @Error(callee, known.Name .: " não tem '" .: callee.Name .: "'")
+                    return @Make("nil", P_LITERAL, "")
+                }
+                Api.Member member = known.Members[callee.Name]
+                return @Make(known.Name .: "." .: callee.Name .: "(" .: @Join(@Arguments(node, @ApiTypes(member.Params))) .: ")", P_PREFIX, @ApiType(member.Type))
+            }
+        }
         if (callee.Kind == Ast.NodeKind::ScopeExpression) {
             string type = @ScopeType(callee.Children[0])
             array<string> params = {}
@@ -1304,7 +1630,8 @@ def Emitter {
             if (@LinkOf(callee.Children[0]) == null) {
                 Ex owner = @Expression(callee.Children[0], "")
                 Found found = @Member(owner.Type, callee.Name)
-                if (found.Kind == "" and @Member(owner.Type, callee.Name).Kind == "") {
+                @CheckMember(callee, owner.Type, found)
+                if (found.Kind == "") {
                     found.Kind = @GuessKind(callee.Name)
                 }
                 string mark = "."
@@ -1317,6 +1644,16 @@ def Emitter {
                 } else {
                     values = @Arguments(node, Types.Args(found.Type))
                     result = @ResultType(found.Type, values)
+                }
+                if (@IsInstance(owner.Type) and found.Kind == "method") {
+                    if (result == "any") {
+                        result = ""
+                    }
+                    string code = @Wrap(owner, P_PREFIX) .: ":" .: callee.Name .: "(" .: @Join(values) .: ")"
+                    optional<Ex> child = @FindChild(node, callee.Name, code, wanted)
+                    if (child != null) {
+                        return child
+                    }
                 }
                 return @Make(@Wrap(owner, P_PREFIX) .: mark .: Names.Member(callee.Name) .: "(" .: @Join(values) .: ")", P_PREFIX, result)
             }
@@ -1438,7 +1775,7 @@ def Emitter {
     Ex BuiltIn(Ast.Node node, string name) {
         array<Ex> values = @Arguments(node, {})
         if (len(values) == 0) {
-            @Error(node, "'" .: name .: "' não existe no Luau gerado")
+            @Error(node, "'" .: name .: "' não foi declarado")
             return @Make("nil", P_LITERAL, "")
         }
         Ex first = values[0]
@@ -1537,7 +1874,11 @@ def Emitter {
                 @Error(node, "args() não existe no Roblox")
             }
             _ => {
-                @Error(node, "'" .: name .: "' não é uma função do arquivo")
+                if (find(OLD, name)) {
+                    @Error(node, name .: "() é antigo: use " .: OLD[name] .: " (link @roblox.task as Task)")
+                } else {
+                    @Error(node, "'" .: name .: "' não é uma função do arquivo")
+                }
             }
         }
         return @Make("nil", P_LITERAL, "")
@@ -1719,6 +2060,17 @@ def Emitter {
         }
         if (@DefOf(left) != null) {
             return @Member(left, method).Type
+        }
+        if (@RobloxName(left) != "") {
+            string other = right
+            if (@RobloxName(right) != "") {
+                other = @RobloxName(right)
+            }
+            return @ApiType(@Api.Operate(@RobloxName(left), op, other))
+        }
+        if (Types.IsNumeric(left) and @RobloxName(right) != "") {
+            << 2 * v
+            return @ApiType(@Api.Operate(@RobloxName(right), op, "float"))
         }
         return ""
     }
@@ -1933,6 +2285,15 @@ def Emitter {
         if (plain != "") {
             return @Make("type(" .: code .: ") == \"" .: plain .: "\"", P_COMPARE, "bool")
         }
+        if (@IsInstance(type)) {
+            if (@IsInstance(value.Type) and not Types.IsOptional(value.Type)) {
+                return @Make(@Wrap(value, P_PREFIX) .: ":IsA(" .: Names.Quote(@RobloxName(type)) .: ")", P_PREFIX, "bool")
+            }
+            return @Make(@Runtime("cast") .: "(" .: code .: ", " .: Names.Quote(@RobloxName(type)) .: ") ~= nil", P_COMPARE, "bool")
+        }
+        if (@RobloxName(type) != "") {
+            return @Make("typeof(" .: code .: ") == " .: Names.Quote(@RobloxName(type)), P_COMPARE, "bool")
+        }
         string helper = "isDef"
         if (@EnumOf(type) != null) {
             helper = "isEnum"
@@ -1971,6 +2332,9 @@ def Emitter {
         }
         if (Types.Base(Types.Strip(wanted)) == type) {
             type = Types.Strip(wanted)
+        }
+        if (@RobloxName(type) != "") {
+            return @CreateInstance(node, type)
         }
         if (@DefOf(type) == null) {
             @Error(node, "'" .: path.Name .: "' não é um def")
@@ -2382,10 +2746,13 @@ def Emitter {
         }
         if (type != before) {
             @Declare(subject.Name, type)
-            if (node.Kind == Ast.NodeKind::IsExpression and @DefOf(type) != null) {
+            if (node.Kind == Ast.NodeKind::IsExpression and (@DefOf(type) != null or @IsInstance(type))) {
                 << O Luau não entende o Clpp.isDef: o uso leva o tipo junto.
                 dictionary<string, string> scope = @Scopes[len(@Scopes) - 1]
-                scope["cast:" .: subject.Name] = type
+                << O Luau já entende x:IsA("Part"); os outros testes, não.
+                if (not (@IsInstance(type) and @IsInstance(before) and not Types.IsOptional(before))) {
+                    scope["cast:" .: subject.Name] = type
+                }
             }
         }
     }
@@ -2546,6 +2913,12 @@ def Emitter {
     void Variable(Ast.Node node) {
         string type = @Qualify(node.TypeName, @Unit)
         string code = ""
+        if (@IsNewInstance(node)) {
+            string made = @ScopeType(node.Children[0].Children[0])
+            @NewInstance(node.Children[0], Names.Local(node.Name), made)
+            @Declare(node.Name, made)
+            return
+        }
         if (len(node.Children) > 0) {
             Ex value = @Convert(@Expression(node.Children[0], type), type)
             code = value.Code
@@ -2569,6 +2942,10 @@ def Emitter {
             }
         }
         @Line(annotated .: " = " .: code)
+    }
+
+    bool IsNewInstance(Ast.Node node) {
+        return len(node.Children) > 0 and node.Children[0].Kind == Ast.NodeKind::ObjectConstruction and @RobloxName(@ScopeType(node.Children[0].Children[0])) != ""
     }
 
     << Uma expressão usada como comando.
@@ -2623,6 +3000,12 @@ def Emitter {
     void Assign(Ast.Node node) {
         Ast.Node place = node.Children[0]
         string type = @TypeOf(place)
+        if (place.Kind == Ast.NodeKind::MemberExpression and place.Name != "[]") {
+            string owner = @TypeOf(place.Children[0])
+            if (@RobloxName(owner) != "") {
+                @CheckWritable(place, owner)
+            }
+        }
         if (place.Kind == Ast.NodeKind::IdentifierExpression and find(@Unit.Globals, place.Name) and not @IsLocal(place.Name)) {
             type = @GlobalType(@Unit, place.Name)
         }
@@ -2981,7 +3364,9 @@ def Emitter {
                     wildcard = true
                 } else if (scope.Kind == Ast.NodeKind::ScopeExpression) {
                     string type = @ScopeType(scope.Children[0])
-                    if (Types.IsOptional(subject.Type)) {
+                    if (Text.startsWith(type, "rbx$")) {
+                        push(tests, subject.Code .: " == " .: @Variant(scope).Code)
+                    } else if (Types.IsOptional(subject.Type)) {
                         push(tests, subject.Code .: " and " .: subject.Code .: ".kind == \"" .: scope.Name .: "\"")
                     } else {
                         push(tests, subject.Code .: ".kind == \"" .: scope.Name .: "\"")
@@ -3635,6 +4020,16 @@ def Emitter {
                     continue
                 }
                 string type = @GlobalType(@Unit, node.Name)
+                if (@IsNewInstance(node) and not find(@Live, node.Name)) {
+                    string made = @ScopeType(node.Children[0].Children[0])
+                    if (not find(declared, node.Name)) {
+                        @NewInstance(node.Children[0], Names.Local(node.Name), made)
+                    } else if (@CheckCreatable(node, made)) {
+                        @Line(Names.Local(node.Name) .: " = Instance.new(" .: Names.Quote(@RobloxName(made)) .: ")")
+                        @Properties(node.Children[0], Names.Local(node.Name), made)
+                    }
+                    continue
+                }
                 string code = @ZeroValue(type)
                 if (len(node.Children) > 0) {
                     code = @Convert(@Expression(node.Children[0], type), type).Code
@@ -3696,6 +4091,18 @@ def Emitter {
             @Line("local Clpp = require(" .: @Settings.RuntimePath .: ")")
         }
         array<string> dependencies = @Take()
+        for (string alias in @Unit.Roblox) {
+            optional<Api.Class> known = @Api.Get(@Unit.Roblox[alias])
+            if (known == null) {
+                push(@Errors, @Unit.Path .: ": @roblox." .: @Unit.Roblox[alias] .: " não existe (rode 'cluaupp api' se ainda não rodou)")
+            } else if (known.Kind == "class") {
+                if (not known.IsService) {
+                    push(@Errors, @Unit.Path .: ": @roblox." .: known.Name .: " não é um serviço: " .: known.Name .: " já pode ser usado sem link")
+                }
+                @Line("local " .: Names.Local(alias) .: " = game:GetService(" .: Names.Quote(known.Name) .: ")")
+            }
+        }
+        array<string> services = @Take()
 
         push(@Lines, "--!strict")
         if (@Unit.IsNative) {
@@ -3703,6 +4110,7 @@ def Emitter {
         }
         push(@Lines, "-- Gerado pelo Cluaupp a partir de " .: @Unit.Path .: ". Não edite: edite o .clp.")
         push(@Lines, "")
+        @Section("Services", services)
         @Section("Dependencies", dependencies)
         @Section("Constants", constants)
         @Section("Types", types)
@@ -3771,8 +4179,8 @@ def Emitter {
     }
 }
 
-export Output Emit(Frontend.Program program, number id, Options settings) {
-    Emitter emitter = Emitter { Program = program, Unit = program.Units[id], Settings = settings }
+export Output Emit(Frontend.Program program, number id, Api.Model api, Options settings) {
+    Emitter emitter = Emitter { Program = program, Api = api, Unit = program.Units[id], Settings = settings }
     string code = emitter.File()
     return Output { Code = code, Errors = emitter.Errors }
 }

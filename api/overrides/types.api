@@ -1,0 +1,235 @@
+type Vector3
+n
+r X float
+r Y float
+r Z float
+r Magnitude float
+r Unit Vector3
+s zero Vector3
+s one Vector3
+s xAxis Vector3
+s yAxis Vector3
+s zAxis Vector3
+f FromNormalId Vector3 Enum.NormalId
+f FromAxis Vector3 Enum.Axis
+m Lerp Vector3 Vector3 float
+m Dot float Vector3
+m Cross Vector3 Vector3
+m Angle float Vector3 optional<Vector3>
+m FuzzyEq bool Vector3 optional<float>
+m Abs Vector3
+m Ceil Vector3
+m Floor Vector3
+m Sign Vector3
+m Max Vector3 Vector3
+m Min Vector3 Vector3
+o + Vector3 Vector3
+o - Vector3 Vector3
+o * Vector3 Vector3
+o * float Vector3
+o / Vector3 Vector3
+o / float Vector3
+o neg - Vector3
+type Vector2
+n
+r X float
+r Y float
+r Magnitude float
+r Unit Vector2
+s zero Vector2
+s one Vector2
+s xAxis Vector2
+s yAxis Vector2
+m Lerp Vector2 Vector2 float
+m Dot float Vector2
+m Cross float Vector2
+m Angle float Vector2 optional<bool>
+m FuzzyEq bool Vector2 optional<float>
+m Abs Vector2
+m Ceil Vector2
+m Floor Vector2
+m Sign Vector2
+m Max Vector2 Vector2
+m Min Vector2 Vector2
+o + Vector2 Vector2
+o - Vector2 Vector2
+o * Vector2 Vector2
+o * float Vector2
+o / Vector2 Vector2
+o / float Vector2
+o neg - Vector2
+type CFrame
+n
+r Position Vector3
+r Rotation CFrame
+r X float
+r Y float
+r Z float
+r LookVector Vector3
+r RightVector Vector3
+r UpVector Vector3
+r XVector Vector3
+r YVector Vector3
+r ZVector Vector3
+s identity CFrame
+f lookAt CFrame Vector3 Vector3 optional<Vector3>
+f lookAlong CFrame Vector3 Vector3 optional<Vector3>
+f Angles CFrame float float float
+f fromEulerAnglesXYZ CFrame float float float
+f fromEulerAnglesYXZ CFrame float float float
+f fromOrientation CFrame float float float
+f fromAxisAngle CFrame Vector3 float
+f fromMatrix CFrame Vector3 Vector3 Vector3 optional<Vector3>
+m Inverse CFrame
+m Lerp CFrame CFrame float
+m Orthonormalize CFrame
+m ToWorldSpace CFrame CFrame
+m ToObjectSpace CFrame CFrame
+m PointToWorldSpace Vector3 Vector3
+m PointToObjectSpace Vector3 Vector3
+m VectorToWorldSpace Vector3 Vector3
+m VectorToObjectSpace Vector3 Vector3
+m FuzzyEq bool CFrame optional<float>
+o * CFrame CFrame
+o * Vector3 Vector3
+o + Vector3 CFrame
+o - Vector3 CFrame
+type Color3
+n
+r R float
+r G float
+r B float
+f fromRGB Color3 number number number
+f fromHSV Color3 float float float
+f fromHex Color3 string
+m Lerp Color3 Color3 float
+m ToHex string
+type UDim
+n
+r Scale float
+r Offset number
+o + UDim UDim
+o - UDim UDim
+type UDim2
+n
+r X UDim
+r Y UDim
+r Width UDim
+r Height UDim
+f fromScale UDim2 float float
+f fromOffset UDim2 number number
+m Lerp UDim2 UDim2 float
+o + UDim2 UDim2
+o - UDim2 UDim2
+type Rect
+n
+r Min Vector2
+r Max Vector2
+r Width float
+r Height float
+type BrickColor
+n
+r Number number
+r Name string
+r Color Color3
+f random BrickColor
+f palette BrickColor number
+type NumberRange
+n
+r Min float
+r Max float
+type NumberSequence
+n
+r Keypoints array<NumberSequenceKeypoint>
+type NumberSequenceKeypoint
+n
+r Time float
+r Value float
+r Envelope float
+type ColorSequence
+n
+r Keypoints array<ColorSequenceKeypoint>
+type ColorSequenceKeypoint
+n
+r Time float
+r Value Color3
+type TweenInfo
+n
+r Time float
+r EasingStyle Enum.EasingStyle
+r EasingDirection Enum.EasingDirection
+r RepeatCount number
+r Reverses bool
+r DelayTime float
+type Ray
+n
+r Origin Vector3
+r Direction Vector3
+r Unit Ray
+type RaycastParams
+n
+p FilterDescendantsInstances array<Instance>
+p FilterType Enum.RaycastFilterType
+p IgnoreWater bool
+p CollisionGroup string
+p RespectCanCollide bool
+m AddToFilter void any
+type RaycastResult
+r Distance float
+r Instance BasePart
+r Material Enum.Material
+r Position Vector3
+r Normal Vector3
+type OverlapParams
+n
+p FilterDescendantsInstances array<Instance>
+p FilterType Enum.RaycastFilterType
+p MaxParts number
+p CollisionGroup string
+p RespectCanCollide bool
+m AddToFilter void any
+type Region3
+n
+r CFrame CFrame
+r Size Vector3
+m ExpandToGrid Region3 float
+type PhysicalProperties
+n
+r Density float
+r Friction float
+r Elasticity float
+type Font
+n
+p Family string
+p Weight Enum.FontWeight
+p Style Enum.FontStyle
+f fromEnum Font Enum.Font
+f fromName Font string
+f fromId Font number
+type DateTime
+r UnixTimestamp number
+r UnixTimestampMillis number
+f now DateTime
+f fromUnixTimestamp DateTime number
+f fromUnixTimestampMillis DateTime number
+m ToIsoDate string
+type Random
+n
+m NextInteger number number number
+m NextNumber float optional<float> optional<float>
+m NextUnitVector Vector3
+m Clone Random
+type RBXScriptConnection
+r Connected bool
+m Disconnect void
+type EnumItem
+r Name string
+r Value number
+lib task
+f wait float optional<float>
+f spawn any func any
+f defer any func any
+f delay any float func any
+f cancel void any
+f synchronize void
+f desynchronize void

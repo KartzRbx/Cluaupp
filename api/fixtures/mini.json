@@ -1,0 +1,35 @@
+{"Version": 1, "Classes": [
+{"Name": "Object", "Superclass": "<<<ROOT>>>", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "ClassName", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "string"}},
+ {"MemberType": "Function", "Name": "IsA", "Security": "None", "Parameters": [{"Name": "className", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Primitive", "Name": "bool"}}]},
+{"Name": "Instance", "Superclass": "Object", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Name", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},
+ {"MemberType": "Property", "Name": "Parent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "Destroy", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Function", "Name": "Clone", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "GetChildren", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
+ {"MemberType": "Function", "Name": "FindFirstChild", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "recursive", "Default": "false", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "FindFirstChildOfClass", "Security": "None", "Parameters": [{"Name": "className", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "WaitForChild", "Security": "None", "Parameters": [{"Name": "childName", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "timeOut", "Type": {"Category": "Primitive", "Name": "double"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Property", "Name": "RobloxOnly", "Security": {"Read": "RobloxScriptSecurity", "Write": "RobloxScriptSecurity"}, "ValueType": {"Category": "Primitive", "Name": "bool"}}]},
+{"Name": "BasePart", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Anchored", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Property", "Name": "Size", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
+ {"MemberType": "Property", "Name": "Position", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
+ {"MemberType": "Property", "Name": "CFrame", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "CFrame"}},
+ {"MemberType": "Property", "Name": "Mass", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "Material", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Enum", "Name": "Material"}},
+ {"MemberType": "Event", "Name": "Touched", "Security": "None", "Parameters": [{"Name": "otherPart", "Type": {"Category": "Class", "Name": "BasePart"}}]}]},
+{"Name": "Part", "Superclass": "BasePart", "Members": []},
+{"Name": "Model", "Superclass": "Instance", "Members": []},
+{"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": []},
+{"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "Humanoid", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
+{"Name": "Player", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Event", "Name": "CharacterAdded", "Security": "None", "Parameters": [{"Name": "character", "Type": {"Category": "Class", "Name": "Model"}}]}]},
+{"Name": "Players", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},
+ {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]}
+], "Enums": [{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}

@@ -12,7 +12,7 @@ const array<string> KEYWORDS = array<string>(
 const array<string> GLOBALS = array<string>(
     "math", "table", "string", "utf8", "bit32", "os", "task", "print", "warn", "error", "pcall", "type",
     "typeof", "next", "assert", "tostring", "tonumber", "setmetatable", "getmetatable", "require", "game",
-    "workspace", "script", "self", "Clpp", "Module"
+    "workspace", "script", "self", "buffer", "coroutine", "debug", "Instance", "Enum", "Clpp", "Module"
 )
 
 << Um campo: só as palavras do Luau mudam.

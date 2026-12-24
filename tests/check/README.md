@@ -1,1 +1,2 @@
-Arquivos `*.fail.clp` com os erros esperados do alvo Roblox (`<< expect: ...`). Etapa 1.
+Cada `*.fail.clp` marca os erros que o `cluaupp check` tem que dar, na linha
+certa, com `<< expect: ...`. Um erro a mais ou a menos falha.

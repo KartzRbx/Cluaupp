@@ -1,0 +1,165 @@
+<<[ O que existe na Roblox: classes, membros, enums, tipos de dados e as
+    bibliotecas globais. Lê o índice de generate.clp e api/overrides/types.api.
+    Cada classe só é aberta quando um arquivo a usa.
+]>>
+!as Api
+
+link @clpp.text as Text
+
+export def Member {
+    << "property", "method", "event", "callback", "static", "function".
+    string Kind
+    string Name
+    string Type
+    array<string> Params
+    bool IsReadOnly
+}
+
+export def Class {
+    string Name
+    string Base
+    << "class", "type" (Vector3) ou "lib" (task).
+    string Kind
+    bool IsCreatable
+    bool IsService
+    dictionary<string, Member> Members
+    << Os parâmetros do construtor, quando existe `.new`.
+    bool HasNew
+    << "+ Vector3 Vector3": operador, o outro lado e a resposta.
+    array<string> Operators
+}
+
+export def Model {
+    dictionary<string, string> Blocks
+    dictionary<string, Class> Opened
+    dictionary<string, array<string>> Enums
+
+    bool IsLoaded() {
+        return len(@Blocks) > 0
+    }
+
+    void Read(string text) {
+        string whole = "\n" .: Text.replace(text, "\r", "")
+        for (string kind in array<string>("class", "type", "lib", "enum")) {
+            whole = Text.replace(whole, "\n" .: kind .: " ", "\n@@" .: kind .: " ")
+        }
+        for (string block in Text.split(whole, "\n@@")) {
+            array<string> words = Text.split(Text.split(block, "\n")[0], " ")
+            if (len(words) < 2) {
+                continue
+            }
+            if (words[0] == "enum") {
+                @Enums[words[1]] = words[2 .. len(words)]
+            } else if (words[0] == "class" or words[0] == "type" or words[0] == "lib") {
+                @Blocks[words[1]] = block
+            }
+        }
+    }
+
+    bool Has(string name) {
+        return find(@Blocks, name)
+    }
+
+    optional<Class> Get(string name) {
+        if (find(@Opened, name)) {
+            return @Opened[name]
+        }
+        if (not find(@Blocks, name)) {
+            return null
+        }
+        array<string> lines = Text.split(@Blocks[name], "\n")
+        array<string> head = Text.split(lines[0], " ")
+        Class found = Class { Name = name, Kind = head[0] }
+        if (found.Kind == "class") {
+            found.Base = head[2]
+            found.IsCreatable = find(head, "NotCreatable") < 0
+            found.IsService = find(head, "Service") >= 0
+        }
+        number i = 1
+        while (i < len(lines)) {
+            array<string> words = Text.split(lines[i], " ")
+            i += 1
+            if (words[0] == "n") {
+                found.HasNew = true
+                continue
+            }
+            if (words[0] == "o") {
+                push(found.Operators, Text.join(words[1 .. len(words)], " "))
+                continue
+            }
+            if (len(words) < 2) {
+                continue
+            }
+            Member member = Member { Name = words[1] }
+            number from = 3
+            match (words[0]) {
+                "p" => member.Kind = "property"
+                "r" => {
+                    member.Kind = "property"
+                    member.IsReadOnly = true
+                }
+                "m" => member.Kind = "method"
+                "c" => member.Kind = "callback"
+                "s" => member.Kind = "static"
+                "f" => member.Kind = "function"
+                "e" => {
+                    member.Kind = "event"
+                    from = 2
+                }
+                _ => continue
+            }
+            if (from == 3) {
+                member.Type = words[2]
+            }
+            member.Params = words[from .. len(words)]
+            found.Members[member.Name] = member
+        }
+        @Opened[name] = found
+        return found
+    }
+
+    << O membro, procurando também nas classes de cima.
+    optional<Member> Find(string type, string name) {
+        string current = type
+        while (current != "") {
+            optional<Class> found = @Get(current)
+            if (found == null) {
+                return null
+            }
+            if (find(found.Members, name)) {
+                return found.Members[name]
+            }
+            current = found.Base
+        }
+        return null
+    }
+
+    bool IsA(string type, string base) {
+        string current = type
+        while (current != "") {
+            if (current == base) {
+                return true
+            }
+            optional<Class> found = @Get(current)
+            if (found == null) {
+                return false
+            }
+            current = found.Base
+        }
+        return false
+    }
+
+    << O tipo de `esquerda op direita`, ou "".
+    string Operate(string left, string op, string right) {
+        optional<Class> found = @Get(left)
+        if (found != null) {
+            for (string entry in found.Operators) {
+                array<string> words = Text.split(entry, " ")
+                if (words[0] == op and (words[1] == right or (words[1] == "float" and (right == "number" or right == "float")))) {
+                    return words[2]
+                }
+            }
+        }
+        return ""
+    }
+}

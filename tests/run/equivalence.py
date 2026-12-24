@@ -30,7 +30,7 @@ def known(name, line):
     if "Unused" in line:
         # Nomes que o .clp declara e nao usa; o Clpp sobrando seria nosso.
         return "'Clpp'" not in line
-    if "Unknown global 'game'" in line:
+    if "Unknown global 'game'" in line or "Unknown global 'Instance'" in line:
         return True
     # `a and x ~= "(" or b and x ~= "["`: o Luau acha que x ja e "(" no segundo.
     if name == "collections" and 'cannot be compared with "["' in line:
@@ -94,8 +94,62 @@ def main():
                 # Os daqui tambem sem --checked: e o codigo que vai para o jogo.
                 cases.append((name, path, False))
 
+    # O comando de verdade, com a API pequena de api/fixtures no lugar da real.
+    home = os.path.join(work, "home")
+    os.makedirs(os.path.join(home, "api", "dump"), exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "api", "overrides"), os.path.join(home, "api", "overrides"), dirs_exist_ok=True)
+    command = os.path.join(work, "cluaupp.clpb")
+    code, out, err = build(os.path.join(ROOT, "src"), command, [vm, compiler, "src/cluaupp.clp", command], ROOT)
+    if code:
+        sys.exit("nao compilou o cluaupp:\n" + out + err)
+    env["CLUAUPP_HOME"] = home.replace("\\", "/")
+    index = os.path.join(home, "api", "dump", "roblox.api")
+    code, out, err = run([vm, command, "api", "api/fixtures/mini.json"], cwd=ROOT, env=env)
+    if code:
+        sys.exit("cluaupp api falhou:\n" + out + err)
+    env["CLUAUPP_API"] = ";".join([index, os.path.join(home, "api", "overrides", "types.api")]).replace("\\", "/")
+    # Os tipos da Roblox para o luau-lsp (globalTypes.d.luau).
+    types = os.environ.get("ROBLOX_TYPES", "")
+
+    checks = os.path.join(os.path.dirname(HERE), "check")
+    for path in sorted(glob.glob(os.path.join(checks, "*.fail.clp"))):
+        name = os.path.basename(path)[:-9]
+        if not a.names or name in a.names:
+            cases.append((name, path, "check"))
+
+    def check(name, path):
+        want = {}
+        for at, line in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
+            if "<< expect: " in line:
+                want[at] = line.split("<< expect: ")[1].strip()
+        code, out, err = run([vm, command, "check", os.path.basename(path)], cwd=checks, env=env)
+        got = [l for l in out.replace("\r", "").split("\n") if l.startswith("error: ")]
+        notes = []
+        for line in got:
+            part = line.split(":", 3)
+            at = int(part[2]) if len(part) > 3 and part[2].isdigit() else 0
+            if at not in want or want[at] not in line:
+                notes.append("a mais: " + line)
+            else:
+                del want[at]
+        notes += [f"faltou na linha {at}: {text}" for at, text in want.items()]
+        if code == 0:
+            notes.append("devia sair com erro")
+        return (name, "CHECK", "\n".join(notes) + err) if notes else (name, "ok", "")
+
     shapes = os.path.join(os.path.dirname(HERE), "emit")
-    for path in sorted(glob.glob(os.path.join(shapes, "*.clp"))):
+
+    def folder_check(name, path):
+        """`cluaupp check` numa pasta le todos os .clp dela."""
+        code, out, err = run([vm, command, "check", "tests/api"], cwd=ROOT, env=env)
+        count = len(glob.glob(os.path.join(ROOT, "tests", "api", "*.clp")))
+        good = code == 0 and f"{count} arquivo(s) sem erros" in out
+        return name, "ok" if good else "CHECK", "" if good else out + err
+
+    if not a.names:
+        cases.append(("check-pasta", "", "folder"))
+    api = os.path.join(os.path.dirname(HERE), "api")
+    for path in sorted(glob.glob(os.path.join(shapes, "*.clp")) + glob.glob(os.path.join(api, "*.clp"))):
         name = os.path.splitext(os.path.basename(path))[0]
         if not a.names or name in a.names:
             cases.append((name, path, None))
@@ -104,7 +158,7 @@ def main():
         folder = os.path.join(work, "emit-" + name)
         os.makedirs(folder, exist_ok=True)
         shutil.copy(os.path.join(ROOT, "runtime", "Clpp.luau"), folder)
-        code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")], cwd=shapes, env=env)
+        code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")], cwd=os.path.dirname(path), env=env)
         if code:
             return name, "EMIT", (out + err).strip()
         got = open(os.path.join(folder, "u0.luau"), encoding="utf-8").read()
@@ -114,11 +168,19 @@ def main():
         if got != want:
             diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
             return name, "DIFF", "\n".join(diff)
-        code, out, err = run([lsp, "analyze", "--platform=standard", "u0.luau"], cwd=folder) if a.strict else (0, "", "")
+        flags = ["--platform=standard"]
+        if name.startswith("roblox"):
+            flags = ["--platform=roblox", "--definitions:@roblox=" + types]
+        skip = not a.strict or (name.startswith("roblox") and not types)
+        code, out, err = (0, "", "") if skip else run([lsp, "analyze"] + flags + ["u0.luau"], cwd=folder)
         notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
 
     def one(case):
+        if case[2] == "folder":
+            return folder_check(*case[:2])
+        if case[2] == "check":
+            return check(*case[:2])
         if case[2] is None:
             return shape(*case[:2])
         name, path, checked = case
@@ -158,6 +220,8 @@ def main():
     for name, state, note in results:
         if state != "ok" and (state != "SKIP" or a.v):
             print(f"{state} {name}\n" + "\n".join("    " + l for l in note.split("\n")))
+    if a.strict and not types:
+        print("aviso: sem ROBLOX_TYPES, os roblox_* nao passaram pelo luau-lsp")
     print(f"{sum(r[1] == 'ok' for r in results)} iguais, {len(bad)} com problema, {sum(r[1] == 'SKIP' for r in results)} fora do alvo")
     if not a.keep:
         shutil.rmtree(work, ignore_errors=True)

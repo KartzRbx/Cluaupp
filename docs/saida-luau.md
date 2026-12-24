@@ -243,7 +243,9 @@ link @clpp.math as Math
 
 const number HEAL = 20
 
-<<{ Cura o personagem quando ele aparece. }>>
+<<{
+    !desc = "Cura o personagem quando ele aparece."
+}>>
 void OnCharacter(Model character) {
     optional<Humanoid> hum = character.FindFirstChildOfClass("Humanoid")
     guard (hum) else {

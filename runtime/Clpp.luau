@@ -923,6 +923,21 @@ function Clpp.isEnum(value: any, enum: any): boolean
 	return type(value) == "table" and value.kind ~= nil and enum.__enum[value.kind] ~= nil
 end
 
+-- A instância, se ela for dessa classe; senão nil.
+function Clpp.cast(value: any, class: string): any
+	return if typeof(value) == "Instance" and value:IsA(class) then value else nil
+end
+
+-- Cria uma instância no meio de uma expressão, com o Parent por último.
+function Clpp.create(class: string, properties: { [string]: any }, parent: any?): any
+	local instance = (Instance :: any).new(class)
+	for name, value in properties do
+		instance[name] = value
+	end
+	instance.Parent = parent
+	return instance
+end
+
 -- `check` confere cada item: `:is<array<number>>`.
 function Clpp.isArray(value: any, check: ((any) -> boolean)?): boolean
 	if type(value) ~= "table" or (getmetatable(value) ~= nil and not Clpp.isPacked(value)) or (#value == 0 and next(value) ~= nil) then

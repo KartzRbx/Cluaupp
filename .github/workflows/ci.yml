@@ -17,6 +17,29 @@ jobs:
           unzip -q clpp.zip -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/clpp-0.1.2-linux-x64/bin/linux-x64" >> "$GITHUB_PATH"
 
+      # O parser, a biblioteca padrão e os programas de teste da CL++.
+      - uses: actions/checkout@v4
+        with:
+          repository: KartzRbx/CLpp
+          ref: v0.1.2
+          path: .clpp
+
+      - name: Point the clpp package at the checkout
+        run: |
+          mkdir -p clpp_packages
+          echo "$GITHUB_WORKSPACE/.clpp/src" > clpp_packages/clpp.path
+
+      - name: Install Luau and luau-lsp
+        run: |
+          mkdir -p "$RUNNER_TEMP/luau"
+          cd "$RUNNER_TEMP/luau"
+          curl -sSfL -o luau.zip https://github.com/luau-lang/luau/releases/download/0.746/luau-ubuntu.zip
+          curl -sSfL -o lsp.zip https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-linux-x86_64.zip
+          curl -sSfL -o types.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.70.1/scripts/globalTypes.d.luau
+          unzip -q luau.zip
+          unzip -q lsp.zip
+          chmod +x luau luau-lsp
+
       - name: Entry point runs
         run: clpp-boot src/cluaupp.clp
 
@@ -24,4 +47,19 @@ jobs:
         run: clpp-boot check src/cluaupp.clp
 
       - name: Tests
-        run: clpp-boot test tests
+        run: |
+          # tests/api usa @roblox.*, que só a suíte abaixo conhece.
+          clpp-boot test tests/piso
+          clpp-boot test tests/run
+          clpp-boot test tests/emit
+
+      # Roda o Luau gerado e compara com a saída da CL++; confere a API, os
+      # erros esperados e os tipos no luau-lsp.
+      - name: Equivalence
+        env:
+          LUAU: ${{ runner.temp }}/luau/luau
+          LUAU_LSP: ${{ runner.temp }}/luau/luau-lsp
+          ROBLOX_TYPES: ${{ runner.temp }}/luau/types.d.luau
+        run: |
+          export CLPP_BIN="$RUNNER_TEMP/clpp-0.1.2-linux-x64/bin/linux-x64"
+          python3 tests/run/equivalence.py --strict --clpp "$GITHUB_WORKSPACE/.clpp"

@@ -33,6 +33,14 @@ Players.PlayerAdded.Connect(func(Player player) {
 Precisa da [CL++ 0.1.2+](https://github.com/KartzRbx/CLpp/releases).
 
 ```
-clpp-boot src/cluaupp.clp
-clpp-boot test tests
+clpp-boot --no-check src/cluaupp.clp api                 baixa a lista de classes da Roblox (uma vez)
+clpp-boot --no-check src/cluaupp.clp check src/Server    confere uma pasta ou um arquivo
+clpp-boot --no-check src/cluaupp.clp emit Heal.clp       mostra o Luau gerado
 ```
+
+`clpp_packages/clpp.path` diz onde está a pasta `src` da CL++, e a variável
+`CLPP_STD` onde está a pasta `std`.
+
+Testes: `python tests/run/equivalence.py --strict` (com `ROBLOX_TYPES`
+apontando para o `globalTypes.d.luau` do luau-lsp) e
+`clpp-boot test tests/piso`.
