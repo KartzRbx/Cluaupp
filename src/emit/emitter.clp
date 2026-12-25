@@ -2881,6 +2881,15 @@ def Emitter {
         return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0]) and not Text.contains(@Qualify(node.TypeName, @Unit), "$")
     }
 
+    << Um `{ ... }` que cria um def (ou uma lista com alguns) só funciona depois
+    << das definições. Uma lista vazia não cria nenhum.
+    bool NeedsDef(Ast.Node node, string type) {
+        if (not Text.contains(type, "$") or node.Kind == Ast.NodeKind::LiteralExpression) {
+            return false
+        }
+        return len(node.Children) > 0 or (Types.Base(type) != "array" and Types.Base(type) != "dictionary")
+    }
+
     << ------------------------------------------------------------ salvar
 
     << O Schema<T> das libs: o gerador preenche, porque só ele sabe os campos
@@ -4606,7 +4615,7 @@ def Emitter {
                     if (value == "nil" or Text.contains(value, "(")) {
                         value = ""
                     }
-                } else if (@IsPure(node.Children[0])) {
+                } else if (@IsPure(node.Children[0]) and not @NeedsDef(node.Children[0], type)) {
                     value = @Convert(@Expression(node.Children[0], type), type).Code
                 }
                 if (value != "") {
