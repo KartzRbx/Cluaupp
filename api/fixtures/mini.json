@@ -16,6 +16,7 @@
  {"MemberType": "Function", "Name": "WaitForChild", "Security": "None", "Parameters": [{"Name": "childName", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "timeOut", "Type": {"Category": "Primitive", "Name": "double"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Property", "Name": "RobloxOnly", "Security": {"Read": "RobloxScriptSecurity", "Write": "RobloxScriptSecurity"}, "ValueType": {"Category": "Primitive", "Name": "bool"}}]},
 {"Name": "BasePart", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Color", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Color3"}},
  {"MemberType": "Property", "Name": "Anchored", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
  {"MemberType": "Property", "Name": "Size", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
  {"MemberType": "Property", "Name": "Position", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
@@ -25,9 +26,27 @@
  {"MemberType": "Event", "Name": "Touched", "Security": "None", "Parameters": [{"Name": "otherPart", "Type": {"Category": "Class", "Name": "BasePart"}}]}]},
 {"Name": "Part", "Superclass": "BasePart", "Members": []},
 {"Name": "Model", "Superclass": "Instance", "Members": [
+ {"MemberType": "Function", "Name": "GetPivot", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "CFrame"}},
  {"MemberType": "Property", "Name": "PrimaryPart", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "BasePart"}}]},
 {"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "Raycast", "Security": "None", "Parameters": [{"Name": "origin", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "direction", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "params", "Type": {"Category": "DataType", "Name": "RaycastParams"}}], "ReturnType": {"Category": "DataType", "Name": "RaycastResult?"}},
  {"MemberType": "Function", "Name": "GetPartBoundsInRadius", "Security": "None", "Parameters": [{"Name": "position", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "radius", "Type": {"Category": "Primitive", "Name": "float"}}], "ReturnType": {"Category": "DataType", "Name": "Instances"}}]},
+{"Name": "Folder", "Superclass": "Instance", "Members": []},
+{"Name": "IntValue", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "Value", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "int"}}]},
+{"Name": "WeldConstraint", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "Part0", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "BasePart"}},
+ {"MemberType": "Property", "Name": "Part1", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "BasePart"}}]},
+{"Name": "Explosion", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "Position", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
+ {"MemberType": "Property", "Name": "BlastRadius", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "BlastPressure", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "DestroyJointRadiusPercent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
+{"Name": "InputObject", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "KeyCode", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Enum", "Name": "KeyCode"}},
+ {"MemberType": "Property", "Name": "UserInputType", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Enum", "Name": "UserInputType"}}]},
+{"Name": "UserInputService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Event", "Name": "InputBegan", "Security": "None", "Parameters": [{"Name": "input", "Type": {"Category": "Class", "Name": "InputObject"}}, {"Name": "gameProcessedEvent", "Type": {"Category": "Primitive", "Name": "bool"}}]}]},
 {"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Function", "Name": "BindToClose", "Security": "None", "Parameters": [{"Name": "function", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
 {"Name": "GlobalDataStore", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
@@ -39,6 +58,9 @@
 {"Name": "HttpService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Function", "Name": "GenerateGUID", "Security": "None", "Parameters": [{"Name": "wrapInCurlyBraces", "Default": "true", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Primitive", "Name": "string"}}]},
 {"Name": "Humanoid", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "WalkSpeed", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "HipHeight", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Function", "Name": "MoveTo", "Security": "None", "Parameters": [{"Name": "location", "Type": {"Category": "DataType", "Name": "Vector3"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
 {"Name": "Player", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
@@ -53,4 +75,7 @@
  {"MemberType": "Event", "Name": "PlayerRemoving", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]},
  {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},
  {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]}
-], "Enums": [{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}
+], "Enums": [
+{"Name": "KeyCode", "Items": [{"Name": "Q", "Value": 0}, {"Name": "B", "Value": 1}]},
+{"Name": "UserInputType", "Items": [{"Name": "MouseButton1", "Value": 0}, {"Name": "Keyboard", "Value": 1}]},
+{"Name": "RaycastFilterType", "Items": [{"Name": "Exclude", "Value": 0}, {"Name": "Include", "Value": 1}]},{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}

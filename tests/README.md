@@ -8,5 +8,6 @@
 | `run/` | o Luau gerado roda e imprime o esperado | Lune | 2 |
 | `api/` | código com a API da Roblox (`x.clp` + `x.luau`), usando o dump pequeno | `run/equivalence.py` | 3 |
 | `project/` | `build` completo + `rojo build` sem erro | CI | 4 |
+| `arena/` | uma partida do jogo de `examples/arena` num Roblox simulado | `run/equivalence.py` | F35 |
 
 Regra: toda etapa só fecha com os testes dela no CI.

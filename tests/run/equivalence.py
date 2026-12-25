@@ -183,7 +183,9 @@ def main():
             if code:
                 return name, "PROJECT", out + err
         else:
-            shutil.copytree(os.path.join(projects, name), os.path.join(base, name))
+            source = os.path.join(ROOT, "examples", name) if name == "arena" else os.path.join(projects, name)
+            made = shutil.ignore_patterns("out", ".cluaupp", "clpp_packages", "*.rbxlx", "sourcemap.json")
+            shutil.copytree(source, os.path.join(base, name), ignore=made if name == "arena" else None)
         folder = os.path.join(base, name)
         code, out, err = run(cluaupp + ["build", name], cwd=base, env=env)
         if name == "erros":
@@ -205,7 +207,11 @@ def main():
         code, again, err = run(cluaupp + ["build"], cwd=folder, env=env)
         if not there or " 0 gravado(s), 1 apagado(s)" not in again or os.path.exists(os.path.join(folder, "out", "shared", "Sobra.luau")):
             return name, "PROJECT", "nao apagou o que sobrou: " + again + err
-        if name != "init":
+        if name == "arena":
+            state = simulate(name, folder)
+            if state[1] != "ok":
+                return state
+        elif name != "init":
             made = sorted(glob.glob(os.path.join(folder, "out", "**", "*.luau"), recursive=True))
             shown = [(os.path.relpath(f, folder).replace("\\", "/"), f) for f in made]
             got = "".join(f"-- {n}\n" + open(f, encoding="utf-8").read() + "\n" for n, f in shown if "/include/" not in n)
@@ -236,10 +242,12 @@ def main():
 
     def simulate(name, folder):
         """rede: os dois lados do contrato, com clientes que mentem.
-        dados: as libs, com servidores que brigam pelos mesmos dados."""
-        place, module = ("flare", mundo) if name == "rede" else ("libs", dados)
+        dados: as libs, com servidores que brigam pelos mesmos dados.
+        arena: uma partida do jogo de examples/arena."""
+        place, module = {"rede": ("flare", mundo), "dados": ("libs", dados), "arena": ("arena", mundo)}[name]
         world = os.path.join(folder, "mundo.luau")
-        open(world, "w", encoding="utf-8", newline="\n").write(module.assemble(folder))
+        text = mundo.assemble(folder, os.path.join(ROOT, "tests", "arena", "arena.luau")) if name == "arena" else module.assemble(folder)
+        open(world, "w", encoding="utf-8", newline="\n").write(text)
         code, out, err = run([luau, "mundo.luau"], cwd=folder)
         if code:
             return name, "RUN", out + err
@@ -298,7 +306,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "rede", "dados", "erros", "init"):
+    for name in ("loja", "rede", "dados", "erros", "init", "arena"):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 

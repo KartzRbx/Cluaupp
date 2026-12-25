@@ -1,0 +1,51 @@
+<< O que passa entre o cliente e o servidor.
+enum PhaseName { Waiting, Countdown, Playing, Ending }
+
+struct SlotView {
+    item: string(1..20)
+    count: u8(1..99)
+}
+
+event Attack {
+    from: Client
+    rate: 8
+    data: { direction: Vector3 }
+}
+
+event UseItem {
+    from: Client
+    rate: 4
+    data: { item: string(1..20), at: optional<Vector3> }
+}
+
+event MoveSlot {
+    from: Client
+    data: { from: u8, to: u8 }
+}
+
+query Buy {
+    rate: 5
+    data: { item: string(1..20), amount: u8(1..20) }
+    returns: string
+}
+
+event RoundChanged {
+    from: Server
+    data: { phase: PhaseName, text: string(0..60) }
+}
+
+event BagChanged {
+    from: Server
+    data: { slots: array<SlotView>(0..20) }
+}
+
+event Damaged {
+    from: Server
+    reliable: false
+    data: { target: Model, amount: u16 }
+}
+
+event Feed {
+    from: Server
+    data: { text: string(1..120) }
+}
