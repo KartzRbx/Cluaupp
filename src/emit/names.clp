@@ -15,6 +15,10 @@ const array<string> GLOBALS = array<string>(
     "workspace", "script", "self", "buffer", "coroutine", "debug", "Instance", "Enum", "Clpp", "Module"
 )
 
+const string SMALL = "abcdefghijklmnopqrstuvwxyz"
+const string CAPITALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const string LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+
 << Um campo: só as palavras do Luau mudam.
 export string Member(string name) {
     if (find(KEYWORDS, name) >= 0) {
@@ -37,6 +41,43 @@ export bool IsIdentifier(string text) {
     }
     for (string c in Text.chars(text)) {
         if (not Text.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", c)) {
+            return false
+        }
+    }
+    return true
+}
+
+<< Um nome de instância -> uma variável: "Buy Button" -> buyButton, UICorner ->
+<< uiCorner, HUD -> hud.
+export string Camel(string text) {
+    string joined = ""
+    bool starts = false
+    for (string c in Text.chars(text)) {
+        if (not Text.contains(LETTERS, c)) {
+            starts = joined != ""
+        } else if (starts) {
+            joined = joined .: Text.upper(c)
+            starts = false
+        } else {
+            joined = joined .: c
+        }
+    }
+    number i = 0
+    while (i < len(joined) and Text.contains(CAPITALS, joined[i .. i + 1])) {
+        << A última maiúscula de uma sigla já é da palavra seguinte.
+        bool ends = i + 1 < len(joined) and Text.contains(SMALL, joined[i + 1 .. i + 2])
+        if (i > 0 and ends) {
+            break
+        }
+        i += 1
+    }
+    return Text.lower(joined[0 .. i]) .: joined[i .. len(joined)]
+}
+
+<< Só letras sem acento, números e espaços: "ação" não vira uma variável.
+export bool IsPlain(string text) {
+    for (string c in Text.chars(text)) {
+        if (c != " " and not Text.contains(LETTERS, c)) {
             return false
         }
     }

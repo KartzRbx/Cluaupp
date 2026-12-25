@@ -440,6 +440,49 @@ p.Parent = workspace
 com o `Parent` por último, como a Roblox recomenda (evita replicação e
 eventos repetidos), não importa a ordem em que foi escrito.
 
+### Árvores de instâncias
+
+Uma tela inteira cabe numa expressão. Os filhos vão em `Children`, e o nome de
+um evento liga a função a ele:
+
+```clpp
+ScreenGui {
+    Parent = playerGui,
+    Name = "Shop",
+    Children = {
+        Frame {
+            Size = UDim2(0.4, 0, 0.5, 0),
+            Children = {
+                TextLabel { Text = "Loja" },
+                TextButton {
+                    Text = "Comprar",
+                    Activated = func() { Buy() }
+                }
+            }
+        }
+    }
+}
+```
+
+| CL++ | Luau |
+| --- | --- |
+| `Children = { Frame { ... }, titulo }` | cada filho criado e, já pronto, `titulo.Parent = shop` |
+| `Children = Titulo("Loja")` | um filho só não precisa das chaves |
+| um `array` de instâncias entre os filhos | `for _, child in cards do child.Parent = shop end` |
+| `ok ? TextLabel { ... } : null` | `if ok then ... end`: só é criado quando vale |
+| um filho `optional` | `if found then found.Parent = shop end` |
+| `Activated = func() { ... }`, `Activated = Buy` | `buyButton.Activated:Connect(...)` |
+
+- A ordem é sempre propriedades, filhos, eventos e `Parent`: a árvore só entra
+  no jogo pronta. Os filhos não têm `Parent`; o check recusa.
+- Vale em qualquer lugar: sozinha num comando, numa variável, no `return`, como
+  argumento (`push(cards, Frame { ... })`).
+- Os filhos precisam do `Children =`: na CL++, um valor solto dentro de
+  `Tipo { }` não existe.
+- Um componente é uma função que devolve a instância, como o `Titulo` acima.
+
+O Luau que sai: [saida-luau.md](saida-luau.md), seção 7.
+
 ### Tipos de dados
 
 | Luau | CL++ |

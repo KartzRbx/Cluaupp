@@ -241,6 +241,37 @@ door.Parent = workspace
 
 `Parent` sempre por último, os outros na ordem escrita.
 
+Com `Children` ou eventos, cada instância é uma `const` com nome, uma abaixo da
+outra, como num script escrito à mão:
+
+```lua
+do
+	const shop = Instance.new("ScreenGui")
+	shop.Name = "Shop"
+
+	const textButton = Instance.new("TextButton")
+	textButton.Text = "Comprar"
+	textButton.Activated:Connect(function()
+		Buy()
+	end)
+	textButton.Parent = shop
+
+	shop.Parent = playerGui
+end
+```
+
+- O nome vem do `Name`, quando ele dá uma variável (`"Buy Button"` vira
+  `buyButton`), ou da classe (`uiCorner`). Repetido, ganha um número:
+  `textButton2`. Nunca esconde um nome do arquivo.
+- O bloco `do` guarda essas variáveis; numa declaração ele tem só os filhos. No
+  `return` e no último comando de um bloco ele não é preciso.
+- Num argumento, a árvore é criada nas linhas de cima e a chamada recebe a
+  variável: `table.insert(cards, frame)`. Quando isso mudaria a ordem do
+  programa (`ok ? Frame { ... } : null`), ela fica dentro de uma função chamada
+  ali mesmo.
+- Passando de 100 instâncias, cada filho ganha o próprio `do`: o Luau aceita
+  200 variáveis por função.
+
 ## 8. Mapa de linhas
 
 O Luau gerado não leva a linha do `.clp` em comentários (seria ruído em toda
