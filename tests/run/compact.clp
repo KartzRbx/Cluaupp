@@ -1,4 +1,5 @@
 << Números com tamanho: em arrays e em value defs eles moram num buffer.
+link @clpp.table as Table
 
 array<i16> heights = { 10, -5, 32767 }
 post(heights)
@@ -117,3 +118,8 @@ for (float value in hard) {
 }
 array<number> repeated = { 3, 1, 3, 2, 1 }
 post(repeated[1 .. 4])
+
+<< As funções prontas recebem uma tabela comum.
+array<i16> mixed = { 3, -1, 2 }
+post(Table.sorted(mixed))
+post(Table.sum(mixed))

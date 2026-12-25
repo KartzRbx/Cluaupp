@@ -129,6 +129,8 @@ def Emitter {
     array<string> SchemaLines
     << Os defs que estão sendo descritos agora: um dentro dele mesmo não dá.
     array<string> Describing
+    << O nome do HttpService que o @clpp.json pediu, ou "".
+    string JsonService
     << A linha do .clp que está virando Luau, e a de cada linha pronta.
     number At
     array<number> Map
@@ -1842,7 +1844,11 @@ def Emitter {
         if (callee.Kind == Ast.NodeKind::MemberExpression and callee.Name != "[]") {
             string native = @NativeOf(callee.Children[0])
             if (native != "") {
-                return @Native(node, native, callee.Name, @Arguments(node, {}))
+                array<Ex> values = @Arguments(node, {})
+                if (native == "json") {
+                    @CheckJson(node, callee.Name, values, wanted)
+                }
+                return @Native(node, native, callee.Name, values)
             }
             if (@LinkOf(callee.Children[0]) == null) {
                 Ex owner = @Expression(callee.Children[0], "")
@@ -1973,6 +1979,9 @@ def Emitter {
         if (Text.contains(code, "Clpp.")) {
             @UsesClpp = true
         }
+        if (module == "json") {
+            code = Text.replace(code, "HttpService:", @HttpService() .: ":")
+        }
         number prec = P_PREFIX
         if (Text.contains(entry, " :: ")) {
             prec = P_CAST
@@ -1986,6 +1995,84 @@ def Emitter {
             prec = P_UNARY
         }
         return @Make(code, prec, type)
+    }
+
+    << O nome do HttpService no arquivo: o do link, quando ele já existe.
+    string HttpService() {
+        for (string alias in @Unit.Roblox) {
+            if (@Unit.Roblox[alias] == "HttpService") {
+                return Names.Local(alias)
+            }
+        }
+        if (@JsonService == "") {
+            @JsonService = "HttpService"
+            if (@Mentions("HttpService", @Unit.Module.Declarations)) {
+                @JsonService = "HttpService_"
+            }
+        }
+        return @JsonService
+    }
+
+    << Alguma coisa do arquivo já se chama assim?
+    bool Mentions(string name, array<Ast.Node> nodes) {
+        for (Ast.Node node in nodes) {
+            if (node.Name == name or @Mentions(name, node.Children)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    << Um JSON só tem textos, números, bool, null, listas e dicionários.
+    void CheckJson(Ast.Node node, string name, array<Ex> values, string wanted) {
+        if (name == "parse") {
+            string problem = @JsonProblem(wanted, true)
+            if (problem != "") {
+                @Error(node, "Json.parse não devolve " .: problem)
+            }
+        } else if (len(values) > 0) {
+            string problem = @JsonProblem(values[0].Type, false)
+            if (problem != "") {
+                @Error(node, "Json." .: name .: " não escreve " .: problem)
+            }
+        }
+    }
+
+    << O que há em `type` que não cabe num JSON, ou "".
+    string JsonProblem(string type, bool parsing) {
+        string plain = Types.Strip(type)
+        string base = Types.Base(plain)
+        match (base) {
+            "func" => return "uma função"
+            "signal" => return "um evento"
+            "array" => return @JsonInside(Types.Arg(plain, 0), parsing)
+            "dictionary" => {
+                string key = Types.Arg(plain, 0)
+                if (key != "string" and key != "any" and key != "") {
+                    return "um dicionário com chave " .: @Shown(key) .: ": use dictionary<string, ...>"
+                }
+                return @JsonInside(Types.Arg(plain, 1), parsing)
+            }
+            _ => {}
+        }
+        if (@DefOf(plain) != null or @EnumOf(plain) != null or @RobloxName(plain) != "") {
+            if (parsing) {
+                return "um " .: @Shown(base) .: ": leia num dicionário e crie o " .: @Shown(base) .: " com os valores"
+            }
+            return "um " .: @Shown(base) .: ": passe um dicionário com os valores dele"
+        }
+        return ""
+    }
+
+    << A lista compacta de fora o gerador converte; a de dentro de outra, não.
+    string JsonInside(string type, bool parsing) {
+        if (@PackKind(type) != "") {
+            string element = Types.Arg(Types.Strip(type), 0)
+            if (Types.IsCompact(element)) {
+                return "array<" .: element .: "> dentro de outra coleção: use array<number> ou array<float>"
+            }
+        }
+        return @JsonProblem(type, parsing)
     }
 
     << As funções da linguagem: post, len, push...
@@ -4534,6 +4621,10 @@ def Emitter {
                 @Line("const " .: Names.Local(alias) .: " = game:GetService(" .: Names.Quote(known.Name) .: ")")
             }
         }
+        if (@JsonService != "" and @UsesJson(array<array<string>>(definitions, body), result)) {
+            @At = 0
+            @Line("const " .: @JsonService .: " = game:GetService(\"HttpService\")")
+        }
         array<string> services = @Take()
 
         push(@Lines, "--!strict")
@@ -4566,6 +4657,19 @@ def Emitter {
             pop(@Lines)
         }
         return @Unmark(Text.join(@Lines, "\n")) .: "\n"
+    }
+
+    << TypeOf também avalia: só conta o que foi mesmo escrito.
+    bool UsesJson(array<array<string>> parts, optional<string> result) {
+        string call = @JsonService .: ":JSON"
+        for (array<string> part in parts) {
+            for (string line in part) {
+                if (Text.contains(line, call)) {
+                    return true
+                }
+            }
+        }
+        return result != null and Text.contains(result, call)
     }
 
     << A parte de rede de um .flare; vazia nos outros arquivos.

@@ -4,7 +4,7 @@ As etapas de `plano.md` cortadas em pedaços pequenos. Regra: uma fatia só é
 marcada como feita quando o teste da última coluna passa. Quem retoma o
 trabalho começa pela primeira sem marca.
 
-F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
+F19 já funciona em parte; o que falta está no fim.
 
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 | F14 | `optional`, `:is`, `:isnt` | 2 | idem | sim |
 | F15 | `try`, `catch`, `report`, `defer` | 2 | idem | sim |
 | F16 | `template`, aliases de tipo, `comptime` | 2 | idem | sim |
-| F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | |
+| F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | sim |
 | F18 | `link` entre arquivos e `export` | 2 | projeto de vários arquivos | sim |
 | F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | |
 | F20 | Equivalência: os programas golden da CL++ rodando em Luau | 2 | saída igual à do `clpp-boot` | sim |
@@ -47,7 +47,6 @@ F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 ## O que falta nas fatias começadas
 
-- **F17**: `json` (com o `HttpService`).
 - **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
   repositório.
 

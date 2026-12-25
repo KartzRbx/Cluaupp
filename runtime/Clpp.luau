@@ -393,6 +393,44 @@ function Clpp.format(template: string, ...: any): string
 	end))
 end
 
+-- Um JSON numa linha só vira um com uma linha por item e dois espaços.
+function Clpp.prettyJson(json: string): string
+	const out: { string } = {}
+	local depth = 0
+	local at = 1
+	while at <= #json do
+		const char = string.sub(json, at, at)
+		local last = at
+		if char == '"' then
+			last += 1
+			while string.sub(json, last, last) ~= '"' do
+				last += if string.sub(json, last, last) == "\\" then 2 else 1
+			end
+			table.insert(out, string.sub(json, at, last))
+		elseif char == "[" or char == "{" then
+			const close = string.sub(json, at + 1, at + 1)
+			if close == "]" or close == "}" then
+				last += 1
+				table.insert(out, char .. close)
+			else
+				depth += 1
+				table.insert(out, char .. "\n" .. string.rep("  ", depth))
+			end
+		elseif char == "]" or char == "}" then
+			depth -= 1
+			table.insert(out, "\n" .. string.rep("  ", depth) .. char)
+		elseif char == "," then
+			table.insert(out, ",\n" .. string.rep("  ", depth))
+		elseif char == ":" then
+			table.insert(out, ": ")
+		else
+			table.insert(out, char)
+		end
+		at = last + 1
+	end
+	return table.concat(out)
+end
+
 ----- Packed -----
 
 -- Um array de números com tamanho (i8, u16, f32...) ou de value defs só com
@@ -401,6 +439,7 @@ export type Packed<T> = {
 	data: buffer,
 	count: number,
 	iter: (self: Packed<T>) -> () -> (number?, T),
+	toTable: (self: Packed<T>) -> { T },
 }
 
 -- Como ler e guardar um item: vem de um nome ("i16") ou de Clpp.layout.
@@ -540,6 +579,9 @@ function Packed.iter(list: any): () -> (number?, any)
 		return at, read(list.data, (at - 1) * size)
 	end
 end
+
+-- Uma tabela comum com os mesmos itens, para as funções do Luau e o JSON.
+Packed.toTable = toTable
 
 -- Num código genérico (array<T>) ele se comporta como uma tabela.
 function Packed.__index(list: any, key: any): any

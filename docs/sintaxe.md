@@ -350,7 +350,7 @@ Um `require` por arquivo, sempre no topo, na ordem dos `link`.
 | `@clpp.text` | sim | `string.*`, `utf8.*` |
 | `@clpp.table` | sim | `table.*` |
 | `@clpp.random` | sim | `Random.new()` do Roblox |
-| `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode` |
+| `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode`, com um `GetService` só por arquivo; `Json.pretty` arruma as linhas com `Clpp.prettyJson` |
 | `@clpp.time` | em parte | `Time.clock()` → `os.clock()`; `Time.now()` → `os.time()`; `Time.sleep` é erro: use `wait` |
 | `@clpp.vec` | sim | `Vec3` → `Vector3`, `Vec2` → `Vector2` |
 | `@clpp.collections` | sim | gerado do próprio `.clp` |
@@ -360,6 +360,11 @@ Um `require` por arquivo, sempre no topo, na ordem dos `link`.
 | `post(x)` | sim | `print(x)` (com `Clpp.text` se `x` não for texto ou inteiro) |
 | `warn(x)` | sim | `warn(x)` |
 | `args()` | não | erro no check |
+
+Num JSON só cabem textos, números, `bool`, `null`, listas e dicionários com
+chave `string`: um `def`, um enum, uma instância ou uma função é erro no
+`cluaupp check`. Duas coisas são do Roblox e não têm conserto: a ordem das
+chaves não é a escrita, e um dicionário vazio sai `[]`.
 
 ## 16. A API do Roblox
 

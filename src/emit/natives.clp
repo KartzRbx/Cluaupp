@@ -108,8 +108,9 @@ const dictionary<string, string> TABLE = {
     ["random.choice"] = "Clpp.choice($1)|E1",
     ["random.shuffle"] = "Clpp.shuffle($1)|T1",
 
-    ["json.parse"] = "game:GetService(\"HttpService\"):JSONDecode($1)|any",
-    ["json.stringify"] = "game:GetService(\"HttpService\"):JSONEncode($1)|string"
+    ["json.parse"] = "HttpService:JSONDecode($1)|any",
+    ["json.stringify"] = "HttpService:JSONEncode($1)|string",
+    ["json.pretty"] = "Clpp.prettyJson(HttpService:JSONEncode($1))|string"
 }
 
 << O que usar no lugar de um módulo que não existe no Roblox.
