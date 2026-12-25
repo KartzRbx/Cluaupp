@@ -3,6 +3,7 @@ error: erros/src/client/Main.clp:3: não dá para chegar a erros/src/corpo/Pulo.
 error: erros/src/client/Main.clp:5: 'Secreto' de Itens não tem export
 error: erros/src/client/Main.clp:5: Itens não tem 'Nada'
 error: erros/src/client/Main.clp:6: para criar um Item, use Item { Campo = valor }
+error: erros/src/client/Main.clp:8: 'Oculto' de Itens não tem export
 error: erros/src/client/Modulos.clp:2: erros/src/server/Segredo.luau é do servidor: o cliente não enxerga
 error: erros/src/client/Modulos.clp:3: erros/Fora.luau não está em nenhum $path do default.project.json
 error: erros/src/client/Salvos.clp:1: erros/clpp_packages/cluaupp/Keep.clp é do servidor: o cliente não enxerga

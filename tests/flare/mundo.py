@@ -2,7 +2,8 @@
 import os, re
 
 
-def assemble(folder):
+def assemble(folder, ending=None):
+    """`ending`: outro jogo no lugar da parte final do mundo.luau."""
     here = os.path.dirname(os.path.abspath(__file__))
     places = {"include": "ReplicatedStorage/Cluaupp", "shared": "ReplicatedStorage/Shared", "server": "Server", "client": "Client"}
     parts = []
@@ -18,4 +19,6 @@ def assemble(folder):
             head = f'MODULES["{place}/{name}"] = function(game, script, require, Instance, typeof, task, Vector3, os, print, warn): any'
             parts.append(f"{head}\n{text}\nend\n")
     world = open(os.path.join(here, "mundo.luau"), encoding="utf-8").read()
+    if ending:
+        world = world.split("----- O jogo -----")[0] + open(ending, encoding="utf-8").read()
     return world.replace("--MODULES--", "\n".join(parts))

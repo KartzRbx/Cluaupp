@@ -1,0 +1,75 @@
+Espada: 20 de dano a cada 0.6 s
+Bomba: 40 de dano em 12.0 studs
+Poção: cura 35
+Osso
+true
+item desconhecido: nada
+ItemKind::Bomb(40, 12.0)
+vazio
+[potion x10][potion x4] cabem 16
+cheio: 1 de bomb
+true [potion x4][potion x10][sword x1]
+true [sword x1][potion x10][potion x4]
+false
+true [sword x1][potion x2]
+false true
+{"potion=14", "sword=1", "potion=2"}
+19
+0
+{ActiveEffect {...}, ActiveEffect {...}, ActiveEffect {...}}
+0.5
+30 1.0 1
+0.0
+0
+false 0
+{19, 3, 4, 4, 1, 29}
+-19
+-3
+-4
+-4
+-1
+-29
+Bia derrotou Slime com ajuda de {"Ana"}
+60 0 0
+true false 0.25 true
+0.0
+40
+34
+28
+21
+15
+0
+11
+Slime
+1
+9
+0.0 Esperando jogadores
+  -> Phase::Countdown(6.0)
+1.0 Começa em 5
+  -> Phase::Waiting
+2.0 Esperando jogadores
+  -> Phase::Countdown(8.0)
+3.0 Começa em 5
+3.0 Começa em 5
+  -> Phase::Playing(98.0, 0)
+8.0 Onda 1: 1:30
+  -> Phase::Playing(98.0, 1)
+35.5 Onda 2: 1:03
+  -> Phase::Ending(Outcome::TimeUp, 104.0)
+98.0 O tempo acabou
+  -> Phase::Waiting
+104.0 Esperando jogadores
+  -> Phase::Countdown(110.0)
+105.0 Começa em 5
+  -> Phase::Playing(200.0, 0)
+110.0 Onda 1: 1:30
+  -> Phase::Ending(Outcome::Defeat, 117.0)
+111.0 Todos caíram
+2
+Ana venceu!
+3
+5
+8
+12
+12
+12

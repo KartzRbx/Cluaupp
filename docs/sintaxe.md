@@ -166,6 +166,7 @@ fica para as variáveis e para o que precisa ser declarado antes de ter valor.
 | `for (number i in 0 .. n)` | `for i = 0, n - 1 do` |
 | `for (number i in a .. b)` com expressões | `for i = a, b - 1 do` |
 | `for (T v in lista)` | `for _, v in lista do` |
+| `for (T v in lista)`, quando o corpo (ou uma função que ele chama) muda o tamanho da lista | `for _, v in table.clone(lista) do`: a CL++ percorre a lista como ela era no começo |
 | `for (K k in dicionario)` | `for k in dicionario do` (sem ordem garantida: decisão S9) |
 | `break`, `continue` | `break`, `continue` |
 | `match` | cadeia de `if` (seção 10) |
@@ -185,7 +186,7 @@ o gerador já faz a conta: `0 .. 5` vira `for i = 0, 4 do`.
 | `export number Add(...)` | função do módulo, no `return` final |
 | `template<T> T Last(array<T> v)` | `const function Last<T>(v: { T }): T` |
 | `func (number x) -> number { }` | `function(x: number): number end` |
-| closure (usa variável de fora) | closure do Luau; se a variável muda, a closure leva uma cópia dela, como na CL++ |
+| closure (usa variável de fora) | closure do Luau; se a variável muda e mais alguém a usa, a closure leva uma cópia dela, como na CL++ |
 | `!deprecated("motivo")` | `@deprecated` na função |
 | `!test` / `void TestX()` | não vai para o build; roda no `cluaupp test` |
 
@@ -418,6 +419,8 @@ sabe que é um campo e o `.` basta.
 | --- | --- |
 | `Instance.new("Part")` + propriedades + `Parent` | `Part p = Part { Size = Vector3(4, 1, 2), Parent = Workspace }` |
 | `part.Name` | `part.Name` |
+| `(hit.Parent :: Instance).Name`: `Parent`, `Character`, `PrimaryPart`... podem ser nil | `hit.Parent.Name`; com `if (hit.Parent != null)` antes, sai sem a conversão |
+| `part.Parent :: Model` | `Model m = part.Parent`; com `optional<Model>`, o que não é Model vira `null` |
 | `part:Destroy()` | `part.Destroy()` |
 | `part:Clone()` | `Part copia = part.Clone()` |
 | `x:IsA("Part")` | `x:is<Part>` |

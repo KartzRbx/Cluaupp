@@ -48,8 +48,8 @@ end)
 task.cancel(later)
 task.spawn(coroutine.running())
 for _, player in Players:GetPlayers() do
-	remote:FireClient(player)
-	remote:FireClient(player, 1, "a", true)
+	remote:FireClient(player :: Player)
+	remote:FireClient(player :: Player, 1, "a", true)
 end
 local tween: Tween = TweenService:Create(part, TweenInfo.new(1), { Size = Vector3.new(1, 2, 3) })
 tween:Play()

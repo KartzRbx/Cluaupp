@@ -16,6 +16,7 @@ link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./natives.clp" as Natives
+link "./resizes.clp" as Resizes
 link "../flare/parse.clp" as Flare
 link "../flare/emit.clp" as FlareEmit
 
@@ -42,6 +43,8 @@ def Ex {
     string Value
     << Nunca negativo: pode usar `//` e `%` do Luau direto.
     bool Positive
+    << Uma propriedade da Roblox que pode ser nil (Parent), sem um teste antes.
+    bool MayBeNull
 }
 
 def Field {
@@ -119,6 +122,8 @@ def Emitter {
     array<dictionary<string, string>> Scopes
     << Variáveis reatribuídas na função atual: uma lambda leva uma cópia.
     dictionary<string, bool> Mutated
+    << `nome:token` das lambdas que são as únicas a usar a variável: sem cópia.
+    dictionary<string, bool> Owned
     << Variáveis do arquivo vistas de fora dele: moram em `Module`.
     dictionary<string, bool> Live
     array<Protection> Protections
@@ -136,6 +141,11 @@ def Emitter {
     << Como salvar cada def: o tipo -> o nome da constante, e o código delas.
     dictionary<string, string> Schemas
     array<string> SchemaLines
+    << O comando que está saindo é o último do bloco dele.
+    bool IsTail
+    << Os enums já escritos, e o que falta ligar entre eles.
+    array<string> ReadyEnums
+    array<string> LateShapes
     << Os defs que estão sendo descritos agora: um dentro dele mesmo não dá.
     array<string> Describing
     << A linha do .clp que está virando Luau, e a de cada linha pronta.
@@ -154,8 +164,6 @@ def Emitter {
     << variável onde ela ficou.
     number Hoist = -1
     string Hoisted
-    << O comando atual é o último do bloco dele.
-    bool IsLast
     << As variáveis que algum lugar do arquivo muda.
     optional<dictionary<string, bool>> Changed = null
 
@@ -362,7 +370,7 @@ def Emitter {
     }
 
     Found ApiMember(string type, string name) {
-        if (Types.Base(type) == "signal") {
+        if (Types.Base(type) == "signal" or @RobloxName(type) == "RBXScriptSignal") {
             return @SignalMember(type, name)
         }
         optional<Api.Member> member = @Api.Find(@RobloxName(type), name)
@@ -371,6 +379,11 @@ def Emitter {
         }
         if (member.Kind == "event") {
             return Found { Kind = "field", Type = "signal<" .: Text.join(@ApiTypes(member.Params), ",") .: ">" }
+        }
+        if (member.Type == "RBXScriptSignal") {
+            << part.GetPropertyChangedSignal("Position"): um evento como os outros.
+            string given = Text.startsWith(name, "GetInstance") ? "rbx$Instance" : ""
+            return Found { Kind = "method", Type = "signal<" .: given .: ">", Params = @ApiTypes(member.Params) }
         }
         string kind = "field"
         if (member.Kind == "method") {
@@ -1577,6 +1590,59 @@ def Emitter {
         return @PlaceCode(place) .: " = " .: value
     }
 
+    << `hit.Parent.Name`: o Luau quer saber que o Parent existe. Se não existir,
+    << é um erro rodando, como na CL++.
+    Ex Present(Ex value) {
+        if (not value.MayBeNull) {
+            return value
+        }
+        string type = Types.Strip(value.Type)
+        return @Make(value.Code .: " :: " .: @RobloxName(type), P_CAST, type)
+    }
+
+    << `Model m = part.Parent`: o Luau só aceita uma classe mais específica com
+    << uma conversão. Numa optional, o que não é da classe vira nil.
+    Ex AsClass(Ex value, string type) {
+        string given = @RobloxName(value.Type)
+        string wanted = @RobloxName(type)
+        bool narrower = given != wanted and @Api.IsA(wanted, given)
+        if (Types.IsOptional(type)) {
+            if (narrower) {
+                return @Make(@Runtime("cast") .: "(" .: value.Code .: ", " .: Names.Quote(wanted) .: ") :: " .: wanted .: "?", P_CAST, type)
+            }
+        } else if (narrower or value.MayBeNull) {
+            return @Make(@Wrap(value, P_LITERAL) .: " :: " .: wanted, P_CAST, type)
+        }
+        return value
+    }
+
+    bool IsArrayOfInstances(string type) {
+        string plain = Types.Strip(type)
+        return Types.Base(plain) == "array" and @IsInstance(Types.Arg(plain, 0))
+    }
+
+    << `c.PrimaryPart`, para lembrar o que um teste já provou.
+    string PathOf(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::IdentifierExpression) {
+            return node.Name
+        }
+        if (node.Kind == Ast.NodeKind::ThisExpression) {
+            return "@"
+        }
+        if (node.Kind == Ast.NodeKind::MemberExpression and node.Name != "[]") {
+            string owner = @PathOf(node.Children[0])
+            if (owner != "") {
+                return owner .: "." .: node.Name
+            }
+        }
+        return ""
+    }
+
+    bool IsProved(Ast.Node node) {
+        string path = @PathOf(node)
+        return path != "" and @IsLocal(path)
+    }
+
     << Um valor já no formato do lugar onde ele vai ficar.
     Ex Fit(Ast.Node node, string wanted) {
         return @Convert(@Expression(node, wanted), wanted)
@@ -1756,7 +1822,29 @@ def Emitter {
             }
             return @Expression(other, "").Code
         }
-        return "not " .: @Wrap(@Condition(node), P_UNARY)
+        string opposite = @OppositeOf(node)
+        if (opposite != "") {
+            return @Operate(opposite, @Expression(node.Children[0], ""), @Expression(node.Children[1], ""), false).Code
+        }
+        Ex value = @Condition(node)
+        if (@IsPresence(value)) {
+            return value.Code[0 .. len(value.Code) - len(" ~= nil")] .: " == nil"
+        }
+        return "not " .: @Wrap(value, P_UNARY)
+    }
+
+    << `mapa[chave] ~= nil`: o contrário é `== nil`.
+    bool IsPresence(Ex value) {
+        return value.Prec == P_COMPARE and Text.endsWith(value.Code, " ~= nil")
+    }
+
+    << `not (a >= b)` entre inteiros é `a < b`; com float não, por causa do NaN.
+    string OppositeOf(Ast.Node node) {
+        dictionary<string, string> pairs = { ["<"] = ">=", [">="] = "<", [">"] = "<=", ["<="] = ">" }
+        if (node.Kind == Ast.NodeKind::BinaryExpression and find(pairs, node.Name) and Types.IsInt(@TypeOf(node.Children[0])) and Types.IsInt(@TypeOf(node.Children[1]))) {
+            return pairs[node.Name]
+        }
+        return ""
     }
 
     Ex Expression(Ast.Node node, string wanted) {
@@ -1996,8 +2084,8 @@ def Emitter {
             found.Type = "any"
         }
         return Ex {
-            Code = @Wrap(target, P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
-            Positive = Types.IsUnsigned(found.Type)
+            Code = @Wrap(@Present(target), P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
+            Positive = Types.IsUnsigned(found.Type), MayBeNull = Types.IsOptional(found.Type) and @IsInstance(target.Type) and not @IsProved(node)
         }
     }
 
@@ -2050,6 +2138,15 @@ def Emitter {
     Ex Convert(Ex value, string type) {
         if (@DefOf(Types.Strip(type)) != null and @DefOf(Types.Strip(value.Type)) != null and value.Prec != P_CAST and not @Inherits(Types.Strip(value.Type), Types.Strip(type))) {
             << A CL++ já conferiu; para o Luau são dois tipos sem relação.
+            return @Make(@Wrap(value, P_LITERAL) .: " :: any", P_CAST, type)
+        }
+        if (value.Prec != P_CAST and @IsInstance(type) and @IsInstance(value.Type)) {
+            return @AsClass(value, type)
+        }
+        string item = Types.Arg(Types.Strip(type), 0)
+        string other = Types.Arg(Types.Strip(value.Type), 0)
+        if (item != other and @IsArrayOfInstances(type) and @IsArrayOfInstances(value.Type) and value.Prec != P_CAST) {
+            << params.FilterDescendantsInstances = parts: { BasePart } não é { Instance }.
             return @Make(@Wrap(value, P_LITERAL) .: " :: any", P_CAST, type)
         }
         string wanted = @PackKind(type)
@@ -2556,7 +2653,7 @@ def Emitter {
                 return @Make(@Expression(callee.Children[0], "").Code .: mark .: Names.Member(callee.Name) .: "(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "any")
             }
             if (linked == null) {
-                Ex owner = @Expression(callee.Children[0], "")
+                Ex owner = @Present(@Expression(callee.Children[0], ""))
                 Found found = @Member(owner.Type, callee.Name)
                 @CheckMember(callee, owner.Type, found)
                 if (found.Kind == "") {
@@ -2673,6 +2770,10 @@ def Emitter {
             return @Make(@Runtime("sqrt") .: "(" .: values[0].Code .: ")", P_PREFIX, "float")
         }
         string entry = Natives.Lookup(module, name)
+        if (module == "table" and (name == "contains" or name == "indexOf") and @NeedsSame(Types.Arg(Types.Strip(values[0].Type), 0))) {
+            << O table.find não compara enums com dados.
+            entry = name == "contains" ? "Clpp.find($1, $2) >= 0|bool" : "Clpp.find($1, $2)|number"
+        }
         if (entry == "") {
             @Error(node, "@clpp." .: module .: "." .: name .: " não existe no Roblox")
             return @Make("nil", P_LITERAL, "")
@@ -2714,7 +2815,7 @@ def Emitter {
         number prec = P_PREFIX
         if (Text.contains(entry, " :: ")) {
             prec = P_CAST
-        } else if (Text.contains(entry, " ~= ") or Text.contains(entry, " == ") or Text.contains(entry, " < ")) {
+        } else if (Text.contains(entry, " ~= ") or Text.contains(entry, " == ") or Text.contains(entry, " < ") or Text.contains(entry, " >= ")) {
             prec = P_COMPARE
         } else if (Text.contains(entry, " - 1|")) {
             prec = P_ADD
@@ -2804,7 +2905,8 @@ def Emitter {
                 if (base == "string") {
                     return @Make(@Runtime("indexOf") .: "(" .: @Join(values) .: ")", P_PREFIX, "number")
                 }
-                if (open) {
+                << Dois enums com dados iguais são tabelas diferentes.
+                if (open or @NeedsSame(Types.Arg(type, 0))) {
                     return @Make(@Runtime("find") .: "(" .: @Join(values) .: ")", P_PREFIX, "number")
                 }
                 return @Make("(table.find(" .: @Join(values) .: ") or 0) - 1", P_ADD, "number")
@@ -2890,11 +2992,14 @@ def Emitter {
     }
 
     number NegatedPrecedence(Ast.Node node) {
-        if (node.Kind == Ast.NodeKind::BinaryExpression and (node.Name == "==" or node.Name == "!=")) {
+        if (node.Kind == Ast.NodeKind::BinaryExpression and (node.Name == "==" or node.Name == "!=" or @OppositeOf(node) != "")) {
             return P_COMPARE
         }
         if (node.Kind == Ast.NodeKind::UnaryExpression and (node.Name == "not" or node.Name == "!")) {
             return @Condition(node.Children[0]).Prec
+        }
+        if (@IsPresence(@Condition(node))) {
+            return P_COMPARE
         }
         return P_UNARY
     }
@@ -3618,6 +3723,28 @@ def Emitter {
         }
     }
 
+    << A lambda (o StartToken) que é a única a usar a variável. -1: ninguém usa;
+    << -2: mais alguém usa, ou um laço cria a lambda várias vezes.
+    number OwnerOf(array<Ast.Node> nodes, number start, string name) {
+        number owner = -1
+        for (number i in start .. len(nodes)) {
+            Ast.Node node = nodes[i]
+            dictionary<string, bool> used = {}
+            @CollectNames(node, used)
+            if (find(used, name)) {
+                bool loop = node.Kind == Ast.NodeKind::ForInStatement or node.Kind == Ast.NodeKind::WhileStatement or node.Kind == Ast.NodeKind::DoWhileStatement
+                if (owner != -1 or loop or node.Kind == Ast.NodeKind::IdentifierExpression) {
+                    return -2
+                }
+                owner = node.StartToken
+                if (node.Kind != Ast.NodeKind::LambdaExpression) {
+                    owner = @OwnerOf(node.Children, 0, name)
+                }
+            }
+        }
+        return owner
+    }
+
     << `(a: number, b: string): number`, declarando os parâmetros.
     string Signature(Ast.Node node, string self) {
         array<string> params = {}
@@ -3667,7 +3794,7 @@ def Emitter {
         @CollectNames(node, used)
         array<string> copies = {}
         for (string name in used) {
-            if (@IsLocal(name) and find(@Mutated, name)) {
+            if (@IsLocal(name) and find(@Mutated, name) and not find(@Owned, name .: ":" .: node.StartToken)) {
                 push(copies, name)
             }
         }
@@ -3799,7 +3926,11 @@ def Emitter {
                 @Defer(node, rest)
                 break
             }
-            @IsLast = i == len(nodes) - 1
+            if (node.Kind == Ast.NodeKind::VariableDeclaration and find(@Mutated, node.Name)) {
+                number owner = @OwnerOf(nodes, i + 1, node.Name)
+                @Owned[node.Name .: ":" .: owner] = true
+            }
+            @IsTail = i == len(nodes) - 1
             @Statement(node)
             << O que vem depois de um return nunca roda.
             if (@Ends(node)) {
@@ -3850,6 +3981,9 @@ def Emitter {
             }
         } else if (not holds) {
             return
+        }
+        if (subject.Kind == Ast.NodeKind::MemberExpression and @PathOf(subject) != "") {
+            @Declare(@PathOf(subject), "proved")
         }
         if (subject.Kind != Ast.NodeKind::IdentifierExpression) {
             return
@@ -3986,7 +4120,10 @@ def Emitter {
             } else {
                 string code = list.Code
                 string kind = @PackKind(plain)
-                bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not @Resizes(node.Children[2])
+                << A CL++ percorre a lista como ela era no começo.
+                bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
+                bool changes = @Resizes(node.Children[2]) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
+                bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not changes
                 if (kind != "" and kind != "record" and simple) {
                     << Direto no buffer, sem chamar um iterador.
                     @Line("for _i = 0, " .: code .: ".count - 1 do")
@@ -4004,9 +4141,8 @@ def Emitter {
                     @Line("end")
                     return
                 }
-                << A CL++ percorre a lista como ela era no começo.
-                if (@Resizes(node.Children[2])) {
-                    code = @Runtime("clone") .: "(" .: code .: ")"
+                if (changes) {
+                    code = (kind == "" and not @IsOpen(plain) ? "table.clone" : @Runtime("clone")) .: "(" .: code .: ")"
                 }
                 if (kind != "") {
                     code = @Wrap(@Make(code, list.Prec, plain), P_PREFIX) .: ":iter()"
@@ -4090,7 +4226,7 @@ def Emitter {
             @EffectLine(node)
             return
         }
-        bool scoped = not @IsLast
+        bool scoped = not @IsTail
         if (scoped) {
             @Line("do")
             @Indent += 1
@@ -4512,9 +4648,13 @@ def Emitter {
     void Match(Ast.Node node) {
         Ex subject = @Expression(node.Children[0], "")
         bool simple = node.Children[0].Kind == Ast.NodeKind::IdentifierExpression or node.Children[0].Kind == Ast.NodeKind::ThisExpression
-        if (not simple) {
+        << No fim de um bloco, o `_subject` não atrapalha ninguém: sem `do`.
+        bool wrapped = not simple and not @IsTail
+        if (wrapped) {
             @Line("do")
             @Indent += 1
+        }
+        if (not simple) {
             @Line("const _subject = " .: subject.Code)
             subject = @Make("_subject", P_PREFIX, subject.Type)
         }
@@ -4564,6 +4704,12 @@ def Emitter {
                 p += 1
             }
             bool last = wildcard or (total and i == len(node.Children) - 1)
+            Ast.Node result = arm.Children[len(arm.Children) - 1]
+            if (last and started and result.Kind == Ast.NodeKind::Block and len(result.Children) == 0) {
+                << `_ => {}` só diz que o resto não faz nada.
+                @Close()
+                break
+            }
             if (last and started) {
                 @Line("else")
             } else if (last) {
@@ -4589,7 +4735,7 @@ def Emitter {
         if (started) {
             @Line("end")
         }
-        if (not simple) {
+        if (wrapped) {
             @Indent -= 1
             @Line("end")
         }
@@ -4814,9 +4960,11 @@ def Emitter {
             for (Field field in @VariantFields(type, member.Name)) {
                 string shape = @Shape(field.Type)
                 string entry = "{ name = " .: Names.Quote(Names.Member(field.Name))
-                << O enum que contém a si mesmo ainda não tem a tabela pronta.
-                if (shape == "\"float\"" or Text.contains(shape, "\"float\"")) {
+                if (shape != "" and @IsEnumReady(field.Type)) {
                     entry = entry .: ", shape = " .: shape
+                } else if (shape != "") {
+                    << O próprio enum, ou um mais abaixo, ainda não tem a tabela pronta.
+                    push(@LateShapes, name .: ".__enum." .: Names.Member(member.Name) .: "[" .: (len(fields) + 1) .: "].shape = " .: shape)
                 }
                 push(fields, entry .: " }")
             }
@@ -4847,7 +4995,19 @@ def Emitter {
             @Indent -= 1
             @Line("end")
         }
+        push(@ReadyEnums, node.Name)
         @Line("")
+    }
+
+    << A tabela do enum que está neste tipo já foi escrita?
+    bool IsEnumReady(string type) {
+        string plain = Types.Strip(type)
+        match (Types.Base(plain)) {
+            "array" => return @IsEnumReady(Types.Arg(plain, 0))
+            "dictionary" => return @IsEnumReady(Types.Arg(plain, 1))
+            _ => {}
+        }
+        return not Text.startsWith(plain, @Unit.Id .: "$") or @EnumOf(plain) == null or find(@ReadyEnums, @NameOf(plain)) >= 0
     }
 
     void DefHeader(Ast.Node node) {
@@ -5148,6 +5308,12 @@ def Emitter {
                 @Enum(node)
             }
         }
+        if (len(@LateShapes) > 0) {
+            for (string line in @LateShapes) {
+                @Line(line)
+            }
+            @Line("")
+        }
         array<string> placed = {}
         number missing = 1
         number rounds = 0
@@ -5269,7 +5435,7 @@ def Emitter {
                 result = @Returned(node.Children[0])
                 break
             }
-            @IsLast = false
+            @IsTail = false
             @Statement(node)
         }
         array<string> body = @ComptimeLines

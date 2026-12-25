@@ -1,0 +1,94 @@
+[servidor] Ana entrou
+[Ana] sword x1
+[Ana] sword x1
+[Ana] potion x2
+-- Ana sozinha espera
+   Ana: vida 100, 60 moedas, 0 derrotas, velocidade 16
+   inimigos: 
+[servidor] Bia entrou
+[Bia] sword x1
+[Bia] sword x1
+[Bia] potion x2
+[Ana] Começa em 5
+[Bia] Começa em 5
+-- loja
+   Ana pede 1x bomb: Comprou 1x Bomba por 25
+[Ana] sword x1
+[Ana] potion x2
+[Ana] bomb x1
+   Ana pede 1x fire_sword: Faltam 85 moedas
+   Ana pede 2x potion: Comprou 2x Poção por 20
+[Ana] sword x1
+[Ana] potion x4
+[Ana] bomb x1
+   Ana pede 1x bone: Osso não está à venda
+   Ana pede 1x nada: Esse item não existe
+   Bia pede 2x bomb: Comprou 2x Bomba por 50
+[Bia] sword x1
+[Bia] potion x2
+[Bia] bomb x2
+[Ana] Onda 1: 1:30
+[Bia] Onda 1: 1:30
+-- a onda 1 chegou
+   Ana: vida 100, 15 moedas, 0 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (40), Bruto 1 (40), Bruto 2 (40)
+-- atrás da parede ninguém é atingido
+   Ana: vida 100, 15 moedas, 0 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (40), Bruto 1 (40), Bruto 2 (40)
+   golpes: 0
+-- sem a parede, a Ana apanha
+   Ana: vida 46, 15 moedas, 0 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (40), Bruto 1 (40), Bruto 2 (40)
+   golpes: sim
+-- a poção tem recarga, e a bomba cai onde a Ana mandou
+[Ana] sword x1
+[Ana] potion x3
+[Ana] bomb x1
+[Ana] sword x1
+[Ana] potion x3
+-- depois da bomba
+   Ana: vida 27, 15 moedas, 0 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (2), Bruto 1 (2), Bruto 2 (2)
+[Ana] Ana derrotou Bruto 1
+[Ana] Ana derrotou Bruto 2
+[Ana] Ana derrotou Arqueiro 3
+[Bia] Ana derrotou Bruto 1
+[Bia] Ana derrotou Bruto 2
+[Bia] Ana derrotou Arqueiro 3
+[Ana] Onda 2: 1:17
+[Bia] Onda 2: 1:17
+-- a Ana luta: a Bia não ajudou, então não ganha nada
+   Ana: vida 27, 60 moedas, 3 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (55), Bruto 1 (55), Bruto 2 (55), Bruto 4 (55), Bruto 5 (55)
+-- a onda 2 chegou, com mais inimigos e mais vida
+   Ana: vida 23, 60 moedas, 3 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (55), Bruto 1 (55), Bruto 2 (55), Bruto 4 (55), Bruto 5 (55)
+-- pedidos estranhos não derrubam nada
+-- o tempo acaba, e a Bia sai
+[Ana] Bruto 1 derrotou Ana
+[Bia] Bruto 1 derrotou Ana
+[Ana] O tempo acabou
+[Bia] O tempo acabou
+[Ana] Esperando jogadores
+[Bia] Esperando jogadores
+[Ana] Começa em 5
+[Bia] Começa em 5
+[Ana] Onda 1: 1:31
+[Bia] Onda 1: 1:31
+[Ana] Arqueiro 3 derrotou Ana
+[Bia] Arqueiro 3 derrotou Ana
+-- fim
+   Ana: vida 0, 60 moedas, 3 derrotas, velocidade 16
+   Bia: vida 100, 10 moedas, 0 derrotas, velocidade 16
+   inimigos: Arqueiro 3 (40), Bruto 1 (40), Bruto 2 (40)
+[Ana] Todos caíram
+[Ana] Esperando jogadores
+-- só a Ana
+   Ana: vida 0, 60 moedas, 3 derrotas, velocidade 16
+   inimigos: 

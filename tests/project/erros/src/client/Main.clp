@@ -5,3 +5,4 @@ link "../shared/Itens.clp" as Itens
 post(Itens.Secreto() + Itens.Nada)
 auto item = Itens.Item(1)
 post(Cofre.Segredo() + Pulo.Altura())
+optional<Itens.Oculto> oculto = null
