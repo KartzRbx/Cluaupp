@@ -8,6 +8,7 @@ m FindFirstChild Instance string optional<bool>
 m FindFirstChildOfClass Instance string
 m IsDescendantOf bool Instance
 m Remove void
+m SetAttribute void string any
 m WaitForChild Instance string float
 m remove void
 class BasePlayerGui Instance NotCreatable

@@ -7,6 +7,7 @@ e confere no Rojo e no luau-lsp.
 | --- | --- |
 | `arena/` | ondas de inimigos: partida, inventário, combate com efeitos, NPCs, loja, leaderstats e remotes `.flare` |
 | `simulador/` | clicker com melhorias e renascimento, mascotes com molas, tabuleiro em buffers com busca de caminho, câmera, HUD e remotes em `.flare` |
+| `tela/` | uma loja em interface declarativa (`Children`, `Activated`), com cores de um módulo Luau comum |
 
     cluaupp build examples/arena
     rojo serve examples/arena

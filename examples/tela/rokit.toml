@@ -1,0 +1,3 @@
+# Instala o Rojo com: rokit install
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"

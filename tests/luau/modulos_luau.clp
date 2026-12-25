@@ -1,6 +1,6 @@
 << Módulos Luau ligados: quem recebe o objeto na chamada, e quem não.
-link "./luau/Caixa.luau" as Caixa
-link "./luau/Grupo"
+link "./Caixa.luau" as Caixa
+link "./Grupo"
 
 def Loja {
     any Estoque = Caixa.nova("estoque")

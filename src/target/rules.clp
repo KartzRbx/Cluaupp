@@ -11,7 +11,6 @@ link "pkg:clpp/checker/structure.clp" as Structure
 link "pkg:clpp/checker/typing.clp" as Typing
 link "pkg:clpp/checker/linked.clp" as Linked
 link "pkg:clpp/checker/names.clp" as Names
-link @clpp.text as Text
 link "../clpp/frontend.clp" as Frontend
 
 << "12: mensagem" -> "arquivo:12: mensagem".

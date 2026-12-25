@@ -87,13 +87,15 @@ def main():
 
     env = dict(os.environ, CLPP_STD=os.environ.get("CLPP_STD", os.path.join(a.clpp, "std")).replace("\\", "/"))
     cases = []
-    for folder in (os.path.join(a.clpp, "tests", "golden"), HERE):
+    # tests/luau liga modulos Luau: so o Cluaupp os entende.
+    ours = (HERE, os.path.join(os.path.dirname(HERE), "luau"))
+    for folder in (os.path.join(a.clpp, "tests", "golden"), *ours):
         for path in sorted(glob.glob(os.path.join(folder, "*.clp"))):
             name = os.path.splitext(os.path.basename(path))[0]
             if a.names and name not in a.names:
                 continue
             cases.append((name, path, True))
-            if folder == HERE:
+            if folder in ours:
                 # Os daqui tambem sem --checked: e o codigo que vai para o jogo.
                 cases.append((name, path, False))
 
@@ -164,8 +166,15 @@ def main():
         good = code == 0 and f"{count} arquivo(s) sem erros" in out
         return name, "ok" if good else "CHECK", "" if good else out + err
 
+    def opens(name, path):
+        """O clpp-boot confere tipos e nomes, o que o compilador acima nao faz."""
+        code, out, err = run([boot, "src/cluaupp.clp", "version"], cwd=ROOT, env=env)
+        good = code == 0 and out.startswith("cluaupp ")
+        return name, "ok" if good else "CHECK", "" if good else (out + err).strip()[:1500]
+
     if not a.names:
         cases.append(("check-pasta", "", "folder"))
+        cases.append(("cluaupp-abre", "", "opens"))
     api = os.path.join(os.path.dirname(HERE), "api")
     for path in sorted(glob.glob(os.path.join(shapes, "*.clp")) + glob.glob(os.path.join(api, "*.clp"))):
         name = os.path.splitext(os.path.basename(path))[0]
@@ -382,6 +391,8 @@ def main():
             return project(*case[:2])
         if case[2] == "folder":
             return folder_check(*case[:2])
+        if case[2] == "opens":
+            return opens(*case[:2])
         if case[2] == "check":
             return check(*case[:2])
         if case[2] is None:
