@@ -38,8 +38,8 @@ function Clpp.idiv(a: number, b: number): number
 		error("division by zero", 0)
 	end
 	const quotient = a / b
-	-- "+ 0" tira o sinal do zero (-2 / 3 é 0, não -0).
-	return if quotient < 0 then math.ceil(quotient) + 0 else math.floor(quotient)
+	-- "+ 0" tira o sinal do zero (-2 / 3 e 0 / -3 são 0, não -0).
+	return (if quotient < 0 then math.ceil(quotient) else math.floor(quotient)) + 0
 end
 
 function Clpp.imod(a: number, b: number): number

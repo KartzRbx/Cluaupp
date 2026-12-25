@@ -1,6 +1,7 @@
 << Cada expressão da CL++ vira um Ex.
 !as Expressions
 
+link @clpp.math as Math
 link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "../clpp/frontend.clp" as Frontend
@@ -488,6 +489,10 @@ export abstract def Expressions:Buffers.Buffers {
                 return value
             }
         }
+        if (Types.IsInt(type) and value.Limit > 0 and value.Limit <= Types.Highest(type) and (value.Positive or not Types.IsUnsigned(type))) {
+            << Cabe sempre: não há volta para dar.
+            return Writer.Ex { Code = value.Code, Prec = value.Prec, Type = type, Positive = value.Positive }
+        }
         return Writer.Ex { Code = @Runtime(type) .: "(" .: value.Code .: ")", Prec = Writer.P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) }
     }
 
@@ -951,13 +956,28 @@ export abstract def Expressions:Buffers.Buffers {
         return Writer.P_UNARY
     }
 
-    << 3, ou um `const number N = 3` do arquivo.
     bool IsPositiveLiteral(Ast.Node node) {
-        if (node.Kind == Ast.NodeKind::IdentifierExpression and not @IsLocal(node.Name) and find(@Unit.Globals, node.Name)) {
-            Ast.Node known = @Unit.Globals[node.Name]
-            return known.IsConst and len(known.Children) > 0 and known.Children[0].Kind == Ast.NodeKind::LiteralExpression and @IsPositiveLiteral(known.Children[0])
+        return @PositiveLiteral(node) > 0
+    }
+
+    << 3, ou um `const number N = 3` deste arquivo ou de um ligado; 0 se não for.
+    float PositiveLiteral(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::LiteralExpression) {
+            return Text.isNumber(node.Value) ? Text.toNumber(node.Value) : 0.0
         }
-        return node.Kind == Ast.NodeKind::LiteralExpression and Text.isNumber(node.Value) and Text.toNumber(node.Value) > 0
+        optional<Ast.Node> known = null
+        if (node.Kind == Ast.NodeKind::IdentifierExpression and not @IsLocal(node.Name) and find(@Unit.Globals, node.Name)) {
+            known = @Unit.Globals[node.Name]
+        } else if (node.Kind == Ast.NodeKind::MemberExpression and node.Name != "[]") {
+            optional<Frontend.Unit> unit = @LinkOf(node.Children[0])
+            if (unit != null and find(unit.Globals, node.Name)) {
+                known = unit.Globals[node.Name]
+            }
+        }
+        if (known != null and known.IsConst and len(known.Children) > 0 and known.Children[0].Kind == Ast.NodeKind::LiteralExpression) {
+            return @PositiveLiteral(known.Children[0])
+        }
+        return 0.0
     }
 
     Writer.Ex Binary(Ast.Node node) {
@@ -1009,7 +1029,11 @@ export abstract def Expressions:Buffers.Buffers {
                 }
             }
         }
-        return @Operate(op, left, right, @IsPositiveLiteral(node.Children[1]))
+        Writer.Ex value = @Operate(op, left, right, @IsPositiveLiteral(node.Children[1]))
+        if (op == "%" and value.Type == "number") {
+            value.Limit = Math.floor(Math.max(@PositiveLiteral(node.Children[1]) - 1.0, 0.0))
+        }
+        return value
     }
 
     << `part["Name"]`: só texto, array e dicionário têm [ ].
@@ -1071,6 +1095,14 @@ export abstract def Expressions:Buffers.Buffers {
                 if (op == "/") {
                     written = "//"
                 }
+            } else if (safeDivisor) {
+                << O divisor nunca é 0: a mesma conta, sem chamar o Clpp. O `+ 0`
+                << tira o sinal do zero (-2 / 3 é 0, não -0).
+                string sum = "math.modf(" .: @Wrap(left, Writer.P_MUL) .: " / " .: right.Code .: ") + 0"
+                if (op == "%") {
+                    sum = "math.fmod(" .: left.Code .: ", " .: right.Code .: ") + 0"
+                }
+                return @Make(sum, Writer.P_ADD, "number")
             } else {
                 string helper = "idiv"
                 if (op == "%") {

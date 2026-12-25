@@ -560,9 +560,16 @@ export abstract def Statements:Objects.Objects {
         return "local "
     }
 
+    void MarkPositive(string name, bool positive) {
+        if (positive and len(@Scopes) > 0) {
+            @Scopes[len(@Scopes) - 1]["positive:" .: name] = "sim"
+        }
+    }
+
     void Variable(Ast.Node node) {
         string type = @Qualify(node.TypeName, @Unit)
         string code = ""
+        bool positive = false
         if (@IsNewInstance(node)) {
             string made = @ScopeType(node.Children[0].Children[0])
             @NewInstance(node.Children[0], @Word(node), Names.Local(node.Name), made)
@@ -574,10 +581,13 @@ export abstract def Statements:Objects.Objects {
             @CheckAssigned(node, "'" .: node.Name .: "'", type, raw.Type)
             Writer.Ex value = @Convert(raw, type)
             code = value.Code
+            << Quem nasce sem sinal e nunca muda segue assim.
+            positive = value.Positive and Types.IsInt(value.Type) and not find(@Mutated, node.Name)
             if (type == "") {
                 type = value.Type
                 << `auto` guarda o tipo, mas não o escreve.
                 @Declare(node.Name, type)
+                @MarkPositive(node.Name, positive)
                 @Line(@Word(node) .: Names.Local(node.Name) .: " = " .: code)
                 return
             }
@@ -585,6 +595,7 @@ export abstract def Statements:Objects.Objects {
             code = @ZeroValue(type)
         }
         @Declare(node.Name, type)
+        @MarkPositive(node.Name, positive)
         string annotated = @Word(node) .: Names.Local(node.Name) .: ": " .: @TypeText(type)
         if (code == "nil" and not node.IsConst) {
             if (not Types.IsOptional(type) and type != "") {

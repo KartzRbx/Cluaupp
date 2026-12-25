@@ -101,7 +101,7 @@ outro. Quando não precisa dele, não tem o `require`.
 | Grupo | O que traz | Onde aparece |
 | --- | --- | --- |
 | Buffers | `packed`, `layout`, o tipo `Packed<T>` | `array<i16>`, `array<ValueDef>` (seção 5.1) |
-| Números | `idiv`, `imod`, `whole`, `u8`..`f16` (dão a volta) | `/` e `%` que podem ser negativos, `u8 x = ...` |
+| Números | `idiv`, `imod`, `whole`, `u8`..`f16` (dão a volta) | `/` e `%` por um divisor que pode ser 0, `u8 x = ...` |
 | Texto | `text`, `float`, `char`, `sub`, `lower`, `upper`, ... | `.:`, `post`, `s[i]`, `@clpp.text` |
 | Tipos | `isDef`, `isEnum`, `isArray`, `same` | `:is<T>`, `catch` com tipo, `==` de enums com dados |
 | Coleções | `slice`, `range`, `sort`, `remove`, `keys`, ... | `a[1 .. 3]`, `@clpp.table` |

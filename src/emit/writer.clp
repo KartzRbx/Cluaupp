@@ -31,6 +31,9 @@ export def Ex {
     string Value
     << Nunca negativo: pode usar `//` e `%` do Luau direto.
     bool Positive
+    << O maior tamanho possível, com ou sem sinal: `x % 48` nunca passa de 47.
+    << 0: não se sabe.
+    number Limit
     << Uma propriedade da Roblox que pode ser nil (Parent), sem um teste antes.
     bool MayBeNull
 }
