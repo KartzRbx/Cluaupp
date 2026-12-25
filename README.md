@@ -32,8 +32,18 @@ Players.PlayerAdded.Connect(func(Player player) {
 | [`api/`](api/README.md) | os dados da API da Roblox |
 | [`templates/`](templates/README.md) | o que o `init` copia |
 | [`tests/`](tests/README.md) | os testes de cada etapa |
+| `tools/pacote.clp` | monta o Cluaupp que roda sem a CL++ instalada |
 
-## Rodar
+## O executável
+
+```
+clpp-boot --no-check tools/pacote.clp <clpp-boot> <pasta std da CL++> <saída>
+```
+
+A pasta de saída tem tudo e pode ir para qualquer lugar: ponha-a no `PATH` e use
+`cluaupp init`, `cluaupp build`, `cluaupp serve`...
+
+## Rodar pelo código
 
 Precisa da [CL++ 0.1.2+](https://github.com/KartzRbx/CLpp/releases).
 

@@ -46,7 +46,9 @@ jobs:
         run: clpp-boot src/cluaupp.clp
 
       - name: Type check
-        run: clpp-boot check src/cluaupp.clp
+        run: |
+          clpp-boot check src/cluaupp.clp
+          clpp-boot check tools/pacote.clp
 
       - name: Tests
         run: |
@@ -66,3 +68,17 @@ jobs:
         run: |
           export CLPP_BIN="$RUNNER_TEMP/clpp-0.1.2-linux-x64/bin/linux-x64"
           python3 tests/run/equivalence.py --strict --clpp "$GITHUB_WORKSPACE/.clpp"
+
+      # O executável, usado de outra pasta e sem as variáveis da CL++.
+      - name: Package
+        run: |
+          clpp-boot --no-check tools/pacote.clp "$(command -v clpp-boot)" "$GITHUB_WORKSPACE/.clpp/std" "$RUNNER_TEMP/um pacote"
+          mkdir "$RUNNER_TEMP/jogos" && cp api/fixtures/mini.json "$RUNNER_TEMP/jogos"
+          cd "$RUNNER_TEMP/jogos"
+          unset CLPP_STD CLUAUPP_HOME
+          cluaupp="$RUNNER_TEMP/um pacote/cluaupp"
+          "$cluaupp" api mini.json
+          "$cluaupp" init jogo
+          "$cluaupp" build jogo
+          "$cluaupp" check jogo/src
+          test -f jogo/out/server/Main.server.luau

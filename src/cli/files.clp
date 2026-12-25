@@ -7,7 +7,7 @@ link @clpp.fs as Fs
 link @clpp.process as Process
 link @clpp.text as Text
 
-bool IsWindows() {
+export bool IsWindows() {
     return Env.has("SystemRoot") or Env.has("SYSTEMROOT")
 }
 
@@ -32,7 +32,7 @@ string FromHere(string path) {
 }
 
 << Os arquivos de uma pasta e das pastas dentro dela com um desses finais, em ordem.
-array<string> Listing(string folder, array<string> endings) {
+export array<string> Listing(string folder, array<string> endings) {
     array<string> command = { "/d", "/c", "dir", "/b", "/s", "/a-d" }
     if (not IsWindows()) {
         command = { folder, "-type", "f", "(" }

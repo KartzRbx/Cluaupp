@@ -4,8 +4,6 @@ As etapas de `plano.md` cortadas em pedaços pequenos. Regra: uma fatia só é
 marcada como feita quando o teste da última coluna passa. Quem retoma o
 trabalho começa pela primeira sem marca.
 
-F19 já funciona em parte; o que falta está no fim.
-
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
 | F01 | Ponte com o front-end da CL++ (`src/clpp/`) | 1 | lê e analisa um `.clp` | sim |
@@ -26,7 +24,7 @@ F19 já funciona em parte; o que falta está no fim.
 | F16 | `template`, aliases de tipo, `comptime` | 2 | idem | sim |
 | F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | sim |
 | F18 | `link` entre arquivos e `export` | 2 | projeto de vários arquivos | sim |
-| F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | |
+| F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | sim |
 | F20 | Equivalência: os programas golden da CL++ rodando em Luau | 2 | saída igual à do `clpp-boot` | sim |
 | F21 | `--!strict` sem avisos (`luau-lsp analyze`) | 2 | zero avisos | sim |
 | F22 | Leitor do API dump | 3 | dump pequeno | sim |
@@ -44,11 +42,6 @@ F19 já funciona em parte; o que falta está no fim.
 | F34 | Libs: Spark, Sweep, Keep | 7 | testes em Luau | sim |
 | F35 | Exemplos e documentação | 8 | `rojo build` nos exemplos | sim |
 | F36 | Release 2.0.0 e merge | 8 | CI verde | |
-
-## O que falta nas fatias começadas
-
-- **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
-  repositório.
 
 ## O que é conferido antes de gerar
 

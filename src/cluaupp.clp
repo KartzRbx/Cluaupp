@@ -337,7 +337,7 @@ void UpdateApi(array<string> given) {
     }
     string index = Generate.FromDump(text)
     string file = Home() .: "api/dump/roblox.api"
-    Fs.write(file, index)
+    Files.Write(file, index)
     post("gerado " .: file .: " (" .: Text.count(index, "class ") .: " classes)")
 }
 

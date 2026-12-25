@@ -11,9 +11,9 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 | Etapa | O que entrega | Estado |
 | --- | --- | --- |
 | 0 | Piso: pastas, plano, CI, ponto de entrada | feita |
-| 1 | `cluaupp check`: o checker da CL++ com o alvo Roblox | |
-| 2 | Gerador de Luau para o núcleo da linguagem | |
-| 3 | Tipos da API da Roblox | |
+| 1 | `cluaupp check`: o checker da CL++ com o alvo Roblox | feita |
+| 2 | Gerador de Luau para o núcleo da linguagem | feita |
+| 3 | Tipos da API da Roblox | feita |
 | 4 | Projeto e Rojo: `init`, `build`, `serve` | feita |
 | 5 | Editor: o servidor de linguagem conhece o Roblox | feita |
 | 6 | Remotes tipados: contratos `.flare` | feita |
