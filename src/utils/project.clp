@@ -12,6 +12,7 @@ link "../api/model.clp" as Api
 link "../cli/files.clp" as Files
 link "../clpp/frontend.clp" as Frontend
 link "../emit/emitter.clp" as Emitter
+link "../emit/writer.clp" as Writer
 link "../target/rules.clp" as Rules
 link "./rojo.clp" as Rojo
 link "../target/trace.clp" as Trace
@@ -205,7 +206,7 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
             << O caminho desta máquina não vai para o jogo.
             shown = shown[Text.lastIndexOf(shown, "/") + 1 .. len(shown)]
         }
-        Emitter.Options settings = Emitter.Options {
+        Writer.Options settings = Writer.Options {
             IsChecked = isChecked, RuntimePath = Rojo.PathTo(game.Spots[unit.Id], runtime), Source = shown
         }
         for (string alias in unit.Links) {

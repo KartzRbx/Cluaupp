@@ -8,6 +8,7 @@ link @clpp.text as Text
 link "./clpp/frontend.clp" as Frontend
 link "./api/model.clp" as Api
 link "./emit/emitter.clp" as Emitter
+link "./emit/writer.clp" as Writer
 
 array<string> given = args()
 Frontend.Program program = Frontend.Load(given[0])
@@ -25,7 +26,7 @@ if (len(errors) == 0) {
             Fs.write(folder .: "/u" .: unit.Id .: ".luau", unit.Source)
             continue
         }
-        Emitter.Options settings = Emitter.Options { IsChecked = len(given) > 2, RuntimePath = "\"./Clpp\"" }
+        Writer.Options settings = Writer.Options { IsChecked = len(given) > 2, RuntimePath = "\"./Clpp\"" }
         for (string alias in unit.Links) {
             settings.Requires[alias] = "\"./u" .: unit.Links[alias] .: "\""
         }

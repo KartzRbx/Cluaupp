@@ -42,7 +42,7 @@ F19 já funciona em parte; o que falta está no fim.
 | F32 | Contrato de remotes | 6 | os dois lados gerados | sim |
 | F33 | Validação e limite de chamadas no servidor | 6 | dados errados recusados | sim |
 | F34 | Libs: Spark, Sweep, Keep | 7 | testes em Luau | sim |
-| F35 | Exemplos e documentação | 8 | `rojo build` nos exemplos | |
+| F35 | Exemplos e documentação | 8 | `rojo build` nos exemplos | sim |
 | F36 | Release 2.0.0 e merge | 8 | CI verde | |
 
 ## O que falta nas fatias começadas
@@ -60,8 +60,7 @@ numa propriedade; conta, `[ ]` ou `for` sobre uma instância.
 
 ## O que ainda não é conferido na API
 
-- a quantidade e o tipo dos argumentos de um método da Roblox (o editor já
-  confere; o `cluaupp check` ainda não);
 - `ConnectParallel` só sob um `Actor`;
-- a API completa no Studio: os testes usam `api/fixtures/mini.json` e o
-  `luau-lsp`.
+- a API completa: os testes usam `api/fixtures/mini.json`, `exemplos.api` e o
+  `luau-lsp`. Os dois jogos de `examples/` rodaram no Studio em 25/12/2026, com
+  um jogador.

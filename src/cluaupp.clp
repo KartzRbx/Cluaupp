@@ -17,6 +17,7 @@ link "./api/model.clp" as Api
 link "./cli/files.clp" as Files
 link "./clpp/frontend.clp" as Frontend
 link "./emit/emitter.clp" as Emitter
+link "./emit/writer.clp" as Writer
 link "./target/rules.clp" as Rules
 link "./target/trace.clp" as Trace
 link "./cli/init.clp" as Init
@@ -104,7 +105,7 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
         for (string error in Rules.CheckLinks(program, unit)) {
             push(errors, error)
         }
-        Emitter.Output output = Emitter.Emit(program, unit.Id, api, Emitter.Options { RuntimePath = "script.Parent.Clpp" })
+        Emitter.Output output = Emitter.Emit(program, unit.Id, api, Writer.Options { RuntimePath = "script.Parent.Clpp" })
         for (string error in Rules.Fresh(errors, output.Errors)) {
             push(errors, error)
         }
@@ -317,7 +318,7 @@ void EmitFile(array<string> given) {
         Process.exit(1)
     }
     string runtime = "game:GetService(\"ReplicatedStorage\").Clpp"
-    string code = Emitter.Emit(program, 0, api, Emitter.Options { IsChecked = isChecked, RuntimePath = runtime }).Code
+    string code = Emitter.Emit(program, 0, api, Writer.Options { IsChecked = isChecked, RuntimePath = runtime }).Code
     if (output == "") {
         post(Text.trimEnd(code))
     } else {

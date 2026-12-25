@@ -16,6 +16,26 @@ O caminho de um arquivo, de cima para baixo:
 `emit.clp`, na raiz, é o ponto de entrada que os testes usam para gerar um
 arquivo só, sem projeto.
 
+## `emit/`: as camadas
+
+Cada camada herda da anterior e só cuida de um assunto. O que uma camada usa de
+outra mais acima aparece no começo dela, em "de cima".
+
+| Arquivo | O que faz |
+| --- | --- |
+| `writer.clp` | escrever linhas, os escopos e o `Ex` (código, precedência e tipo) |
+| `resolver.clp` | de nomes a tipos: os da CL++, os de outros arquivos e os do Roblox |
+| `buffers.clp` | textos, e listas de tipos compactos guardadas em buffers |
+| `expressions.clp` | cada expressão vira um `Ex` |
+| `calls.clp` | chamadas: funções nativas, métodos, remotes |
+| `objects.clp` | criar objetos e instâncias, e a descrição de um def para salvar |
+| `statements.clp` | funções, comandos, laços, `try`, `defer` e `match` |
+| `emitter.clp` | as declarações e o arquivo inteiro |
+
+Ao lado delas: `types.clp` (os tipos como texto), `names.clp` (nomes e aspas),
+`natives.clp` (a tabela da biblioteca padrão), `resizes.clp` (laços que mudam a
+lista que percorrem) e `layout.clp` (quebra as linhas longas).
+
 ## Regras
 
 - `emit/` recebe a árvore e devolve texto: não lê nem grava arquivos.
