@@ -61,7 +61,7 @@ void ShareApi(string folder) {
     Files.Write(folder .: "/.cluaupp/roblox.api", Text.join(parts, "\n"))
 }
 
-const array<string> LIBS = { "Keep.clp", "Schema.clp", "Spark.clp", "Sweep.clp" }
+const array<string> LIBS = { "Keep.clp", "Promise.clp", "Schema.clp", "Spark.clp", "Sweep.clp" }
 
 << As libs entram no jogo como o pacote `cluaupp`: o editor e o build leem as
 << duas da mesma pasta. O clpp.toml é o que diz à CL++ onde os pacotes ficam.
