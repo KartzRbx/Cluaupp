@@ -110,6 +110,53 @@ bool IsAny(string type) {
     return Types.Strip(type) == "any"
 }
 
+<< Quantas vezes um nome é usado dentro de um trecho.
+number CountName(Ast.Node node, string name) {
+    number count = 0
+    if (node.Kind == Ast.NodeKind::IdentifierExpression and node.Name == name and node.Value != "bare") {
+        count = 1
+    }
+    for (Ast.Node child in node.Children) {
+        count += CountName(child, name)
+    }
+    return count
+}
+
+<< Uma lista `const` que o código muda (`push(LIST, 1)`, `MAP["a"] = 2`): o
+<< const só prende o nome, então ela não pode sair congelada.
+bool ChangesList(Ast.Node node, string name) {
+    optional<Ast.Node> place = null
+    if (node.Kind == Ast.NodeKind::Assignment or (node.Kind == Ast.NodeKind::UnaryExpression and node.TypeName == "postfix")) {
+        if (node.Children[0].Kind == Ast.NodeKind::MemberExpression and node.Children[0].Name == "[]") {
+            place = node.Children[0].Children[0]
+        }
+    } else if (node.Kind == Ast.NodeKind::CallExpression and len(node.Children) > 1 and find(array<string>("push", "pop", "insert", "remove", "sort"), node.Children[0].Name) >= 0) {
+        place = node.Children[1]
+    }
+    if (place != null and place.Name == name) {
+        return true
+    }
+    for (Ast.Node child in node.Children) {
+        if (ChangesList(child, name)) {
+            return true
+        }
+    }
+    return false
+}
+
+<< O mesmo lugar, escrito igual: `a` e `a`, `@Items` e `@Items`.
+bool SamePlace(Ast.Node a, Ast.Node b) {
+    if (a.Kind != b.Kind or a.Name != b.Name) {
+        return false
+    }
+    match (a.Kind) {
+        Ast.NodeKind::IdentifierExpression, Ast.NodeKind::ThisExpression => return true
+        Ast.NodeKind::MemberExpression => return a.Name != "[]" and SamePlace(a.Children[0], b.Children[0])
+        _ => {}
+    }
+    return false
+}
+
 def Emitter {
     Frontend.Program Program
     Frontend.Unit Unit
@@ -124,6 +171,8 @@ def Emitter {
     dictionary<string, bool> Mutated
     << `nome:token` das lambdas que são as únicas a usar a variável: sem cópia.
     dictionary<string, bool> Owned
+    << Nomes criados para instâncias soltas no código do arquivo.
+    dictionary<string, bool> Loose
     << Variáveis do arquivo vistas de fora dele: moram em `Module`.
     dictionary<string, bool> Live
     array<Protection> Protections
@@ -242,6 +291,7 @@ def Emitter {
         dictionary<string, string> scope = @Scopes[len(@Scopes) - 1]
         scope[name] = type
         scope["cast:" .: name] = ""
+        scope["positive:" .: name] = ""
     }
 
     bool IsLocal(string name) {
@@ -349,7 +399,10 @@ def Emitter {
             if (c == "<" or c == ">" or c == "," or c == " ") {
                 if (word != "" and not Types.IsBuiltIn(word)) {
                     names[word] = "any"
-                    if (@Api.Has(word) or (Text.startsWith(word, "Enum.") and find(@Api.Enums, word[5 .. len(word)]))) {
+                    if (word == "RBXScriptSignal") {
+                        << GetPropertyChangedSignal: um evento que não entrega nada.
+                        names[word] = "signal<>"
+                    } else if (@Api.Has(word) or (Text.startsWith(word, "Enum.") and find(@Api.Enums, word[5 .. len(word)]))) {
                         names[word] = "rbx$" .: word
                     }
                 }
@@ -1526,7 +1579,7 @@ def Emitter {
 
     << Onde o item começa no buffer: `i * 2`, já calculado quando é um literal.
     string Offset(Ast.Node index, number size, number extra) {
-        if (@IsPositiveLiteral(index) or (index.Kind == Ast.NodeKind::LiteralExpression and index.Value == "0")) {
+        if (index.Kind == Ast.NodeKind::LiteralExpression and (index.Value == "0" or @IsPositiveLiteral(index))) {
             return "" .: (Text.toNumber(index.Value) * size + extra)
         }
         Ex value = @Expression(index, "number")
@@ -1784,7 +1837,12 @@ def Emitter {
             @Close()
             return @Logical(node.Name, left, right)
         }
-        return @Expression(node, "bool")
+        Ex value = @Expression(node, "bool")
+        if (node.Kind == Ast.NodeKind::CallExpression and Text.startsWith(value.Code, "(") and Text.endsWith(value.Code, "] :: any) ~= nil")) {
+            << `find` de um dictionary de instâncias: o valor nunca é false.
+            return @Make(value.Code[1 .. len(value.Code) - 15], P_PREFIX, "bool")
+        }
+        return value
     }
 
     Ex Logical(string op, Ex left, Ex right) {
@@ -1904,10 +1962,10 @@ def Emitter {
             if (cast != "") {
                 return @Make("(" .: Names.Local(name) .: " :: " .: @TypeText(cast) .: ")", P_PREFIX, type)
             }
-            return Ex { Code = Names.Local(name), Prec = P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) }
+            return Ex { Code = Names.Local(name), Prec = P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) or @LocalType("positive:" .: name) != "" }
         }
         if (find(@Unit.Globals, name) or find(@Unit.Functions, name)) {
-            return @Make(@GlobalName(name), P_PREFIX, @NameType(name))
+            return Ex { Code = @GlobalName(name), Prec = P_PREFIX, Type = @NameType(name), Positive = @IsPositiveLiteral(node) }
         }
         if (find(@Unit.Roblox, name)) {
             return @Make(Names.Local(name), P_PREFIX, "rbx$" .: @Unit.Roblox[name])
@@ -1978,6 +2036,12 @@ def Emitter {
                 return @Wrap(left, P_ADD) .: " - " .: (0 - total)
             }
         }
+        if (by == 1 and node.Kind == Ast.NodeKind::CallExpression) {
+            string found = @Expression(node, "number").Code
+            if (Text.endsWith(found, " or 0) - 1")) {
+                return found[0 .. len(found) - 4]
+            }
+        }
         string sign = " + "
         number amount = by
         if (by < 0) {
@@ -2000,9 +2064,29 @@ def Emitter {
         return ""
     }
 
+    << O Luau acha a chave pela identidade da tabela; a CL++, pelo conteúdo.
+    void CheckKey(Ast.Node node, string type) {
+        string key = Types.Arg(Types.Strip(type), 0)
+        if (Types.Base(Types.Strip(type)) != "dictionary") {
+            return
+        }
+        optional<Ast.Node> made = @DefOf(key)
+        bool byContent = made != null and made.IsValue
+        optional<Ast.Node> choices = @EnumOf(key)
+        if (choices != null) {
+            for (Ast.Node choice in choices.Children) {
+                byContent = byContent or len(@VariantFields(key, choice.Name)) > 0
+            }
+        }
+        if (byContent) {
+            @Error(node, @NameOf(key) .: " não pode ser chave de um dictionary no Roblox: dois iguais seriam chaves diferentes. Use um number ou uma string tirada dele")
+        }
+    }
+
     << `lista[i]` como lugar (para ler ou guardar).
     string Place(Ast.Node node) {
         Ex owner = @Expression(node.Children[0], "")
+        @CheckKey(node, owner.Type)
         if (Types.Base(Types.Strip(owner.Type)) == "array" or (Types.Base(Types.Strip(owner.Type)) != "dictionary" and Types.IsInt(@TypeOf(node.Children[1])))) {
             return @Wrap(owner, P_PREFIX) .: "[" .: @Shifted(node.Children[1], 1) .: "]"
         }
@@ -2824,6 +2908,10 @@ def Emitter {
         } else if (name == "epsilon") {
             prec = P_UNARY
         }
+        if (@PackKind(type) != "") {
+            << Uma função pronta devolve sempre uma tabela, mesmo de i16.
+            return @Make(@Packed(type, code), P_PREFIX, type)
+        }
         return @Make(code, prec, type)
     }
 
@@ -2900,6 +2988,12 @@ def Emitter {
             }
             "find" => {
                 if (base == "dictionary") {
+                    @CheckKey(node, type)
+                    string held = Types.Arg(type, 1)
+                    if (@RobloxName(held) != "" or (@DefOf(held) != null and len(@OperatorTypes(held)) > 0)) {
+                        << O Luau não compara com nil um tipo que tem operadores.
+                        return @Make("(" .: @Wrap(first, P_PREFIX) .: "[" .: values[1].Code .: "] :: any) ~= nil", P_COMPARE, "bool")
+                    }
                     return @Make(@Wrap(first, P_PREFIX) .: "[" .: values[1].Code .: "] ~= nil", P_COMPARE, "bool")
                 }
                 if (base == "string") {
@@ -3004,7 +3098,12 @@ def Emitter {
         return P_UNARY
     }
 
+    << 3, ou um `const number N = 3` do arquivo.
     bool IsPositiveLiteral(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::IdentifierExpression and not @IsLocal(node.Name) and find(@Unit.Globals, node.Name)) {
+            Ast.Node known = @Unit.Globals[node.Name]
+            return known.IsConst and len(known.Children) > 0 and known.Children[0].Kind == Ast.NodeKind::LiteralExpression and @IsPositiveLiteral(known.Children[0])
+        }
         return node.Kind == Ast.NodeKind::LiteralExpression and Text.isNumber(node.Value) and Text.toNumber(node.Value) > 0
     }
 
@@ -3425,7 +3524,8 @@ def Emitter {
         return "nil"
     }
 
-    << Só literais: pode ser escrito em qualquer arquivo.
+    << O valor não depende da hora em que é calculado: literais, constantes e os
+    << tipos de dados da Roblox (Color3.fromRGB, Vector3.zero, Enum.X::Y).
     bool IsPure(Ast.Node node) {
         match (node.Kind) {
             Ast.NodeKind::LiteralExpression => return true
@@ -3447,9 +3547,68 @@ def Emitter {
                 return node.Value == "bare" or (not @IsLocal(node.Name) and find(@Unit.Globals, node.Name) and @IsConstant(@Unit.Globals[node.Name]))
             }
             Ast.NodeKind::MemberExpression => {
-                return node.Name != "[]" and @NativeOf(node.Children[0]) == "math"
+                if (node.Name == "[]") {
+                    return false
+                }
+                optional<Frontend.Unit> linked = @LinkOf(node.Children[0])
+                if (linked != null) {
+                    return find(linked.Globals, node.Name) and linked.Globals[node.Name].IsConst
+                }
+                return @NativeOf(node.Children[0]) == "math" or @IsDataType(node.Children[0])
+            }
+            Ast.NodeKind::ScopeExpression => return Text.startsWith(@ScopeType(node.Children[0]), "rbx$Enum.")
+            Ast.NodeKind::CallExpression => {
+                Ast.Node maker = node.Children[0]
+                if (maker.Kind == Ast.NodeKind::MemberExpression and maker.Name != "[]") {
+                    maker = maker.Children[0]
+                }
+                if (not @IsDataType(maker)) {
+                    return false
+                }
+                for (Ast.Node argument in node.Children[1 .. len(node.Children)]) {
+                    if (not @IsPure(argument)) {
+                        return false
+                    }
+                }
+                return true
             }
             _ => {}
+        }
+        return false
+    }
+
+    << Vector3, Color3, TweenInfo...: não as bibliotecas (task) nem as classes.
+    bool IsDataType(Ast.Node node) {
+        optional<Api.Class> known = @StaticOf(node)
+        return known != null and known.Kind == "type"
+    }
+
+    << Um padrão que qualquer arquivo pode escrever: não usa nomes deste.
+    bool IsPortable(Ast.Node value, string type) {
+        if (value.Kind == Ast.NodeKind::ArrayLiteral) {
+            return len(value.Children) == 0 and @DefOf(Types.Strip(type)) == null
+        }
+        dictionary<string, bool> names = {}
+        @CollectNames(value, names)
+        for (string name in names) {
+            if (find(@Unit.Globals, name) or find(@Unit.Links, name) or find(@Unit.Natives, name)) {
+                return false
+            }
+        }
+        return value.Kind == Ast.NodeKind::LiteralExpression or (@RobloxName(type) != "" and @IsPure(value))
+    }
+
+    << Algum arquivo do programa muda esta lista `const`?
+    bool IsChangedList(Ast.Node node) {
+        for (Frontend.Unit unit in @Program.Units) {
+            if (unit.Path != @Unit.Path and not node.IsExported) {
+                continue
+            }
+            for (Ast.Node child in unit.Module.Declarations) {
+                if (ChangesList(child, node.Name)) {
+                    return true
+                }
+            }
         }
         return false
     }
@@ -3457,7 +3616,7 @@ def Emitter {
     << Um `{ ... }` que cria um def do projeto precisa da definição dele, que
     << vem depois das constantes.
     bool IsConstant(Ast.Node node) {
-        return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0]) and not Text.contains(@Qualify(node.TypeName, @Unit), "$")
+        return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0]) and not Text.contains(Text.replace(@Qualify(node.TypeName, @Unit), "rbx$", ""), "$")
     }
 
     << Um `{ ... }` que cria um def (ou uma lista com alguns) só funciona depois
@@ -3624,8 +3783,7 @@ def Emitter {
         @Scopes = {}
         string code = ""
         Ast.Node value = field.Node.Children[0]
-        bool empty = value.Kind == Ast.NodeKind::ArrayLiteral and len(value.Children) == 0 and @DefOf(Types.Strip(field.Type)) == null
-        if (value.Kind == Ast.NodeKind::LiteralExpression or empty) {
+        if (@IsPortable(value, field.Type)) {
             code = @Fit(field.Node.Children[0], field.Type).Code
         }
         @Unit = here
@@ -4096,10 +4254,13 @@ def Emitter {
         Ast.Node source = node.Children[1]
         string name = Names.Local(item.Name)
         string type = @Qualify(item.TypeName, @Unit)
+        bool positive = false
         if (source.Kind == Ast.NodeKind::BinaryExpression and source.Name == "..") {
             string from = @Expression(source.Children[0], "number").Code
             @Line("for " .: name .: " = " .: from .: ", " .: @Shifted(source.Children[1], -1) .: " do")
             type = "number"
+            Ast.Node start = source.Children[0]
+            positive = (start.Value == "0" or @IsPositiveLiteral(start)) and not find(@Mutated, item.Name)
         } else {
             Ex list = @Expression(source, "")
             string plain = Types.Strip(list.Type)
@@ -4114,6 +4275,9 @@ def Emitter {
                 }
             }
             if (Types.Base(plain) == "dictionary") {
+                if (@ForPair(node, type, list)) {
+                    return
+                }
                 @Line("for " .: name .: " in " .: list.Code .: " do")
             } else if (plain == "string") {
                 @Line("for _, " .: name .: " in " .: @Runtime("chars") .: "(" .: list.Code .: ") do")
@@ -4122,7 +4286,7 @@ def Emitter {
                 string kind = @PackKind(plain)
                 << A CL++ percorre a lista como ela era no começo.
                 bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
-                bool changes = @Resizes(node.Children[2]) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
+                bool changes = @Resizes(node.Children[2], source) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
                 bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not changes
                 if (kind != "" and kind != "record" and simple) {
                     << Direto no buffer, sem chamar um iterador.
@@ -4152,20 +4316,65 @@ def Emitter {
         }
         @Open()
         @Declare(item.Name, type)
+        if (positive) {
+            @Scopes[len(@Scopes) - 1]["positive:" .: item.Name] = "sim"
+        }
         @Loop(node.Children[2])
         @Close()
         @Line("end")
     }
 
-    bool Resizes(Ast.Node node) {
-        if (node.Kind == Ast.NodeKind::CallExpression and node.Children[0].Kind == Ast.NodeKind::IdentifierExpression) {
+    << `for (K k in d) { V v = d[k] ... }` é o `for k, v in d do` do Luau.
+    bool ForPair(Ast.Node node, string type, Ex map) {
+        Ast.Node key = node.Children[0]
+        Ast.Node body = node.Children[2]
+        if (body.Kind != Ast.NodeKind::Block or len(body.Children) == 0) {
+            return false
+        }
+        Ast.Node first = body.Children[0]
+        if (first.Kind != Ast.NodeKind::VariableDeclaration or len(first.Children) == 0 or first.Name == key.Name) {
+            return false
+        }
+        Ast.Node read = first.Children[0]
+        if (read.Kind != Ast.NodeKind::MemberExpression or read.Name != "[]" or read.Children[1].Kind != Ast.NodeKind::IdentifierExpression or read.Children[1].Name != key.Name or not SamePlace(read.Children[0], node.Children[1])) {
+            return false
+        }
+        string held = Types.Arg(Types.Strip(map.Type), 1)
+        string written = @Qualify(first.TypeName, @Unit)
+        if (held == "" or (written != "" and written != held)) {
+            return false
+        }
+        Ast.Node rest = Ast.Node {
+            Kind = body.Kind, StartToken = body.StartToken, EndToken = body.EndToken, Children = body.Children[1 .. len(body.Children)]
+        }
+        string name = "_"
+        if (CountName(rest, key.Name) > 0) {
+            name = Names.Local(key.Name)
+        }
+        @Line("for " .: name .: ", " .: Names.Local(first.Name) .: " in " .: map.Code .: " do")
+        @Open()
+        @Declare(key.Name, type)
+        @Declare(first.Name, held)
+        @Loop(rest)
+        @Close()
+        @Line("end")
+        return true
+    }
+
+    << O laço muda o tamanho da lista que percorre? O push só conta na própria
+    << lista: juntar noutra é o uso comum.
+    bool Resizes(Ast.Node node, Ast.Node list) {
+        if (node.Kind == Ast.NodeKind::CallExpression and node.Children[0].Kind == Ast.NodeKind::IdentifierExpression and len(node.Children) > 1) {
             string name = node.Children[0].Name
+            if (name == "push") {
+                return SamePlace(node.Children[1], list)
+            }
             if (name == "pop" or name == "insert" or name == "remove") {
-                return true
+                return Types.Base(Types.Strip(@TypeOf(node.Children[1]))) != "dictionary"
             }
         }
         for (Ast.Node child in node.Children) {
-            if (@Resizes(child)) {
+            if (@Resizes(child, list)) {
                 return true
             }
         }
@@ -4263,12 +4472,78 @@ def Emitter {
             @Line(@Store(place, @Runtime("clone") .: "(" .: @Expression(place, "").Code .: ")"))
             return
         }
+        if (node.Kind == Ast.NodeKind::ObjectConstruction and @LooseInstance(node)) {
+            return
+        }
         Ex value = @Expression(node, "")
+        if (@Discarded(node, value)) {
+            return
+        }
         if (node.Kind == Ast.NodeKind::CallExpression and value.Prec == P_PREFIX and Text.endsWith(value.Code, ")") and not Text.startsWith(value.Code, "(table.find")) {
             @Line(value.Code)
         } else {
             @Line("const _ = " .: value.Code)
         }
+    }
+
+    << Um nome que ninguém usa aqui: `part`, `part2`, `part3`...
+    string FreeName(string base, dictionary<string, bool> used) {
+        string name = base
+        number turn = 1
+        while (Names.Local(name) != name or @IsLocal(name) or find(used, name) or find(@Loose, name) or find(@Unit.Globals, name) or find(@Unit.Functions, name) or find(@Unit.Links, name) or find(@Unit.Roblox, name) or find(@Unit.Natives, name)) {
+            turn += 1
+            name = base .: turn
+        }
+        return name
+    }
+
+    << `UICorner { ... }` sozinho: um nome tirado da classe, uma linha por
+    << propriedade.
+    bool LooseInstance(Ast.Node node) {
+        string type = @ScopeType(node.Children[0])
+        if (@RobloxName(type) == "") {
+            return false
+        }
+        dictionary<string, bool> used = {}
+        @CollectNames(node, used)
+        string name = @FreeName(Names.Variable(@RobloxName(type)), used)
+        @NewInstance(node, "const ", name, type)
+        if (len(@Scopes) == 0) {
+            @Loose[name] = true
+        }
+        @Declare(name, type)
+        return true
+    }
+
+    << `remove` e `pop` sem usar a resposta: o jeito direto do Luau.
+    bool Discarded(Ast.Node node, Ex value) {
+        if (@Settings.IsChecked or node.Kind != Ast.NodeKind::CallExpression or node.Children[0].Kind != Ast.NodeKind::IdentifierExpression) {
+            return false
+        }
+        if (Text.startsWith(value.Code, "Clpp.removeKey(")) {
+            Ex map = @Expression(node.Children[1], "")
+            @Line(@Wrap(map, P_PREFIX) .: "[" .: @Expression(node.Children[2], "").Code .: "] = nil")
+            return true
+        }
+        bool pops = Text.startsWith(value.Code, "Clpp.pop(")
+        if (not pops and not Text.startsWith(value.Code, "Clpp.remove(")) {
+            return false
+        }
+        string type = @TypeOf(node.Children[1])
+        if (Types.Base(Types.Strip(type)) != "array" or @IsOpen(type) or @PackKind(type) != "") {
+            return false
+        }
+        string list = @Expression(node.Children[1], "").Code
+        if (pops) {
+            @Line("table.remove(" .: list .: ")")
+        } else {
+            string at = @Shifted(node.Children[2], 1)
+            if (Text.startsWith(at, "(table.find(") and Text.endsWith(at, " or 0)")) {
+                at = at[1 .. len(at) - 1]
+            }
+            @Line("table.remove(" .: list .: ", " .: at .: ")")
+        }
+        return true
     }
 
     string StepCode(Ast.Node node) {
@@ -4310,6 +4585,9 @@ def Emitter {
         }
         bool packed = place.Name == "[]" and place.Kind == Ast.NodeKind::MemberExpression and @PackKind(@TypeOf(place.Children[0])) != ""
         if (packed) {
+            if (node.Name == "=" and @CopyRecord(place, node.Children[1])) {
+                return
+            }
             << Guardar no buffer já dá a volta: não precisa converter antes.
             Ex value = @Expression(node.Children[1], type)
             if (node.Name != "=") {
@@ -4344,6 +4622,25 @@ def Emitter {
         }
         Ex current = Ex { Code = target, Prec = P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) }
         @Line(target .: " = " .: @Operate(op, current, value, @IsPositiveLiteral(node.Children[1])).Code)
+    }
+
+    << `nodes[a] = nodes[b]`, de registro para registro: copia os bytes, sem
+    << montar o value def no caminho.
+    bool CopyRecord(Ast.Node place, Ast.Node value) {
+        string type = Types.Strip(@TypeOf(place.Children[0]))
+        if (@Settings.IsChecked or @PackKind(type) != "record" or value.Kind != Ast.NodeKind::MemberExpression or value.Name != "[]") {
+            return false
+        }
+        if (Types.Strip(@TypeOf(value.Children[0])) != type or @TypeOf(value) != Types.Arg(type, 0)) {
+            return false
+        }
+        number size = @RecordSize(Types.Arg(type, 0))
+        array<string> sides = {}
+        for (Ast.Node side in array<Ast.Node>(place, value)) {
+            push(sides, @Wrap(@Expression(side.Children[0], ""), P_PREFIX) .: ".data, " .: @Offset(side.Children[1], size, 0))
+        }
+        @Line("buffer.copy(" .: Text.join(sides, ", ") .: ", " .: size .: ")")
+        return true
     }
 
     << `a = b = 1` ou `f(x = 2)`: a atribuição como valor.
@@ -4650,13 +4947,14 @@ def Emitter {
         bool simple = node.Children[0].Kind == Ast.NodeKind::IdentifierExpression or node.Children[0].Kind == Ast.NodeKind::ThisExpression
         << No fim de um bloco, o `_subject` não atrapalha ninguém: sem `do`.
         bool wrapped = not simple and not @IsTail
-        if (wrapped) {
-            @Line("do")
-            @Indent += 1
-        }
         if (not simple) {
-            @Line("const _subject = " .: subject.Code)
-            subject = @Make("_subject", P_PREFIX, subject.Type)
+            if (wrapped) {
+                @Line("do")
+                @Indent += 1
+            }
+            string name = @FreeName("_subject", dictionary<string, bool>())
+            @Line("const " .: name .: " = " .: subject.Code)
+            subject = @Make(name, P_PREFIX, subject.Type)
         }
         bool total = @IsTotal(node)
         bool started = false
@@ -4668,6 +4966,10 @@ def Emitter {
             bool wildcard = false
             array<string> binds = {}
             @Open()
+            if (not simple) {
+                << Para um match de dentro escolher outro nome.
+                @Declare(subject.Code, subject.Type)
+            }
             number p = 0
             while (p < len(arm.Children) - 1) {
                 Ast.Node pattern = arm.Children[p]
@@ -5101,8 +5403,7 @@ def Emitter {
                 string written = @Qualify(child.TypeName, @Unit)
                 bool simple = len(child.Children) == 0
                 if (not simple) {
-                    Ast.Node value = child.Children[0]
-                    simple = value.Kind == Ast.NodeKind::LiteralExpression or (value.Kind == Ast.NodeKind::ArrayLiteral and len(value.Children) == 0 and @DefOf(Types.Strip(written)) == null)
+                    simple = @IsPortable(child.Children[0], written)
                 }
                 if (node.IsExported and not simple) {
                     @Line("function " .: name .: ".default_" .: child.Name .: "(): any")
@@ -5240,7 +5541,11 @@ def Emitter {
                 string type = @Qualify(node.TypeName, @Unit)
                 Ex value = @Expression(node.Children[0], type)
                 if (Types.Base(type) == "array" or Types.Base(type) == "dictionary") {
-                    @Line("const " .: @GlobalName(node.Name) .: ": " .: @TypeText(type) .: " = table.freeze(" .: value.Code .: ")")
+                    string made = value.Code
+                    if (not @IsChangedList(node)) {
+                        made = "table.freeze(" .: made .: ")"
+                    }
+                    @Line("const " .: @GlobalName(node.Name) .: ": " .: @TypeText(type) .: " = " .: made)
                 } else {
                     @Line("const " .: @GlobalName(node.Name) .: " = " .: value.Code)
                 }

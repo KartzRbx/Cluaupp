@@ -147,7 +147,7 @@ preciso: texto com texto e texto com inteiro saem como `..` puro.
 | `number x = 1` | `local x: number = 1` |
 | `auto x = 1` | `local x = 1` |
 | `const number MAX = 5` | `const MAX = 5` |
-| `const` com array ou dicionário | `const X = table.freeze({ ... })` |
+| `const` com array ou dicionário | `const X = table.freeze({ ... })`; sem o `freeze` se algum código muda a lista |
 | variável sem valor `number x` | `local x: number = 0` (o valor padrão da CL++) |
 
 O `const` do Luau já está ligado no Studio e nos clientes de PC, Android e iOS
@@ -168,6 +168,7 @@ fica para as variáveis e para o que precisa ser declarado antes de ter valor.
 | `for (T v in lista)` | `for _, v in lista do` |
 | `for (T v in lista)`, quando o corpo (ou uma função que ele chama) muda o tamanho da lista | `for _, v in table.clone(lista) do`: a CL++ percorre a lista como ela era no começo |
 | `for (K k in dicionario)` | `for k in dicionario do` (sem ordem garantida: decisão S9) |
+| o mesmo laço começando com `V v = dicionario[k]` | `for k, v in dicionario do` |
 | `break`, `continue` | `break`, `continue` |
 | `match` | cadeia de `if` (seção 10) |
 | `defer x` | seção 13 |
@@ -310,6 +311,10 @@ do Studio entende e estreita o tipo dentro de cada `if`.
 | `sort(a)` | `table.sort(a)` | |
 | `freeze(x)`, `unfreeze`, `isfreeze` | `table.freeze(x)`, `table.clone(x)`, `table.isfrozen(x)` | |
 | `d[k]` (leitura) | `d[k]`; no build de depuração `Clpp.get(d, k)` | ver abaixo |
+
+Chave de dicionário: `string`, número, `bool`, instância ou enum sem dados. Um
+`value def` ou um enum com dados é erro no check: a CL++ compara pelo conteúdo,
+o Luau pela tabela, e dois iguais seriam chaves diferentes.
 
 *(medido)* Ler uma chave que não existe, ou um índice fora do array, é erro na
 CL++. O Luau devolve `nil` em silêncio. Proposta: `cluaupp build` gera o

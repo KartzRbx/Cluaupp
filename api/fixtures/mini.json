@@ -1,6 +1,7 @@
 {"Version": 1, "Classes": [
 {"Name": "Object", "Superclass": "<<<ROOT>>>", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "ClassName", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "string"}},
+ {"MemberType": "Function", "Name": "GetPropertyChangedSignal", "Security": "None", "Parameters": [{"Name": "property", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptSignal"}},
  {"MemberType": "Function", "Name": "IsA", "Security": "None", "Parameters": [{"Name": "className", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Primitive", "Name": "bool"}}]},
 {"Name": "Instance", "Superclass": "Object", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "Name", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},

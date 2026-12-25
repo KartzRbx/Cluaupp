@@ -174,6 +174,10 @@ export def Model {
     << O membro, procurando também nas classes de cima.
     optional<Member> Find(string type, string name) {
         string current = type
+        if (Text.startsWith(type, "Enum.")) {
+            << Enum.KeyCode::E.Value: toda opção tem os membros de EnumItem.
+            current = "EnumItem"
+        }
         while (current != "") {
             optional<Class> found = @Get(current)
             if (found == null) {

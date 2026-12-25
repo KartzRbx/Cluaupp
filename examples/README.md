@@ -1,17 +1,21 @@
 # examples/: jogos de exemplo
 
-Projetos completos em CL++, que o CI também monta.
+Projetos completos em CL++. A suíte (`tests/run/equivalence.py`) monta cada um
+e confere no Rojo e no luau-lsp.
 
-| Pasta | O que é |
+| Jogo | O que mostra |
 | --- | --- |
 | `arena/` | ondas de inimigos: partida, inventário, combate com efeitos, NPCs, loja, leaderstats e remotes `.flare` |
+| `simulador/` | clicker com melhorias e renascimento, mascotes com molas, tabuleiro em buffers com busca de caminho, câmera, HUD e remotes em `.flare` |
 
     cluaupp build examples/arena
     rojo serve examples/arena
 
 O `arena` precisa de dois jogadores para começar (`MIN_PLAYERS`, em
-`src/shared/Rounds.clp`). No Studio: Test, com 2 clientes.
+`src/shared/Rounds.clp`). No Studio: Test, com 2 clientes. As regras dele rodam
+na CL++ e no Luau (`tests/run/arena.clp`), e uma partida inteira roda num Roblox
+simulado (`tests/arena/`). As contas do `simulador` estão em `tests/contas.clp`.
 
-Os testes também usam o `arena`: as regras dele rodam na CL++ e no Luau
-(`tests/run/arena.clp`), e uma partida inteira roda num Roblox simulado
-(`tests/arena/`).
+Os testes usam `api/fixtures/exemplos.api`, o pedaço da API da Roblox que os
+exemplos citam. Ao usar uma classe nova, rode `cluaupp api` e depois
+`python tests/run/api_dos_exemplos.py`.

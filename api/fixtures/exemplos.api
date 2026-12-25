@@ -1,0 +1,196 @@
+class Object <<<ROOT>>> NotCreatable
+e Changed string
+class Instance Object NotCreatable
+p Name string
+p Parent Instance
+m Destroy void
+m FindFirstChild Instance string optional<bool>
+m FindFirstChildOfClass Instance string
+m IsDescendantOf bool Instance
+m Remove void
+m WaitForChild Instance string float
+m remove void
+class BasePlayerGui Instance NotCreatable
+class PlayerGui BasePlayerGui NotCreatable
+class Explosion Instance
+p BlastPressure float
+p BlastRadius float
+p DestroyJointRadiusPercent float
+p Position Vector3
+e Hit BasePart float
+class Fire Instance
+p Color Color3
+p Size float
+p size float
+class Folder Instance
+class GuiBase Instance NotCreatable
+class GuiBase2d GuiBase NotCreatable
+class GuiObject GuiBase2d NotCreatable
+p AnchorPoint Vector2
+p BackgroundColor3 Color3
+p BackgroundTransparency float
+p LayoutOrder number
+p Position UDim2
+p Size UDim2
+p Transparency float
+e InputBegan InputObject
+e InputChanged InputObject
+class Frame GuiObject
+class GuiButton GuiObject NotCreatable
+p AutoButtonColor bool
+e Activated InputObject number
+class TextButton GuiButton
+p Font Enum.Font
+p FontFace Font
+p Text string
+p TextColor3 Color3
+p TextScaled bool
+p TextSize float
+p TextTransparency float
+p TextYAlignment Enum.TextYAlignment
+class GuiLabel GuiObject NotCreatable
+class TextLabel GuiLabel
+p Font Enum.Font
+p FontFace Font
+p Text string
+p TextColor3 Color3
+p TextScaled bool
+p TextSize float
+p TextTransparency float
+p TextYAlignment Enum.TextYAlignment
+class LayerCollector GuiBase2d NotCreatable
+p ResetOnSpawn bool
+class ScreenGui LayerCollector
+class Humanoid Instance
+p DisplayName string
+p Health float
+p HipHeight float
+p MaxHealth float
+r MoveDirection Vector3
+p WalkSpeed float
+m Move void Vector3 optional<bool>
+m MoveTo void Vector3 optional<Instance>
+m TakeDamage void float
+class InputObject Instance NotCreatable
+p Delta Vector3
+p KeyCode Enum.KeyCode
+p Position Vector3
+p UserInputType Enum.UserInputType
+class PVInstance Instance NotCreatable
+m GetPivot CFrame
+class BasePart PVInstance NotCreatable
+p Anchored bool
+p AssemblyLinearVelocity Vector3
+p CFrame CFrame
+p CanCollide bool
+p CanQuery bool
+p CastShadow bool
+p Color Color3
+p Material Enum.Material
+p Position Vector3
+p Size Vector3
+p TopSurface Enum.SurfaceType
+p Transparency float
+p Velocity Vector3
+m Resize bool Enum.NormalId number
+class FormFactorPart BasePart NotCreatable
+class Part FormFactorPart
+p Shape Enum.PartType
+class SpawnLocation Part
+p Neutral bool
+class Camera PVInstance
+p CFrame CFrame
+p CameraType Enum.CameraType
+p focus CFrame
+class Model PVInstance
+p PrimaryPart BasePart
+m MoveTo void Vector3
+class WorldRoot Model NotCreatable
+m Raycast optional<RaycastResult> Vector3 Vector3 optional<RaycastParams>
+class Workspace WorldRoot NotCreatable Service
+p CurrentCamera Camera
+class Path Instance NotCreatable
+class Player Instance
+p Character Model
+p DisplayName string
+p Neutral bool
+m Move void Vector3 optional<bool>
+e CharacterAdded Model
+class PlayerData Instance NotCreatable
+class Players Instance NotCreatable Service
+r LocalPlayer Player
+m GetPlayers array<Instance>
+m players array<Instance>
+e PlayerAdded Player
+e PlayerRemoving Player Enum.PlayerExitReason
+class ProximityPrompt Instance
+p ActionText string
+p MaxActivationDistance float
+p ObjectText string
+p RequiresLineOfSight bool
+e Triggered Player
+class RunService Instance NotCreatable Service
+m BindToRenderStep void string number func
+e Heartbeat float
+e PreRender float
+class ServiceProvider Instance NotCreatable
+e Close
+class DataModel ServiceProvider NotCreatable
+r RunService RunService
+r Workspace Workspace
+class Stats Instance NotCreatable Service
+class Trail Instance
+p Color ColorSequence
+p Transparency NumberSequence
+m Clear void
+class TweenBase Instance NotCreatable
+m Pause void
+m Play void
+e Completed Enum.PlaybackState
+class Tween TweenBase
+r Instance Instance
+r TweenInfo TweenInfo
+class TweenService Instance NotCreatable Service
+m Create Tween Instance TweenInfo dictionary<string,any>
+class UIBase Instance NotCreatable
+class UIComponent UIBase NotCreatable
+class UICorner UIComponent
+p CornerRadius UDim
+class UILayout UIComponent NotCreatable
+class UIGridStyleLayout UILayout NotCreatable
+p SortOrder Enum.SortOrder
+class UIListLayout UIGridStyleLayout
+p Padding UDim
+class UserInputService Instance NotCreatable Service
+m IsMouseButtonPressed bool Enum.UserInputType
+e InputBegan InputObject bool
+e InputChanged InputObject bool
+class ValueBase Instance NotCreatable
+class IntValue ValueBase
+p Value number
+e Changed number
+class NumberValue ValueBase
+p Value float
+e Changed float
+class WeldConstraint Instance
+p Part0 BasePart
+p Part1 BasePart
+class Wire Instance
+enum Button
+enum CameraType Scriptable
+enum EasingDirection In Out
+enum EasingStyle Back Quad Spring
+enum FilterType Exclude
+enum Font GothamMedium GothamBold GothamBlack
+enum KeyCode Clear Pause One At A B E K M O Q R T X Y Z Left Home Menu Power ButtonX MouseWheel
+enum Material SmoothPlastic Neon Glass
+enum NormalId Top Back Left
+enum PartType Cylinder
+enum PlaybackState Playing Completed
+enum PlayerExitReason
+enum RaycastFilterType Exclude
+enum RenderPriority First Input Camera Character
+enum SortOrder Name LayoutOrder
+enum SurfaceType Smooth
+enum TextYAlignment Top
+enum UserInputType MouseButton1 MouseButton2 MouseWheel MouseMovement Touch

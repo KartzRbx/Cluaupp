@@ -81,10 +81,6 @@ function PlayerData.default_Rank(): any
 	return Itens.Rank.Novice
 end
 
-function PlayerData.default_Home(): any
-	return Vector3.new(0, 5, 0)
-end
-
 ----- Main -----
 const PLAYERS: Keep.Store<PlayerData> = setmetatable({
 	Name = "Players",
