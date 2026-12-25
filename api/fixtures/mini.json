@@ -5,6 +5,7 @@
 {"Name": "Instance", "Superclass": "Object", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "Name", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},
  {"MemberType": "Property", "Name": "Parent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Event", "Name": "Destroying", "Security": "None", "Parameters": []},
  {"MemberType": "Function", "Name": "Destroy", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Function", "Name": "Clone", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Function", "Name": "GetChildren", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
@@ -23,11 +24,22 @@
 {"Name": "Part", "Superclass": "BasePart", "Members": []},
 {"Name": "Model", "Superclass": "Instance", "Members": []},
 {"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": []},
-{"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Function", "Name": "BindToClose", "Security": "None", "Parameters": [{"Name": "function", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
+{"Name": "GlobalDataStore", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Function", "Name": "UpdateAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "transformFunction", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]}]},
+{"Name": "DataStoreKeyInfo", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "DataStore", "Superclass": "GlobalDataStore", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "DataStoreService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "GetDataStore", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "scope", "Default": "global", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Class", "Name": "DataStore"}}]},
+{"Name": "HttpService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "GenerateGUID", "Security": "None", "Parameters": [{"Name": "wrapInCurlyBraces", "Default": "true", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Primitive", "Name": "string"}}]},
 {"Name": "Humanoid", "Superclass": "Instance", "Members": [
  {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
 {"Name": "Player", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "UserId", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "int64"}},
+ {"MemberType": "Function", "Name": "Kick", "Security": "None", "Parameters": [{"Name": "message", "Default": "", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Event", "Name": "CharacterAdded", "Security": "None", "Parameters": [{"Name": "character", "Type": {"Category": "Class", "Name": "Model"}}]}]},
 {"Name": "Players", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Property", "Name": "LocalPlayer", "Tags": ["ReadOnly"], "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Player"}},

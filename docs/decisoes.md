@@ -56,9 +56,9 @@ nele; o resto da saída usa as formas mais novas do Luau.
 
 **A1. O Cluaupp é escrito em CL++** e usa o front-end da CL++.
 
-**A2. A árvore de `src/` segue a do Cluaupp antigo** (`api/`, `clpp/`,
-`target/`, `flare/`, `utils/`), mais `emit/`. Cada arquivo antigo tem destino
-em `src/README.md` e é apagado do `legacy/` quando o novo tiver testes.
+**A2. Só CL++ no repositório.** O código antigo em TypeScript foi apagado; quem
+precisar consultar usa a `main` ou o histórico do git. As pastas de `src/` estão
+em `src/README.md`.
 
 **A3. A saída é o contrato.** `sintaxe.md` diz o que cada coisa vira e
 `saida-luau.md` como o arquivo sai; os testes de `tests/emit/` comparam letra

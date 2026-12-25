@@ -3,7 +3,13 @@ error: erros/src/client/Main.clp:3: não dá para chegar a erros/src/corpo/Pulo.
 error: erros/src/client/Main.clp:5: 'Secreto' de Itens não tem export
 error: erros/src/client/Main.clp:5: Itens não tem 'Nada'
 error: erros/src/client/Main.clp:6: para criar um Item, use Item { Campo = valor }
+error: erros/src/client/Salvos.clp:1: erros/clpp_packages/cluaupp/Keep.clp é do servidor: o cliente não enxerga
 error: erros/src/client/Trocado.clp: um !server não pode ficar em StarterPlayer
+error: erros/src/server/Salvar.clp:11: Tree.Act (func<void>) não pode ser salvo
+error: erros/src/server/Salvar.clp:11: Tree.Body (Part) não pode ser salvo
+error: erros/src/server/Salvar.clp:11: Tree.Flags: só dá para salvar um dicionário com chave string ou número inteiro
+error: erros/src/server/Salvar.clp:11: não dá para salvar um Tree dentro dele mesmo
+error: erros/src/server/Salvar.clp:12: só um def pode ser salvo, não number: escreva o def entre < >
 error: erros/src/shared/Chave.clp: um !server não pode ficar em ReplicatedStorage: o cliente recebe uma cópia
 error: erros/src/shared/Ida.clp:2: erros/src/server/Main.clp é um script !server: para ligar, ele precisa ter um export
 error: erros/src/shared/Volta.clp: os arquivos se ligam em círculo: erros/src/shared/Ida.clp -> erros/src/shared/Volta.clp -> erros/src/shared/Ida.clp

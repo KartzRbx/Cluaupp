@@ -7,7 +7,7 @@ jogo/src/Server/Main.clp
    │
    ▼  front-end da CL++ (lexer, parser, checker)        ← repositório CLpp
    │     + regras do alvo Roblox (src/target)           ← Cluaupp
-   │     + tipos da API (declarations/roblox.d.clp)     ← Cluaupp
+   │     + tipos da API (src/api, api/)                 ← Cluaupp
    ▼
 árvore checada
    │
@@ -38,13 +38,11 @@ Uma mudança de sintaxe acontece uma vez, no CLpp, e o Cluaupp recebe.
 
 - `emit/` recebe árvore e devolve texto; não toca em arquivos.
 - `utils/` cuida de arquivos e do Rojo; não gera Luau.
-- `api/` só roda quando a versão da API muda; o resultado fica em
-  `declarations/`, versionado.
+- `src/api/` só lê o índice da API; quem baixa é o `cluaupp api`.
 - `target/` só acrescenta regras ao checker; não muda a linguagem.
 
 ## Documentos que definem a saída
 
 - `sintaxe.md`: cada recurso da CL++ e da API do Roblox, e o Luau que gera.
 - `saida-luau.md`: como o Luau gerado é organizado e formatado.
-- `src/README.md`: a árvore de `src/`, que segue a do Cluaupp antigo, com o
-  destino de cada arquivo antigo.
+- `src/README.md`: o que cada pasta de `src/` faz.

@@ -41,7 +41,7 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 | F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | sim |
 | F32 | Contrato de remotes | 6 | os dois lados gerados | sim |
 | F33 | Validação e limite de chamadas no servidor | 6 | dados errados recusados | sim |
-| F34 | Libs: Spark, Sweep, Keep | 7 | testes em Luau | |
+| F34 | Libs: Spark, Sweep, Keep | 7 | testes em Luau | sim |
 | F35 | Exemplos e documentação | 8 | `rojo build` nos exemplos | |
 | F36 | Release 2.0.0 e merge | 8 | CI verde | |
 

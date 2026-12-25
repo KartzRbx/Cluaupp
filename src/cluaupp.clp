@@ -61,6 +61,20 @@ void ShareApi(string folder) {
     Files.Write(folder .: "/.cluaupp/roblox.api", Text.join(parts, "\n"))
 }
 
+const array<string> LIBS = { "Keep.clp", "Schema.clp", "Spark.clp", "Sweep.clp" }
+
+<< As libs entram no jogo como o pacote `cluaupp`: o editor e o build leem as
+<< duas da mesma pasta. O clpp.toml é o que diz à CL++ onde os pacotes ficam.
+void ShareLibs(string folder) {
+    for (string file in LIBS) {
+        Files.Write(folder .: "/clpp_packages/cluaupp/" .: file, Text.replace(Fs.read(Home() .: "libs/" .: file), "\r", ""))
+    }
+    if (not Fs.exists(folder .: "/clpp.toml")) {
+        Files.Write(folder .: "/clpp.toml", "[package]\nname = \"jogo\"\n")
+        post("criado " .: folder .: "/clpp.toml: é por ele que o jogo acha as libs")
+    }
+}
+
 << O índice da Roblox, que `cluaupp api` grava.
 Api.Model LoadApi() {
     Api.Model api = Api.Model {}
@@ -122,6 +136,7 @@ void Build(array<string> given) {
         Process.exit(1)
     }
     ShareApi(folder)
+    ShareLibs(folder)
     Project.Result result = Project.Build(folder, Home() .: "runtime", LoadApi(), isChecked)
     if (len(result.Errors) > 0) {
         Fail(result.Errors)
@@ -177,6 +192,7 @@ void Serve(array<string> given) {
     }
     Api.Model api = LoadApi()
     ShareApi(folder)
+    ShareLibs(folder)
     string before = Project.Snapshot(folder)
     Rebuild(folder, api)
     if (hasRojo) {
@@ -235,6 +251,7 @@ void Check(string path) {
     << Num projeto, a pasta de cada arquivo também é conferida.
     if (Project.IsProject(path)) {
         ShareApi(path)
+        ShareLibs(path)
         Project.Game game = Project.Open(path, LoadApi(), false)
         if (len(game.Errors) > 0) {
             Fail(game.Errors)
@@ -333,6 +350,7 @@ match (command) {
     "init" => {
         Init.Create(given[1], Home())
         ShareApi(given[1])
+        ShareLibs(given[1])
     }
     "build" => Build(given)
     "serve" => Serve(given)

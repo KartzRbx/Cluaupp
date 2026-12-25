@@ -17,6 +17,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "tests", "flare"))
 import mundo
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "libs"))
+import dados
 EXE = ".exe" if os.name == "nt" else ""
 
 # Programas que nao fazem sentido no Roblox, com o motivo.
@@ -104,6 +106,7 @@ def main():
     shutil.copytree(os.path.join(ROOT, "api", "overrides"), os.path.join(home, "api", "overrides"), dirs_exist_ok=True)
     shutil.copytree(os.path.join(ROOT, "templates"), os.path.join(home, "templates"), dirs_exist_ok=True)
     shutil.copytree(os.path.join(ROOT, "runtime"), os.path.join(home, "runtime"), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "libs"), os.path.join(home, "libs"), dirs_exist_ok=True)
     command = os.path.join(work, "cluaupp.clpb")
     code, out, err = build(os.path.join(ROOT, "src"), command, [vm, compiler, "src/cluaupp.clp", command], ROOT)
     if code:
@@ -116,6 +119,12 @@ def main():
     env["CLUAUPP_API"] = ";".join([index, os.path.join(home, "api", "overrides", "types.api")]).replace("\\", "/")
     # Os tipos da Roblox para o luau-lsp (globalTypes.d.luau).
     types = os.environ.get("ROBLOX_TYPES", "")
+    # So quem usa a Roblox carrega a API inteira (15 s de CPU por arquivo); para
+    # os outros bastam os tipos que o Clpp.luau conhece.
+    few = os.path.join(work, "poucos.d.luau")
+    open(few, "w").write("".join(f"declare {n}: any\n" for n in ("Vector3", "Vector2", "CFrame", "Color3", "UDim2")))
+    plain = [lsp, "analyze", "--platform=standard", "--definitions:@few=" + few]
+    analyze = [lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types]
 
     checks = os.path.join(os.path.dirname(HERE), "check")
     for path in sorted(glob.glob(os.path.join(checks, "*.fail.*"))):
@@ -203,8 +212,8 @@ def main():
             state = text_of(name, got, name + ".esperado.luau")
             if state[1] != "ok":
                 return state
-            if name == "rede":
-                state = network(folder)
+            if name in ("rede", "dados"):
+                state = simulate(name, folder)
                 if state[1] != "ok":
                     return state
             else:
@@ -221,18 +230,20 @@ def main():
             return name, "ROJO", out + err
         if not types:
             return name, "ok", ""
-        code, out, err = run([lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types, "--sourcemap=sourcemap.json", "out"], cwd=folder)
+        code, out, err = run(analyze + ["--sourcemap=sourcemap.json", "out"], cwd=folder)
         notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and "Unused" not in l]
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
 
-    def network(folder):
-        """Os dois lados do contrato rodando, com clientes que mentem."""
+    def simulate(name, folder):
+        """rede: os dois lados do contrato, com clientes que mentem.
+        dados: as libs, com servidores que brigam pelos mesmos dados."""
+        place, module = ("flare", mundo) if name == "rede" else ("libs", dados)
         world = os.path.join(folder, "mundo.luau")
-        open(world, "w", encoding="utf-8", newline="\n").write(mundo.assemble(folder))
+        open(world, "w", encoding="utf-8", newline="\n").write(module.assemble(folder))
         code, out, err = run([luau, "mundo.luau"], cwd=folder)
         if code:
-            return "rede", "RUN", out + err
-        return text_of("rede", out.replace("\r", "").replace("\t", " "), "../flare/rede.esperado.txt")
+            return name, "RUN", out + err
+        return text_of(name, out.replace("\r", "").replace("\t", " "), f"../{place}/{name}.esperado.txt")
 
     def lines(folder):
         """Cada texto "#x" de Linhas.clp, procurado no Luau, volta a linha dele."""
@@ -287,7 +298,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "rede", "erros", "init"):
+    for name in ("loja", "rede", "dados", "erros", "init"):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 
@@ -305,11 +316,7 @@ def main():
         if got != want:
             diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
             return name, "DIFF", "\n".join(diff)
-        flags = ["--platform=standard"]
-        if name.startswith("roblox"):
-            flags = ["--platform=roblox", "--definitions:@roblox=" + types]
-        skip = not a.strict or (name.startswith("roblox") and not types)
-        code, out, err = (0, "", "") if skip else run([lsp, "analyze"] + flags + ["u0.luau"], cwd=folder)
+        code, out, err = (0, "", "") if not a.strict or (name.startswith("roblox") and not types) else run((analyze if name.startswith("roblox") else plain) + ["u0.luau"], cwd=folder)
         notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
 
@@ -347,7 +354,7 @@ def main():
             return name, "DIFF", diff + ("\n" + err.strip()[:600] if err.strip() else "")
         if a.strict:
             files = [f for f in os.listdir(folder) if f.startswith("u")]
-            code, out, err = run([lsp, "analyze", "--platform=standard"] + files, cwd=folder)
+            code, out, err = run(plain + files, cwd=folder)
             notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
             if notes:
                 return name, "LINT", "\n".join(notes[:8] + ([f"... {len(notes)} linhas"] if len(notes) > 8 else []))
@@ -360,7 +367,7 @@ def main():
         if state != "ok" and (state != "SKIP" or a.v):
             print(f"{state} {name}\n" + "\n".join("    " + l for l in note.split("\n")))
     if a.strict and not types:
-        print("aviso: sem ROBLOX_TYPES, os roblox_* nao passaram pelo luau-lsp")
+        print("aviso: sem ROBLOX_TYPES, os roblox_* e os projetos nao passaram pelo luau-lsp")
     print(f"{sum(r[1] == 'ok' for r in results)} iguais, {len(bad)} com problema, {sum(r[1] == 'SKIP' for r in results)} fora do alvo")
     if not a.keep:
         shutil.rmtree(work, ignore_errors=True)

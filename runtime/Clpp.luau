@@ -1004,4 +1004,227 @@ function Clpp.isDictionary(value: any): boolean
 	return type(value) == "table" and getmetatable(value) == nil and #value == 0 and value.kind == nil
 end
 
+----- Schemas -----
+
+-- Como salvar um tipo e ler de volta. Um texto ("i32", "string", "Vector3")
+-- ou uma tabela com `kind`. O que é salvo só tem tabelas, textos, números e
+-- booleanos: é o que um DataStore guarda.
+export type Schema = {
+	New: () -> any,
+	Save: (value: any) -> any,
+	Load: (saved: any) -> any,
+}
+
+const RANGES: { [string]: { number } } = table.freeze({
+	i8 = { -0x80, 0x7F },
+	i16 = { -0x8000, 0x7FFF },
+	i32 = { -0x80000000, 0x7FFFFFFF },
+	u8 = { 0, 0xFF },
+	u16 = { 0, 0xFFFF },
+	u32 = { 0, 0xFFFFFFFF },
+	u64 = { 0, 2 ^ 53 },
+	number = { -2 ^ 53, 2 ^ 53 },
+	i64 = { -2 ^ 53, 2 ^ 53 },
+	float = { -math.huge, math.huge },
+	f64 = { -math.huge, math.huge },
+	f32 = { -math.huge, math.huge },
+	f16 = { -math.huge, math.huge },
+})
+
+-- Os tipos da Roblox viram uma lista de números.
+const PARTS: { [string]: { count: number, split: (any) -> { number }, make: (...number) -> any } } = table.freeze({
+	Vector3 = {
+		count = 3,
+		split = function(value: any): { number }
+			return { value.X, value.Y, value.Z }
+		end,
+		make = function(...: number): any
+			return Vector3.new(...)
+		end,
+	},
+	Vector2 = {
+		count = 2,
+		split = function(value: any): { number }
+			return { value.X, value.Y }
+		end,
+		make = function(...: number): any
+			return (Vector2 :: any).new(...)
+		end,
+	},
+	CFrame = {
+		count = 12,
+		split = function(value: any): { number }
+			return { value:GetComponents() }
+		end,
+		make = function(...: number): any
+			return (CFrame :: any).new(...)
+		end,
+	},
+	Color3 = {
+		count = 3,
+		split = function(value: any): { number }
+			return { value.R, value.G, value.B }
+		end,
+		make = function(...: number): any
+			return (Color3 :: any).new(...)
+		end,
+	},
+	UDim2 = {
+		count = 4,
+		split = function(value: any): { number }
+			return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
+		end,
+		make = function(...: number): any
+			return (UDim2 :: any).new(...)
+		end,
+	},
+})
+
+const function finite(value: any, place: string): number
+	if type(value) ~= "number" then
+		error(`{place}: esperava um número, veio {typeof(value)}`, 0)
+	elseif value ~= value or math.abs(value) == math.huge then
+		error(`{place}: NaN e infinito não podem ser salvos`, 0)
+	end
+	return value
+end
+
+const function expectTable(value: any, place: string): { [any]: any }
+	if type(value) ~= "table" then
+		error(`{place}: esperava uma tabela, veio {typeof(value)}`, 0)
+	end
+	return value
+end
+
+const function save(value: any, shape: any, place: string): any
+	if type(shape) == "string" then
+		if RANGES[shape] then
+			return finite(value, place)
+		elseif PARTS[shape] then
+			const numbers = PARTS[shape].split(value)
+			for _, number in numbers do
+				finite(number, place)
+			end
+			return numbers
+		end
+		return value
+	end
+	const kind = shape.kind
+	if kind == "optional" then
+		return if value == nil then nil else save(value, shape.of, place)
+	elseif kind == "array" then
+		const items = table.create(#value)
+		for at, item in value do
+			items[at] = save(item, shape.of, `{place}[{at - 1}]`)
+		end
+		return items
+	elseif kind == "dictionary" then
+		-- Só texto como chave: com números o DataStore perderia os buracos.
+		const items = {}
+		for key, item in value do
+			items[tostring(key)] = save(item, shape.of, `{place}[{key}]`)
+		end
+		return items
+	elseif kind == "enum" then
+		const saved: any = { kind = value.kind }
+		for _, field in (shape.fields and shape.fields[value.kind]) or {} do
+			saved[field[1]] = save(value[field[1]], field[2], `{place}.{field[1]}`)
+		end
+		return if next(saved, "kind") == nil and next(saved) == "kind" then value.kind else saved
+	end
+	const saved = {}
+	for _, field in shape.fields do
+		saved[field[1]] = save(value[field[1]], field[2], `{place}.{field[1]}`)
+	end
+	return saved
+end
+
+-- Um tipo trocado é erro, e não o valor padrão: quem lê decide antes de
+-- escrever por cima do que estava salvo.
+const function load(saved: any, shape: any, place: string): any
+	if type(shape) == "string" then
+		const range, parts = RANGES[shape], PARTS[shape]
+		if range then
+			const value = finite(saved, place)
+			const whole = if range[2] == math.huge then value else Clpp.trunc(value)
+			return math.clamp(whole, range[1], range[2])
+		elseif parts then
+			const numbers = expectTable(saved, place)
+			if #numbers ~= parts.count then
+				error(`{place}: esperava {parts.count} números, vieram {#numbers}`, 0)
+			end
+			for _, number in numbers do
+				finite(number, place)
+			end
+			return parts.make(table.unpack(numbers))
+		elseif shape == "string" or shape == "bool" then
+			const wanted = if shape == "bool" then "boolean" else shape
+			if type(saved) ~= wanted then
+				error(`{place}: esperava {shape}, veio {typeof(saved)}`, 0)
+			end
+		end
+		return saved
+	end
+	const kind = shape.kind
+	if kind == "optional" then
+		return if saved == nil then nil else load(saved, shape.of, place)
+	elseif kind == "array" then
+		const items = table.create(#expectTable(saved, place))
+		for at, item in saved do
+			items[at] = load(item, shape.of, `{place}[{at - 1}]`)
+		end
+		return if shape.layout then Clpp.packed(shape.layout, items) else items
+	elseif kind == "dictionary" then
+		const items = {}
+		for text, item in expectTable(saved, place) do
+			const key = if shape.key == "string" then text else tonumber(text)
+			if key == nil then
+				error(`{place}: a chave {text} não é um número`, 0)
+			end
+			items[key] = load(item, shape.of, `{place}[{text}]`)
+		end
+		return items
+	elseif kind == "enum" then
+		const name = if type(saved) == "table" then saved.kind else saved
+		const fields = shape.fields and shape.fields[name]
+		if type(name) ~= "string" or not shape.enum.__enum[name] then
+			error(`{place}: {shape.enum.__enum.name} não tem {tostring(name)}`, 0)
+		elseif not fields then
+			return shape.enum[name]
+		end
+		const value: any = { kind = name }
+		for _, field in fields do
+			value[field[1]] = load(expectTable(saved, place)[field[1]], field[2], `{place}.{field[1]}`)
+		end
+		return value
+	end
+	-- Um campo que não existia quando foi salvo fica com o valor padrão.
+	const fresh = shape.new()
+	const value: any = if table.isfrozen(fresh) then table.clone(fresh) else fresh
+	for _, field in shape.fields do
+		const part = expectTable(saved, place)[field[1]]
+		if part ~= nil then
+			value[field[1]] = load(part, field[2], `{place}.{field[1]}`)
+		elseif type(field[2]) == "table" and field[2].kind == "optional" then
+			value[field[1]] = nil
+		end
+	end
+	return if table.isfrozen(fresh) then table.freeze(value) else value
+end
+
+-- O Schema<T> das libs, a partir dos campos do def.
+function Clpp.schema(shape: { def: any, new: () -> any, fields: { { any } } }): Schema
+	const schema: any = shape
+	const name: string = shape.def.__name
+	schema.kind = "def"
+	schema.New = shape.new
+	schema.Save = function(value: any): any
+		return save(value, schema, name)
+	end
+	schema.Load = function(saved: any): any
+		return load(saved, schema, name)
+	end
+	return table.freeze(schema) :: any
+end
+
 return table.freeze(Clpp)

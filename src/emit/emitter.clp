@@ -124,6 +124,11 @@ def Emitter {
     << Cada comptime roda uma vez, antes do código solto.
     array<string> ComptimeNames
     array<string> ComptimeLines
+    << Como salvar cada def: o tipo -> o nome da constante, e o código delas.
+    dictionary<string, string> Schemas
+    array<string> SchemaLines
+    << Os defs que estão sendo descritos agora: um dentro dele mesmo não dá.
+    array<string> Describing
     << A linha do .clp que está virando Luau, e a de cada linha pronta.
     number At
     array<number> Map
@@ -2490,7 +2495,7 @@ def Emitter {
         Ast.Node path = node.Children[0]
         string type = @ScopeType(path)
         if (path.TypeName != "") {
-            type = @Qualify(path.Name .: "<" .: path.TypeName .: ">", @Unit)
+            type = @Qualify(path.TypeName, @Unit)
         }
         if (Types.Base(Types.Strip(wanted)) == type) {
             type = Types.Strip(wanted)
@@ -2557,13 +2562,151 @@ def Emitter {
         return false
     }
 
+    << Um `{ ... }` que cria um def do projeto precisa da definição dele, que
+    << vem depois das constantes.
     bool IsConstant(Ast.Node node) {
-        return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0])
+        return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0]) and not Text.contains(@Qualify(node.TypeName, @Unit), "$")
+    }
+
+    << ------------------------------------------------------------ salvar
+
+    << O Schema<T> das libs: o gerador preenche, porque só ele sabe os campos
+    << de T.
+    bool IsSchema(string type) {
+        optional<Frontend.Unit> unit = @UnitOf(type)
+        return unit != null and @NameOf(type) == "Schema"
+            and (Text.endsWith(unit.Path, "cluaupp/Schema.clp") or Text.endsWith(unit.Path, "libs/Schema.clp"))
+    }
+
+    << A constante que descreve um def: os campos, e como criar um novo.
+    string SchemaOf(Ast.Node node, string type) {
+        if (find(@Schemas, type)) {
+            return @Schemas[type]
+        }
+        if (find(@Describing, type) >= 0) {
+            @Error(node, "não dá para salvar um " .: @NameOf(type) .: " dentro dele mesmo")
+            return "nil"
+        }
+        string owner = @Reference(type)
+        if (owner == "") {
+            optional<Frontend.Unit> unit = @UnitOf(type)
+            if (unit != null) {
+                @Error(node, "para salvar um " .: @NameOf(type) .: ", este arquivo precisa do link de " .: unit.Path)
+            }
+            return "nil"
+        }
+        push(@Describing, type)
+        number indent = @Indent
+        @Indent = 1
+        array<string> fields = {}
+        for (Field field in @Fields(type)) {
+            string shape = @SavedAs(node, @NameOf(type) .: "." .: field.Name, field.Type)
+            push(fields, "\t\t{ " .: Names.Quote(Names.Member(field.Name)) .: ", " .: shape .: " },")
+        }
+        @Indent = 2
+        string made = @Build(node, type, array<Ast.Node>()).Code
+        @Indent = indent
+        pop(@Describing)
+        string name = @NameOf(type) .: "Schema"
+        number copy = 2
+        while (@IsTaken(name)) {
+            name = @NameOf(type) .: "Schema" .: copy
+            copy += 1
+        }
+        @Schemas[type] = name
+        for (string line in array<string>("const " .: name .: " = " .: @Runtime("schema") .: "({", "\tdef = " .: owner .: ",", "\tnew = function(): " .: owner, "\t\treturn " .: made, "\tend,", "\tfields = {")) {
+            push(@SchemaLines, line)
+        }
+        for (string line in fields) {
+            push(@SchemaLines, line)
+        }
+        push(@SchemaLines, "\t},")
+        push(@SchemaLines, "})")
+        push(@SchemaLines, "")
+        return name
+    }
+
+    bool IsTaken(string name) {
+        for (string type in @Schemas) {
+            if (@Schemas[type] == name) {
+                return true
+            }
+        }
+        return find(@Unit.Globals, name) or find(@Unit.Functions, name) or find(@Unit.Defs, name)
+            or find(@Unit.Enums, name) or find(@Unit.Links, name) or find(@Unit.Aliases, name)
+    }
+
+    << Como um campo é salvo; `place` é o nome dele nas mensagens.
+    string SavedAs(Ast.Node node, string place, string type) {
+        if (Types.IsNumeric(type) or type == "string" or type == "bool" or type == "any") {
+            return Names.Quote(type)
+        }
+        string roblox = @RobloxName(type)
+        if (find(array<string>("Vector3", "Vector2", "CFrame", "Color3", "UDim2"), roblox) >= 0 and not Types.IsOptional(type)) {
+            return Names.Quote(roblox)
+        }
+        match (Types.Base(type)) {
+            "optional" => return "{ kind = \"optional\", of = " .: @SavedAs(node, place, Types.Arg(type, 0)) .: " }"
+            "array" => {
+                string element = Types.Arg(type, 0)
+                if (Types.IsOptional(element)) {
+                    @Error(node, place .: ": uma lista com null no meio não pode ser salva")
+                    return "nil"
+                }
+                string made = "{ kind = \"array\", of = " .: @SavedAs(node, place, element)
+                string kind = @PackKind(type)
+                if (kind == "record") {
+                    made = made .: ", layout = " .: @Reference(element) .: ".__layout"
+                } else if (kind != "") {
+                    made = made .: ", layout = " .: Names.Quote(kind)
+                }
+                return made .: " }"
+            }
+            "dictionary" => {
+                string key = Types.Arg(type, 0)
+                if (key != "string" and not Types.IsInt(key)) {
+                    @Error(node, place .: ": só dá para salvar um dicionário com chave string ou número inteiro")
+                    return "nil"
+                }
+                return "{ kind = \"dictionary\", key = " .: Names.Quote(key) .: ", of = " .: @SavedAs(node, place, Types.Arg(type, 1)) .: " }"
+            }
+            _ => {}
+        }
+        if (@DefOf(type) != null) {
+            return @SchemaOf(node, type)
+        }
+        optional<Ast.Node> choice = @EnumOf(type)
+        if (choice != null) {
+            array<string> variants = {}
+            for (Ast.Node member in choice.Children) {
+                array<string> fields = {}
+                for (Field field in @VariantFields(type, member.Name)) {
+                    push(fields, "{ " .: Names.Quote(Names.Member(field.Name)) .: ", " .: @SavedAs(node, place .: "::" .: member.Name, field.Type) .: " }")
+                }
+                if (len(fields) > 0) {
+                    push(variants, Names.Member(member.Name) .: " = { " .: Text.join(fields, ", ") .: " }")
+                }
+            }
+            string enumName = @Reference(type)
+            if (enumName == "") {
+                @Error(node, place .: ": este arquivo precisa do link de onde está o enum " .: @NameOf(type))
+                return "nil"
+            }
+            if (len(variants) == 0) {
+                return "{ kind = \"enum\", enum = " .: enumName .: " }"
+            }
+            return "{ kind = \"enum\", enum = " .: enumName .: ", fields = { " .: Text.join(variants, ", ") .: " } }"
+        }
+        @Error(node, place .: " (" .: @Shown(type) .: ") não pode ser salvo")
+        return "nil"
     }
 
     << O valor padrão de um campo. Quando depende do arquivo do def, ele é uma
     << função lá: `Hero.default_Items()`.
-    string DefaultOf(Field field) {
+    string DefaultOf(Ast.Node node, Field field) {
+        if (@IsSchema(field.Type)) {
+            return @NewSchema(node, field.Type).Code
+        }
         if (len(field.Node.Children) == 0) {
             return @ZeroValue(field.Type)
         }
@@ -2592,7 +2735,23 @@ def Emitter {
         return code
     }
 
+    Ex NewSchema(Ast.Node node, string type) {
+        string saved = Types.Arg(type, 0)
+        if (@DefOf(saved) == null) {
+            string shown = @Shown(saved)
+            if (saved == "") {
+                shown = "o tipo não foi dito"
+            }
+            @Error(node, "só um def pode ser salvo, não " .: shown .: ": escreva o def entre < >")
+            return @Make("nil :: any", P_CAST, type)
+        }
+        return @Make(@SchemaOf(node, saved) .: " :: any", P_CAST, type)
+    }
+
     Ex Build(Ast.Node node, string type, array<Ast.Node> given) {
+        if (@IsSchema(type)) {
+            return @NewSchema(node, type)
+        }
         dictionary<string, string> codes = {}
         array<Field> fields = @Fields(type)
         for (Ast.Node field in given) {
@@ -2610,7 +2769,7 @@ def Emitter {
             if (find(codes, field.Name)) {
                 code = codes[field.Name]
             } else {
-                code = @DefaultOf(field)
+                code = @DefaultOf(node, field)
             }
             if (code != "nil") {
                 push(parts, Names.Member(field.Name) .: " = " .: code)
@@ -4173,6 +4332,7 @@ def Emitter {
                 push(placed, node.Name)
             }
         }
+        array<string> headers = @Take()
         << Uma função usada antes de aparecer é declarada no começo.
         dictionary<string, bool> forward = {}
         dictionary<string, bool> seen = {}
@@ -4209,7 +4369,7 @@ def Emitter {
         for (string name in placed) {
             @DefOperators(@Unit.Defs[name])
         }
-        array<string> definitions = @Take()
+        array<string> functions = @Take()
 
         array<string> contract = @Contract()
 
@@ -4269,6 +4429,13 @@ def Emitter {
         }
         for (string line in @ComptimeNames) {
             push(state, line)
+        }
+
+        array<string> definitions = headers
+        for (array<string> part in array<array<string>>(@SchemaLines, functions)) {
+            for (string line in part) {
+                push(definitions, line)
+            }
         }
 
         << Dependências

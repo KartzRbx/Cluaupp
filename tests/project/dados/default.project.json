@@ -1,0 +1,19 @@
+{
+	"name": "dados",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"Server": {
+				"$path": "out/server"
+			}
+		},
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "out/shared"
+			},
+			"Cluaupp": {
+				"$path": "out/include"
+			}
+		}
+	}
+}

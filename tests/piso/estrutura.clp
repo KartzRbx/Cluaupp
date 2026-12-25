@@ -6,15 +6,15 @@ link @clpp.text as Text
 
 const array<string> FOLDERS = {
     "src/cli", "src/clpp", "src/target", "src/emit", "src/api", "src/utils", "src/flare",
-    "api/dump", "api/overrides", "api/fixtures", "declarations", "libs",
+    "api/dump", "api/overrides", "api/fixtures", "libs", "runtime",
     "templates/game", "examples",
-    "tests/check", "tests/emit", "tests/run", "tests/api", "tests/project"
+    "tests/check", "tests/flare", "tests/libs", "tests/emit", "tests/run", "tests/api", "tests/project"
 }
 
 const array<string> DOCUMENTS = {
     "README.md", "docs/plano.md", "docs/arquitetura.md", "docs/decisoes.md",
     "docs/sintaxe.md", "docs/saida-luau.md",
-    "src/cluaupp.clp", "legacy/LEGACY.md"
+    "docs/libs.md", "docs/flare.md", "src/README.md", "src/cluaupp.clp"
 }
 
 void TestFoldersExist() {

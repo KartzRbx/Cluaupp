@@ -9,6 +9,7 @@ link "./files.clp" as Files
 << Arquivo do modelo -> nome no jogo.
 const dictionary<string, string> FILES = {
     ["cluaupp.toml"] = "cluaupp.toml",
+    ["clpp.toml"] = "clpp.toml",
     ["default.project.json"] = "default.project.json",
     ["rokit.toml"] = "rokit.toml",
     ["gitignore"] = ".gitignore",

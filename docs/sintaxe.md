@@ -465,6 +465,8 @@ buy.OnServerEvent.Connect(func(Player player, any itemId) {
 O jeito tipado é um contrato `.flare`, com os dois lados e a validação gerados:
 [flare.md](flare.md).
 
+Sinais, limpeza e dados salvos vêm prontos: [libs.md](libs.md).
+
 ## 19. O que o Luau tem e a CL++ ainda não
 
 | Luau | Decisão |
@@ -472,7 +474,7 @@ O jeito tipado é um contrato `.flare`, com os dois lados e a validação gerado
 | várias respostas: `local ok, err = pcall(f)`, `local x, y, z = cf:ToEulerAnglesXYZ()` | aberto (D7) |
 | funções com `...` (vários argumentos) | as da API funcionam (as declarações sabem); a CL++ não ganha `...` por enquanto |
 | metatabelas livres, `__index` como função | não exposto; o `def` cobre o uso normal |
-| `coroutine` | não exposto; o `Task` cobre |
+| `coroutine` | `link @roblox.coroutine as Coroutine`, só `running`, `yield`, `status` e `close`; no resto, `Task` |
 | `buffer` | `link @roblox.buffer as Buffer`, API igual |
 | `vector` (o tipo nativo) | não exposto; no Roblox se usa `Vector3` |
 | `string.format`, padrões do Lua (`gsub`, `match`) | `link @roblox.string as LuaString`, API igual |

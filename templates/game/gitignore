@@ -2,6 +2,8 @@
 /out/
 # A lista de classes que o editor lê: o cluaupp build refaz
 /.cluaupp/
+# As libs do Cluaupp (Spark, Sweep, Keep): o cluaupp build refaz
+/clpp_packages/cluaupp/
 /sourcemap.json
 *.rbxl
 *.rbxlx

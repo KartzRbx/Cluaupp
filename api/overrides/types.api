@@ -225,11 +225,17 @@ m Disconnect void
 type EnumItem
 r Name string
 r Value number
+type thread
 lib task
 f wait float optional<float>
-f spawn any func any
-f defer any func any
-f delay any float func any
-f cancel void any
+f spawn thread any any
+f defer thread any any
+f delay thread float any any
+f cancel void thread
 f synchronize void
 f desynchronize void
+lib coroutine
+f running thread
+f yield any optional<any>
+f status string thread
+f close void thread

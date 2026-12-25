@@ -17,7 +17,7 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 | 4 | Projeto e Rojo: `init`, `build`, `serve` | feita |
 | 5 | Editor: o servidor de linguagem conhece o Roblox | feita |
 | 6 | Remotes tipados: contratos `.flare` | feita |
-| 7 | CluauppLibs revisadas | |
+| 7 | Libs: Spark, Sweep e Keep | feita |
 | 8 | Exemplos, documentação, release e merge na `main` | |
 
 ---
@@ -25,8 +25,8 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 ## Etapa 0: o piso
 
 **Entrega**
-- Branch `refactor/total` com o host antigo inteiro em `legacy/`.
-- As pastas novas, cada uma com um README dizendo o que vai ter e quando.
+- Branch `refactor/total`, separada do host antigo.
+- As pastas novas.
 - Este plano, `arquitetura.md` e `decisoes.md`.
 - `src/cluaupp.clp`: ponto de entrada que mostra os comandos planejados.
 - CI que baixa a CL++ da release e roda os testes do piso.
@@ -78,7 +78,7 @@ tipos do Luau, seguindo `sintaxe.md` (o que vira o quê) e `saida-luau.md`
 
 **Entrega**
 - `src/api/` lê o API dump fixado em `api/dump/` mais os overrides e gera
-  `declarations/roblox.d.clp`.
+  o índice que o checker e o editor leem.
 - O checker passa a conhecer: classes e herança (`Part` é `BasePart` é
   `Instance`), propriedades, métodos, eventos, `Enum.X::Y`, tipos de dados
   (`Vector3`, `CFrame`, `Color3`, `UDim2`…) com operadores.
@@ -132,34 +132,23 @@ de chamadas por jogador).
 - `tests/flare/`: os dois lados rodando no `luau`, com clientes que mentem.
 - `tests/check/*.fail.flare`: cada erro na linha dele.
 
-## Etapa 7: CluauppLibs
+## Etapa 7: libs
 
-**Entrega**: as bibliotecas de `legacy/runtime/` voltam para `libs/` uma a
-uma, revisadas e com declarações de tipo para a CL++. Começar pelas que o
-resto usa: Spark (sinais), Sweep (limpeza), Keep (dados).
+**Entrega**: Spark (sinais), Sweep (limpeza) e Keep (dados), escritas de novo em
+CL++ em `libs/`. Guia: `libs.md`. As outras libs do Cluaupp antigo entram
+depois, uma por vez.
 
-**Testes**: cada lib com testes no Lune.
+**Testes**: `tests/libs/`, com servidores simulados que dividem o mesmo
+DataStore, e `tests/project/dados`.
 
 ## Etapa 8: release
 
 **Entrega**: exemplos em `examples/` (reescritos dos antigos), site de
-documentação, `cluaupp.exe` na release do GitHub, `legacy/` removida, merge
-na `main` e a versão 2.0.0.
+documentação, `cluaupp.exe` na release do GitHub, merge na `main` e a versão 2.0.0.
 
 **Testes**: os exemplos passam pelo `build` e pelo `rojo build` no CI.
 
 ---
-
-## O que vem do legado
-
-| De `legacy/` | Para | Como |
-| --- | --- | --- |
-| `api/overrides/*.json` | `api/overrides/` | revisar na etapa 3 |
-| `api/fixtures/roblox/mini/` | `api/fixtures/` | copiar na etapa 3 |
-| `runtime/*` (Luau) | `libs/` | uma lib por vez, etapa 7 |
-| `examples/`, `templates/` | `examples/`, `templates/` | reescrever na sintaxe nova |
-| `docs/` (site Astro) | ideias e textos | reescrever na etapa 8 |
-| `src/*.ts` | `src/*.clp` | mesma árvore; destino de cada arquivo em `src/README.md` |
 
 ## Fora do escopo por enquanto
 

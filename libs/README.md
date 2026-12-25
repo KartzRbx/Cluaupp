@@ -1,7 +1,13 @@
-# libs/ — CluauppLibs (Luau)
+# libs/ — Spark, Sweep e Keep
 
-Bibliotecas em Luau que o jogo usa em tempo de execução. As antigas estão
-em `legacy/runtime/` (Flare, Keep, Spark, Sweep…). Cada uma volta só quando
-for revisada e tiver declarações de tipo para a CL++.
+As libs que vão com o Cluaupp, em CL++. Como usar: [docs/libs.md](../docs/libs.md).
 
-Etapa 7.
+| Arquivo | |
+| --- | --- |
+| `Spark.clp` | sinais com tipo |
+| `Sweep.clp` | limpeza de conexões, instâncias e tarefas |
+| `Keep.clp` | dados dos jogadores no DataStore |
+| `Schema.clp` | um def em tabelas simples e de volta; o gerador preenche (`SchemaOf`, em `src/emit/emitter.clp`) |
+
+Um arquivo novo aqui precisa entrar em `LIBS`, no `src/cluaupp.clp`. Os testes
+estão em [`tests/libs`](../tests/libs/README.md).

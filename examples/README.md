@@ -1,7 +1,4 @@
-# examples/ — jogos de exemplo
+# examples/: jogos de exemplo
 
-Projetos completos em CL++ que também servem de teste de ponta a ponta.
-Os exemplos antigos (`legacy/examples/`) usam a sintaxe antiga e servem
-só de referência do que reescrever.
-
-Etapa 8.
+Projetos completos em CL++, que o CI também monta. Fatia F35, ainda por fazer.
+Por enquanto, `cluaupp init` cria um jogo pequeno que roda.

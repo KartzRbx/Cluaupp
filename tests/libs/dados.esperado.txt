@@ -1,0 +1,122 @@
+
+== Spark
+[um 0s] primeiro 1
+[um 0s] uma vez 1
+[um 0s] terceiro 1
+[um 0s] esperou 1
+[um 0s] conectados 2
+[um 0s] terceiro 2
+[um 0s] chegou no meio 2
+[um 0s] terceiro 3
+[um 0s] chegou no meio 3
+ERRO: um defeito
+[um 0s] depois do defeito 3
+[um 0s] depois do Destroy: 0 false
+[um 0s] evento
+
+== Sweep
+[um 0s] alvo antigo
+[um 0s] chat oi
+[um 0s] alvo novo
+[um 0s] Sweep: defeito na limpeza
+[um 0s] limpou 1
+[um 0s] sobrou 0 0
+[um 0s] o de dentro
+[um 0s] atrasado, limpo na hora
+
+== jogador novo: padrões, e salva ao sair
+[um 10s] Ana abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+   salvo: nil (com trava)
+[um 11s] Ana saindo com 150
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+
+== volta em outro servidor com tudo no lugar
+[dois 12s] Ana abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+
+== troca rápida: espera o outro servidor salvar
+[dois 13s] Ana saindo com 200
+[um 14s] Ana abriu: 200 moedas, visto, 2 itens espada:300 espada:300, pontos {-7, -7}, caminho 2 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+
+== sai e volta para o mesmo servidor antes de salvar
+[um 23s] Ana saindo com 250
+[um 23s] Ana abriu: 250 moedas, visto, 3 itens espada:300 espada:300 espada:300, pontos {-7, -7, -7}, caminho 3 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+
+== salva sozinho a cada 300 segundos
+   salvo: {Coins=12345 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7} Speeds={run=1.5} Title=visto} (com trava)
+
+== o servidor some com a trava; o novo assume depois de insistir
+   ainda esperando: true
+[dois 383s] Ana abriu: 12345 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 398s] Ana expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   o antigo tenta salvar por cima: false false
+[dois 399s] Ana saindo com 12395
+   salvo: {Coins=12395 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7 -7} Speeds={run=1.5} Title=visto} (sem trava)
+
+== trava velha: quem parou de renovar perde na hora
+[um 401s] Bia abriu: 5 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 402s] Bia saindo com 55
+
+== DataStore instável: tenta de novo
+[um 409s] Caio abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 413s] Caio saindo com 150
+[um 413s] Keep: Player_3: 502: API Services rejected request
+[um 414s] Keep: Player_3: 502: API Services rejected request
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+
+== DataStore fora do ar: expulsa e não escreve nada
+[um 476s] Keep: Player_3: 502: API Services rejected request
+[um 476s] Caio expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   intacto: true
+
+== dado de outro tipo: não abre, e fica como estava
+[um 483s] Keep: Player_4: PlayerData.Coins: esperava um número, veio string
+[um 483s] Duda expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   salvo: {Coins=muitas Title=x} (sem trava)
+
+== dado que não é do Keep
+[um 488s] Keep: Player_5: não foi salvo pelo Keep
+[um 488s] Edu expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   intacto: {coins=3}
+
+== fora da faixa, campo que falta e enum que não existe
+[um 493s] Fabi abriu: 2147483647 moedas, novo, 2 itens a:0 b:1, pontos {32767, 1}, caminho 0, novato, casa 5.0
+[um 494s] Fabi saindo com -2147483599
+[um 494s] Keep: Player_7: PlayerData.Rank: Rank não tem Deus
+[um 494s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+
+== NaN não é salvo: fica o último que deu certo
+[um 495s] Hugo abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 496s] Hugo saindo com 150
+[um 497s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 498s] Hugo saindo com 200
+[um 498s] Keep: Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+
+== formato novo: os passos rodam uma vez, e a versão velha não abre
+[três 499s] Íris abriu: 70 moedas, passo 2, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 500s] Íris saindo com 120
+[três 501s] Íris abriu: 120 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[três 502s] Íris saindo com 170
+   versão 2
+[um 503s] Keep: Player_9: foi salvo por uma versão mais nova do jogo
+[um 503s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+
+== sai antes de os dados chegarem: não deixa trava
+   salvo: nil (sem trava)
+
+== o servidor fecha: todos salvos antes de terminar
+[três 519s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 519s] P21 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 519s] P22 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 519s] P23 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 519s] P24 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[três 520s] P23 saindo com 150
+[três 520s] P24 saindo com 150
+[três 520s] P21 saindo com 150
+[três 520s] P20 saindo com 150
+[três 520s] P22 saindo com 150
+[três 520s] Keep: Player_23: 502: API Services rejected request
+[três 520s] Keep: Player_24: 502: API Services rejected request
+[três 520s] Keep: Player_21: 502: API Services rejected request
+   três fechou em 1.5s, faltando 0
+   os 5 estão salvos e sem trava

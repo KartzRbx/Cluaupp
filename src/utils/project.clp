@@ -101,6 +101,11 @@ void Arrange(Game game, array<Rojo.Mount> mounts) {
             continue
         }
         game.Spots[unit.Id] = spot
+        if (not Text.startsWith(unit.Path, game.Root .: game.Source .: "/")) {
+            << Um pacote fica com os outros em include; se ele é !server, só o
+            << servidor pode ligar, e o cliente nunca chega a rodar.
+            continue
+        }
         string side = Rojo.SideOf(spot)
         string service = spot.Place[0]
         if (unit.Contract != null and side != "shared") {
