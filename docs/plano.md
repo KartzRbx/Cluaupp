@@ -15,8 +15,8 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 | 2 | Gerador de Luau para o núcleo da linguagem | |
 | 3 | Tipos da API da Roblox | |
 | 4 | Projeto e Rojo: `init`, `build`, `serve` | feita |
-| 5 | Editor: o servidor de linguagem conhece o Roblox | |
-| 6 | Remotes tipados | |
+| 5 | Editor: o servidor de linguagem conhece o Roblox | feita |
+| 6 | Remotes tipados: contratos `.flare` | feita |
 | 7 | CluauppLibs revisadas | |
 | 8 | Exemplos, documentação, release e merge na `main` | |
 
@@ -128,8 +128,9 @@ com a validação no servidor gerada (tipos, faixas dos números com tamanho, li
 de chamadas por jogador).
 
 **Testes**
-- `tests/emit/`: o contrato e o Luau gerado dos dois lados.
-- `tests/run/`: no Lune, chamadas com dados errados são recusadas.
+- `tests/project/rede`: o contrato e o Luau gerado dos dois lados.
+- `tests/flare/`: os dois lados rodando no `luau`, com clientes que mentem.
+- `tests/check/*.fail.flare`: cada erro na linha dele.
 
 ## Etapa 7: CluauppLibs
 
