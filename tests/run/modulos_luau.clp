@@ -32,3 +32,6 @@ botao["clicar"]("Bia")
 
 << O mesmo método, escolhido por extenso.
 post(caixa["Texto"](caixa))
+
+<< Uma classe do Luau aponta para si mesma: o texto dela tem fim.
+post(Caixa)

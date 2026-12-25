@@ -7,3 +7,4 @@ estoque(espada)
 abab
 clicou Bia
 caixa(maçã pão)
+{["Por"] = function, ["Texto"] = function, ["__index"] = {...}, ["nova"] = function}
