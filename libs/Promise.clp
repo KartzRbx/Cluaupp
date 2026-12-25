@@ -680,7 +680,8 @@ export template<typename T> Promise<array<string>> allSettled(array<Promise<T>> 
 
 << ---- Tentar de novo ----
 
-<< Chama a função até `times` vezes, até a promise dela resolver.
+<< Chama a função e, enquanto a promise dela for rejeitada, tenta de novo até
+<< `times` vezes: são no máximo `times + 1` chamadas.
 export template<typename T> Promise<T> retry(func<Promise<T>> callback, number times) {
     return retryWithDelay(callback, times, 0.0)
 }
@@ -689,18 +690,18 @@ export template<typename T> Promise<T> retry(func<Promise<T>> callback, number t
 export template<typename T> Promise<T> retryWithDelay(func<Promise<T>> callback, number times, float seconds) {
     Promise<T> made = {}
     made.Run(func() -> void {
-        number turn = 1
+        number retries = 0
         while (made.State == Status.Started) {
             Promise<any> current = callback()
             made.SetHook(func() -> void {
                 current.cancel()
             })
             string status = current.awaitStatus()
-            if (status != Status.Rejected or turn >= times) {
+            if (status != Status.Rejected or retries >= times) {
                 made.Settle(status, current.Result)
                 return
             }
-            turn += 1
+            retries += 1
             if (seconds > 0.0) {
                 wait(seconds)
             }

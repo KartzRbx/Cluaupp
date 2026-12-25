@@ -105,8 +105,10 @@
 
 == Tentativas
 [0.2s] na 3a vez
-[2.5s] tentativa 3
-[2.5s] tentativa cancelada
+[3.6s] tentativa 4 em 4 chamadas
+[4.0s] sempre em 4 chamadas
+[4.1s] sempre em 1 chamada
+[4.1s] tentativa cancelada
 
 == Evento
 [1.0s] primeiro 3

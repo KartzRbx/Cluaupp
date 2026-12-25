@@ -71,7 +71,7 @@ O evento pode ser do Roblox ou qualquer objeto com `Connect`.
 | `Promise.any(lista)` | o primeiro que resolver; rejeita se todas rejeitarem |
 | `Promise.some(lista, quantos)` | os primeiros valores, na ordem em que chegaram |
 | `Promise.allSettled(lista)` | espera todas e devolve o status de cada uma |
-| `Promise.retry(função, vezes)` | chama até `vezes` vezes, até a promise resolver |
+| `Promise.retry(função, vezes)` | chama e, se rejeitar, tenta de novo até `vezes` vezes |
 | `Promise.retryWithDelay(função, vezes, segundos)` | o mesmo, com espera entre as tentativas |
 
 As que sobram são canceladas, se ninguém mais depender delas.
@@ -146,8 +146,6 @@ No comportamento:
   no `timeout`, idem. No original ela é ignorada, e o resultado pode nunca chegar.
 - **`some`** com mais do que a lista tem rejeita na hora.
 - **`all` e `some`** deixam de fora os valores `null`.
-- **`retry`** conta a primeira chamada: `3` são três chamadas no
-  total. A documentação do original não diz se conta.
 - **`resolve` e `reject`** valem uma vez: depois da primeira chamada, as outras
   são ignoradas, mesmo que ela espere outra promise.
 - **Um handler parado num `wait`** também é fechado quando a promise dele é

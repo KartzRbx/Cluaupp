@@ -316,7 +316,15 @@ export void Tentativas() {
         counter.Calls += 1
         return Fails("tentativa " .: counter.Calls, 0.1)
     }, 3, 1.0).await()
-    post(failed.Error)
+    post(failed.Error .: " em " .: counter.Calls .: " chamadas")
+    counter.Calls = 0
+    func<Promise.Promise<string>> always = func() -> Promise.Promise<string> {
+        counter.Calls += 1
+        return Fails("sempre", 0.1)
+    }
+    post(Promise.retry(always, 3).await().Error .: " em " .: counter.Calls .: " chamadas")
+    counter.Calls = 0
+    post(Promise.retry(always, 0).await().Error .: " em " .: counter.Calls .: " chamada")
     Promise.Promise<string> stopped = Promise.retry(func() -> Promise.Promise<string> {
         return Later("tentativa", 5.0)
     }, 3)

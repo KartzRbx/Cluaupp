@@ -337,7 +337,15 @@ const function Tentativas()
 		counter.Calls += 1
 		return Fails(`tentativa {counter.Calls}`, 0.1)
 	end, 3, 1.0):await()
-	print(Clpp.text(failed.Error))
+	print(`{Clpp.text(failed.Error)} em {counter.Calls} chamadas`)
+	counter.Calls = 0
+	local always: () -> Promise.Promise<string> = function(): Promise.Promise<string>
+		counter.Calls += 1
+		return Fails("sempre", 0.1)
+	end
+	print(`{Clpp.text(Promise.retry(always, 3):await().Error)} em {counter.Calls} chamadas`)
+	counter.Calls = 0
+	print(`{Clpp.text(Promise.retry(always, 0):await().Error)} em {counter.Calls} chamada`)
 	local stopped: Promise.Promise<string> = Promise.retry(function(): Promise.Promise<string>
 		return Later("tentativa", 5.0)
 	end, 3)
