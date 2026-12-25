@@ -12,6 +12,7 @@
  {"MemberType": "Function", "Name": "FindFirstChild", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "recursive", "Default": "false", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Function", "Name": "FindFirstChildOfClass", "Security": "None", "Parameters": [{"Name": "className", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Function", "Name": "WaitForChild", "Security": "None", "Parameters": [{"Name": "childName", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "timeOut", "Type": {"Category": "Primitive", "Name": "double"}}], "ReturnType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "SetAttribute", "Security": "None", "Parameters": [{"Name": "attribute", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "value", "Type": {"Category": "Group", "Name": "Variant"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Property", "Name": "RobloxOnly", "Security": {"Read": "RobloxScriptSecurity", "Write": "RobloxScriptSecurity"}, "ValueType": {"Category": "Primitive", "Name": "bool"}}]},
 {"Name": "BasePart", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "Anchored", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
@@ -34,6 +35,13 @@
  {"MemberType": "Function", "Name": "GetDataStore", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "scope", "Default": "global", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Class", "Name": "DataStore"}}]},
 {"Name": "HttpService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Function", "Name": "GenerateGUID", "Security": "None", "Parameters": [{"Name": "wrapInCurlyBraces", "Default": "true", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Primitive", "Name": "string"}}]},
+{"Name": "RemoteEvent", "Superclass": "Instance", "Members": [
+ {"MemberType": "Event", "Name": "OnServerEvent", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}, {"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}]},
+ {"MemberType": "Function", "Name": "FireClient", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}, {"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
+{"Name": "Tween", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Function", "Name": "Play", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
+{"Name": "TweenService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "Create", "Security": "None", "Parameters": [{"Name": "instance", "Type": {"Category": "Class", "Name": "Instance"}}, {"Name": "tweenInfo", "Type": {"Category": "DataType", "Name": "TweenInfo"}}, {"Name": "propertyTable", "Type": {"Category": "Group", "Name": "Dictionary"}}], "ReturnType": {"Category": "Class", "Name": "Tween"}}]},
 {"Name": "Humanoid", "Superclass": "Instance", "Members": [
  {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
@@ -47,4 +55,5 @@
  {"MemberType": "Event", "Name": "PlayerRemoving", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]},
  {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},
  {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]}
-], "Enums": [{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}
+], "Enums": [{"Name": "EasingStyle", "Items": [{"Name": "Linear", "Value": 0}, {"Name": "Quad", "Value": 3}]},
+{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}

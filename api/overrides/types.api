@@ -1,5 +1,6 @@
 type Vector3
 n
+x new optional<float> optional<float> optional<float>
 r X float
 r Y float
 r Z float
@@ -22,7 +23,9 @@ m Ceil Vector3
 m Floor Vector3
 m Sign Vector3
 m Max Vector3 Vector3
+x Max Vector3...
 m Min Vector3 Vector3
+x Min Vector3...
 o + Vector3 Vector3
 o - Vector3 Vector3
 o * Vector3 Vector3
@@ -32,6 +35,7 @@ o / float Vector3
 o neg - Vector3
 type Vector2
 n
+x new optional<float> optional<float>
 r X float
 r Y float
 r Magnitude float
@@ -50,7 +54,9 @@ m Ceil Vector2
 m Floor Vector2
 m Sign Vector2
 m Max Vector2 Vector2
+x Max Vector2...
 m Min Vector2 Vector2
+x Min Vector2...
 o + Vector2 Vector2
 o - Vector2 Vector2
 o * Vector2 Vector2
@@ -60,6 +66,12 @@ o / float Vector2
 o neg - Vector2
 type CFrame
 n
+x new
+x new Vector3
+x new Vector3 Vector3
+x new float float float
+x new float float float float float float float
+x new float float float float float float float float float float float float
 r Position Vector3
 r Rotation CFrame
 r X float
@@ -84,11 +96,17 @@ m Inverse CFrame
 m Lerp CFrame CFrame float
 m Orthonormalize CFrame
 m ToWorldSpace CFrame CFrame
+x ToWorldSpace CFrame...
 m ToObjectSpace CFrame CFrame
+x ToObjectSpace CFrame...
 m PointToWorldSpace Vector3 Vector3
+x PointToWorldSpace Vector3...
 m PointToObjectSpace Vector3 Vector3
+x PointToObjectSpace Vector3...
 m VectorToWorldSpace Vector3 Vector3
+x VectorToWorldSpace Vector3...
 m VectorToObjectSpace Vector3 Vector3
+x VectorToObjectSpace Vector3...
 m FuzzyEq bool CFrame optional<float>
 o * CFrame CFrame
 o * Vector3 Vector3
@@ -96,22 +114,27 @@ o + Vector3 CFrame
 o - Vector3 CFrame
 type Color3
 n
+x new optional<float> optional<float> optional<float>
 r R float
 r G float
 r B float
 f fromRGB Color3 number number number
+x fromRGB optional<number> optional<number> optional<number>
 f fromHSV Color3 float float float
 f fromHex Color3 string
 m Lerp Color3 Color3 float
 m ToHex string
 type UDim
 n
+x new optional<float> optional<number>
 r Scale float
 r Offset number
 o + UDim UDim
 o - UDim UDim
 type UDim2
 n
+x new optional<float> optional<number> optional<float> optional<number>
+x new UDim UDim
 r X UDim
 r Y UDim
 r Width UDim
@@ -123,12 +146,18 @@ o + UDim2 UDim2
 o - UDim2 UDim2
 type Rect
 n
+x new
+x new Vector2 Vector2
+x new float float float float
 r Min Vector2
 r Max Vector2
 r Width float
 r Height float
 type BrickColor
 n
+x new
+x new number|string|Color3
+x new float float float
 r Number number
 r Name string
 r Color Color3
@@ -136,25 +165,33 @@ f random BrickColor
 f palette BrickColor number
 type NumberRange
 n
+x new float optional<float>
 r Min float
 r Max float
 type NumberSequence
 n
+x new float|array<NumberSequenceKeypoint>
+x new float float
 r Keypoints array<NumberSequenceKeypoint>
 type NumberSequenceKeypoint
 n
+x new float float optional<float>
 r Time float
 r Value float
 r Envelope float
 type ColorSequence
 n
+x new Color3|array<ColorSequenceKeypoint>
+x new Color3 Color3
 r Keypoints array<ColorSequenceKeypoint>
 type ColorSequenceKeypoint
 n
+x new float Color3
 r Time float
 r Value Color3
 type TweenInfo
 n
+x new optional<float> optional<Enum.EasingStyle> optional<Enum.EasingDirection> optional<number> optional<bool> optional<float>
 r Time float
 r EasingStyle Enum.EasingStyle
 r EasingDirection Enum.EasingDirection
@@ -163,17 +200,20 @@ r Reverses bool
 r DelayTime float
 type Ray
 n
+x new Vector3 Vector3
 r Origin Vector3
 r Direction Vector3
 r Unit Ray
 type RaycastParams
 n
+x new
 p FilterDescendantsInstances array<Instance>
 p FilterType Enum.RaycastFilterType
 p IgnoreWater bool
 p CollisionGroup string
 p RespectCanCollide bool
 m AddToFilter void any
+x AddToFilter Instance|array<Instance>
 type RaycastResult
 r Distance float
 r Instance BasePart
@@ -182,30 +222,38 @@ r Position Vector3
 r Normal Vector3
 type OverlapParams
 n
+x new
 p FilterDescendantsInstances array<Instance>
 p FilterType Enum.RaycastFilterType
 p MaxParts number
 p CollisionGroup string
 p RespectCanCollide bool
 m AddToFilter void any
+x AddToFilter Instance|array<Instance>
 type Region3
 n
+x new Vector3 Vector3
 r CFrame CFrame
 r Size Vector3
 m ExpandToGrid Region3 float
 type PhysicalProperties
 n
+x new Enum.Material
+x new float float float
+x new float float float float float
+x new float float float float float float
 r Density float
 r Friction float
 r Elasticity float
 type Font
 n
+x new string optional<Enum.FontWeight> optional<Enum.FontStyle>
 p Family string
 p Weight Enum.FontWeight
 p Style Enum.FontStyle
 f fromEnum Font Enum.Font
-f fromName Font string
-f fromId Font number
+f fromName Font string optional<Enum.FontWeight> optional<Enum.FontStyle>
+f fromId Font number optional<Enum.FontWeight> optional<Enum.FontStyle>
 type DateTime
 r UnixTimestamp number
 r UnixTimestampMillis number
@@ -215,8 +263,11 @@ f fromUnixTimestampMillis DateTime number
 m ToIsoDate string
 type Random
 n
+x new optional<number>
 m NextInteger number number number
 m NextNumber float optional<float> optional<float>
+x NextNumber
+x NextNumber float float
 m NextUnitVector Vector3
 m Clone Random
 type RBXScriptConnection
@@ -229,13 +280,28 @@ type thread
 lib task
 f wait float optional<float>
 f spawn thread any any
+x spawn func|thread any...
 f defer thread any any
+x defer func|thread any...
 f delay thread float any any
+x delay optional<float> func|thread any...
 f cancel void thread
 f synchronize void
 f desynchronize void
 lib coroutine
 f running thread
 f yield any optional<any>
+x yield any...
 f status string thread
 f close void thread
+forms Instance
+x SetAttribute string any
+x WaitForChild string optional<float>
+forms StarterGui
+x SetCore string any
+forms GlobalDataStore
+x SetAsync string any optional<array<any>> optional<DataStoreSetOptions>
+forms HttpService
+x JSONEncode any
+forms MessagingService
+x PublishAsync string any
