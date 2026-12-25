@@ -208,7 +208,8 @@ def main():
         if name != "init":
             made = sorted(glob.glob(os.path.join(folder, "out", "**", "*.luau"), recursive=True))
             shown = [(os.path.relpath(f, folder).replace("\\", "/"), f) for f in made]
-            got = "".join(f"-- {n}\n" + open(f, encoding="utf-8").read() + "\n" for n, f in shown if "/include/" not in n)
+            # Um modulo Luau e copiado sem mudar: quem confere e o copies.
+            got = "".join(f"-- {n}\n" + open(f, encoding="utf-8").read() + "\n" for n, f in shown if "/include/" not in n and not os.path.exists(os.path.join(folder, "src", n[4:])))
             state = text_of(name, got, name + ".esperado.luau")
             if state[1] != "ok":
                 return state
@@ -216,6 +217,10 @@ def main():
                 state = simulate(name, folder)
                 if state[1] != "ok":
                     return state
+            elif name == "modulos":
+                notes = copies(folder, cluaupp)
+                if notes:
+                    return name, "COPY", "\n".join(notes)
             else:
                 notes = lines(folder) + watch(folder)
                 if notes:
@@ -244,6 +249,35 @@ def main():
         if code:
             return name, "RUN", out + err
         return text_of(name, out.replace("\r", "").replace("\t", " "), f"../{place}/{name}.esperado.txt")
+
+    def copies(folder, cluaupp):
+        """Os .luau e .lua de src vao iguais para out, e saem quando saem de la."""
+        def files(base):
+            found = glob.glob(os.path.join(folder, base, "**", "*.lua*"), recursive=True)
+            return {os.path.relpath(f, os.path.join(folder, base)).replace("\\", "/"): open(f, "rb").read() for f in found}
+        notes, src, out = [], files("src"), files("out")
+        notes += [f"{n} nao foi copiado igual" for n in src if out.get(n) != src[n]]
+        notes += [f"o pacote {n} foi copiado" for n in out if n.endswith("Sinal.lua")]
+        extra, copy = os.path.join(folder, "src", "shared", "Sobra.luau"), os.path.join(folder, "out", "shared", "Sobra.luau")
+
+        def step(text, want, there):
+            if text is None:
+                os.remove(extra)
+            else:
+                open(extra, "w").write(text)
+            code, said, err = run(cluaupp + ["build"], cwd=folder, env=env)
+            if want not in said or os.path.exists(copy) != there:
+                notes.append(f"esperado '{want}', veio: {said}{err}")
+
+        step("return 1\n", " 1 gravado(s), 0 apagado(s)", True)
+        step("return 2\n", " 1 gravado(s), 0 apagado(s)", True)
+        step(None, " 0 gravado(s), 1 apagado(s)", False)
+        # Uma copia mudada a mao nao e mais do Cluaupp: fica.
+        step("return 1\n", " 1 gravado(s), 0 apagado(s)", True)
+        open(copy, "w").write("return 3\n")
+        step(None, " 0 gravado(s), 0 apagado(s)", True)
+        os.remove(copy)
+        return notes
 
     def lines(folder):
         """Cada texto "#x" de Linhas.clp, procurado no Luau, volta a linha dele."""
@@ -298,7 +332,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "rede", "dados", "erros", "init"):
+    for name in ("loja", "modulos", "rede", "dados", "erros", "init"):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 

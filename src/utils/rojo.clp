@@ -61,8 +61,8 @@ export array<Mount> Read(string text) {
 }
 
 << `Main.server.luau` -> `Main`.
-string InstanceName(string file) {
-    for (string ending in array<string>(".server.luau", ".client.luau", ".luau")) {
+export string InstanceName(string file) {
+    for (string ending in array<string>(".server.luau", ".client.luau", ".luau", ".server.lua", ".client.lua", ".lua")) {
         if (Text.endsWith(file, ending)) {
             return file[0 .. len(file) - len(ending)]
         }
@@ -90,6 +90,10 @@ export optional<Spot> Locate(array<Mount> mounts, string file) {
     if (file != best.Path) {
         for (string part in Text.split(file[size + 1 .. len(file)], "/")) {
             push(place, InstanceName(part))
+        }
+        << `Fusion/init.luau` é a própria pasta Fusion.
+        if (len(place) > 0 and place[len(place) - 1] == "init") {
+            pop(place)
         }
     }
     return Spot { Place = place, Mount = best.Path }

@@ -31,23 +31,52 @@ string FromHere(string path) {
     return path
 }
 
-<< Os `.clp` e `.flare` de uma pasta e das pastas dentro dela, em ordem.
-export array<string> Sources(string folder) {
+<< Os arquivos de uma pasta e das pastas dentro dela com um desses finais, em ordem.
+array<string> Listing(string folder, array<string> endings) {
+    array<string> command = { "/d", "/c", "dir", "/b", "/s", "/a-d" }
+    if (not IsWindows()) {
+        command = { folder, "-type", "f", "(" }
+    }
+    for (string ending in endings) {
+        if (IsWindows()) {
+            push(command, ForCmd(folder) .: "\\*" .: ending)
+        } else {
+            if (ending != endings[0]) {
+                push(command, "-o")
+            }
+            push(command, "-name")
+            push(command, "*" .: ending)
+        }
+    }
     string listing = ""
     if (IsWindows()) {
-        listing = Process.run("cmd", array<string>("/d", "/c", "dir", "/b", "/s", "/a-d", ForCmd(folder) .: "\\*.clp", ForCmd(folder) .: "\\*.flare"))
+        listing = Process.run("cmd", command)
     } else {
-        listing = Process.run("find", array<string>(folder, "-type", "f", "(", "-name", "*.clp", "-o", "-name", "*.flare", ")"))
+        push(command, ")")
+        listing = Process.run("find", command)
     }
     array<string> files = {}
+    dictionary<string, bool> seen = {}
     for (string line in Text.split(Text.replace(listing, "\r", ""), "\n")) {
         string file = FromHere(Text.replace(Text.trim(line), "\\", "/"))
-        if (file != "" and not Text.contains(file, "/clpp_packages/")) {
+        << No Windows, `*.lua` também acha os .luau.
+        if (file != "" and not Text.contains(file, "/clpp_packages/") and not find(seen, file)) {
+            seen[file] = true
             push(files, file)
         }
     }
     sort(files)
     return files
+}
+
+<< Os `.clp` e `.flare` de uma pasta.
+export array<string> Sources(string folder) {
+    return Listing(folder, array<string>(".clp", ".flare"))
+}
+
+<< Tudo que entra no jogo: também os módulos Luau que já existiam.
+export array<string> GameSources(string folder) {
+    return Listing(folder, array<string>(".clp", ".flare", ".luau", ".lua"))
 }
 
 << Escreve criando as pastas que faltam. Um arquivo igual não é tocado, para o

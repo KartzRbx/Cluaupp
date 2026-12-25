@@ -1,0 +1,29 @@
+{
+	"name": "modulos",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"Server": {
+				"$path": "out/server"
+			}
+		},
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "out/shared"
+			},
+			"Cluaupp": {
+				"$path": "out/include"
+			},
+			"Packages": {
+				"$path": "Packages"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": {
+					"$path": "out/client"
+				}
+			}
+		}
+	}
+}

@@ -343,6 +343,44 @@ uma linha por linha da CL++. O formato exato fica em `saida-luau.md`.
 
 Um `require` por arquivo, sempre no topo, na ordem dos `link`.
 
+### Módulos Luau que já existem
+
+Fusion, React ou qualquer módulo em Luau entra com o mesmo `link`:
+
+| CL++ | O que liga |
+| --- | --- |
+| `link "./Contador.luau" as Contador` | um arquivo `.luau` ou `.lua` |
+| `link "./Lista" as Lista` | uma pasta com `init.luau` (ou `init.lua`) |
+| `link "../../Packages/Fusion.lua" as Fusion` | um pacote do Wally |
+
+- O arquivo não é traduzido nem conferido. O módulo, e tudo que sai dele, é
+  `any`: dá para chamar, ler campos e usar `[ ]`. Um tipo dele
+  (`Fusion.Scope x`) também vale como `any`.
+- Todo `.luau` e `.lua` da pasta `source` é copiado para `output` sem mudar,
+  mesmo sem `link`, porque um módulo pode precisar do vizinho. Apagou o
+  original, a cópia sai no próximo build (menos se você a mudou à mão).
+- O que está fora da `source` não é copiado: precisa de um `$path` no
+  `default.project.json`, como `"Packages": { "$path": "Packages" }` dentro do
+  `ReplicatedStorage`.
+- Vale a regra dos lados: um `.server.luau` ou `.client.luau` é um script e não
+  pode ser ligado, e o cliente não enxerga o que está numa pasta do servidor.
+
+O Luau separa `.` (função) de `:` (método, que recebe o objeto); a CL++ escreve
+sempre `.`. Num valor `any`, o gerador escolhe assim:
+
+| CL++ | Luau | Regra |
+| --- | --- | --- |
+| `Contador.novo(1)`, `React.Children.map(...)` | `Contador.novo(1)`, `React.Children.map(...)` | escrito a partir do nome do link: função |
+| `Banco.Guardar(5)` | `Banco:Guardar(5)` | o arquivo ligado tem `function Banco:Guardar(` e termina em `return Banco` |
+| `contador.somar(2)`, `@Pontos.somar(2)` | `contador:somar(2)`, `self.Pontos:somar(2)` | qualquer outro valor `any`: método |
+| `props["aoClicar"](2)` | `props["aoClicar"](2)` | entre colchetes: a função do campo, sem o objeto |
+| `Pacote.Abrir(Pacote, 5)` | `Pacote.Abrir(Pacote, 5)` | o mesmo que `Pacote:Abrir(5)`, para um pacote que é o próprio objeto |
+
+Cuidado com uma função guardada num campo de um `any`, como o
+`props.aoClicar()` de uma tela: sem os colchetes ela recebe `props` como
+primeiro valor. Com o tipo escrito (um `def` com o campo `func`), o gerador
+sabe que é um campo e o `.` basta.
+
 ## 15. Biblioteca padrão da CL++ no Roblox
 
 | Módulo | No Roblox | Vira |
