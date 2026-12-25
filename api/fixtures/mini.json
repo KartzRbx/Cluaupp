@@ -6,6 +6,7 @@
  {"MemberType": "Property", "Name": "Name", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},
  {"MemberType": "Property", "Name": "Parent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Event", "Name": "Destroying", "Security": "None", "Parameters": []},
+ {"MemberType": "Event", "Name": "ChildAdded", "Security": "None", "Parameters": [{"Name": "child", "Type": {"Category": "Class", "Name": "Instance"}}]},
  {"MemberType": "Function", "Name": "Destroy", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Function", "Name": "Clone", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Class", "Name": "Instance"}},
  {"MemberType": "Function", "Name": "GetChildren", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
@@ -46,5 +47,21 @@
  {"MemberType": "Function", "Name": "GetPlayers", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
  {"MemberType": "Event", "Name": "PlayerRemoving", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]},
  {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},
- {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]}
+ {"MemberType": "Event", "Name": "PlayerAdded", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]}]},
+{"Name": "InputObject", "Superclass": "Instance", "Members": []},
+{"Name": "PlayerGui", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "ScreenGui", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "Enabled", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}}]},
+{"Name": "GuiObject", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Size", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "UDim2"}},
+ {"MemberType": "Property", "Name": "Visible", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Event", "Name": "MouseEnter", "Security": "None", "Parameters": [{"Name": "x", "Type": {"Category": "Primitive", "Name": "int"}}, {"Name": "y", "Type": {"Category": "Primitive", "Name": "int"}}]}]},
+{"Name": "Frame", "Superclass": "GuiObject", "Members": []},
+{"Name": "TextLabel", "Superclass": "GuiObject", "Members": [
+ {"MemberType": "Property", "Name": "Text", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}}]},
+{"Name": "GuiButton", "Superclass": "GuiObject", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Event", "Name": "Activated", "Security": "None", "Parameters": [{"Name": "inputObject", "Type": {"Category": "Class", "Name": "InputObject"}}, {"Name": "clickCount", "Type": {"Category": "Primitive", "Name": "int"}}]}]},
+{"Name": "TextButton", "Superclass": "GuiButton", "Members": [
+ {"MemberType": "Property", "Name": "Text", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}}]},
+{"Name": "UICorner", "Superclass": "Instance", "Members": []}
 ], "Enums": [{"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]}]}

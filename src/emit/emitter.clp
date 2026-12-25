@@ -90,6 +90,9 @@ const array<string> TASKS = { "cancel", "delay", "spawn", "wait" }
 << Só existe durante a geração: um texto com \0 sai escrito como \000.
 const string MARK = "\0"
 
+<< Até quantas instâncias uma árvore fica num bloco só.
+const number MAX_FLAT = 100
+
 export def Output {
     string Code
     << Para cada linha do Luau, a do .clp (0: nenhuma).
@@ -131,6 +134,23 @@ def Emitter {
     << A linha do .clp que está virando Luau, e a de cada linha pronta.
     number At
     array<number> Map
+    << Os nomes que a árvore de instâncias atual já usou.
+    dictionary<string, bool> TreeNames
+    << O começo de um bloco: a próxima instância não pede linha em branco.
+    bool IsFresh
+    << O filho de cima ocupou uma linha só: o próximo desses fica colado nele.
+    bool IsShort
+    << Com instâncias demais, cada filho tem o próprio bloco (o Luau aceita 200
+    << variáveis por função).
+    bool IsHugeTree
+    << A árvore que pode ser criada antes do comando atual (o token dela), e a
+    << variável onde ela ficou.
+    number Hoist = -1
+    string Hoisted
+    << O comando atual é o último do bloco dele.
+    bool IsLast
+    << As variáveis que algum lugar do arquivo muda.
+    optional<dictionary<string, bool>> Changed = null
 
     << ------------------------------------------------------------ escrita
 
@@ -442,7 +462,16 @@ def Emitter {
     << O valor de uma propriedade; `Parent` separado, para ficar por último.
     Ex Property(Ast.Node field, string type) {
         Found found = @ApiMember(type, field.Name)
-        @CheckMember(field, type, found)
+        if (found.Kind == "" and @IsInstance(type)) {
+            Ast.Node value = field.Children[0]
+            string help = ""
+            if (value.Kind == Ast.NodeKind::ArrayLiteral or value.Kind == Ast.NodeKind::ObjectConstruction) {
+                help = " (os filhos vão em Children = { ... })"
+            }
+            @Error(field, @RobloxName(type) .: " não tem '" .: field.Name .: "'" .: help)
+        } else {
+            @CheckMember(field, type, found)
+        }
         @CheckWritable(field, type)
         return @Fit(field.Children[0], found.Type)
     }
@@ -464,21 +493,458 @@ def Emitter {
     }
 
     void Properties(Ast.Node node, string name, string type) {
-        string parent = ""
+        dictionary<string, bool> names = @TreeNames
+        bool huge = @IsHugeTree
+        @TreeNames = { [name] = true }
+        @IsHugeTree = @TreeSize(node) > MAX_FLAT
+        @Fill(node, name, type, "", true)
+        @TreeNames = names
+        @IsHugeTree = huge
+    }
+
+    << Propriedades, filhos, eventos e, por último, o Parent: nada replica pela
+    << metade. Com `scoped`, os filhos ficam num bloco só deles.
+    void Fill(Ast.Node node, string name, string type, string given, bool scoped) {
+        string parent = given
+        number line = @At
+        number parentLine = @At
+        optional<Ast.Node> children = null
+        array<Ast.Node> events = {}
         number i = 1
         while (i < len(node.Children)) {
             Ast.Node field = node.Children[i]
-            string code = @Property(field, type).Code
-            if (field.Name == "Parent") {
-                parent = code
+            i += 1
+            @AtNode(field)
+            if (field.Name == "Children") {
+                children = field.Children[0]
+            } else if (@IsEvent(type, field.Name)) {
+                push(events, field)
+            } else if (field.Name == "Parent") {
+                parent = @Property(field, type).Code
+                parentLine = @At
             } else {
-                @Line(name .: "." .: field.Name .: " = " .: code)
+                @Line(name .: "." .: field.Name .: " = " .: @Property(field, type).Code)
+            }
+        }
+        bool gap = false
+        if (children != null) {
+            @At = line
+            if (scoped) {
+                @Line("do")
+                @Indent += 1
+            }
+            @IsFresh = scoped
+            @IsShort = false
+            @Child(children, name)
+            @IsFresh = false
+            @IsShort = false
+            if (scoped) {
+                @Indent -= 1
+                @At = line
+                @Line("end")
+            } else {
+                gap = true
+            }
+        }
+        for (Ast.Node field in events) {
+            @AtNode(field)
+            if (gap) {
+                @Line("")
+                gap = false
+            }
+            @Line(name .: "." .: field.Name .: ":Connect(" .: @Handler(field, type) .: ")")
+        }
+        if (parent != "") {
+            if (gap) {
+                @Line("")
+            }
+            @At = parentLine
+            @Line(name .: ".Parent = " .: parent)
+        }
+        @At = line
+    }
+
+    bool IsEvent(string type, string name) {
+        optional<Api.Member> member = @Api.Find(@RobloxName(type), name)
+        return member != null and member.Kind == "event"
+    }
+
+    << `Activated = func() { ... }`: a função, com os tipos que o Connect espera.
+    string Handler(Ast.Node field, string type) {
+        Found connect = @SignalMember(@ApiMember(type, field.Name).Type, "Connect")
+        Ex handler = @Fit(field.Children[0], connect.Params[0])
+        if (handler.Type != "" and Types.Base(handler.Type) != "func") {
+            @Error(field, @RobloxName(type) .: "." .: field.Name .: " é um evento: dê uma função, como func() { ... }")
+        }
+        return handler.Code
+    }
+
+    << Tem filhos ou eventos: é criada linha por linha, em qualquer lugar.
+    bool IsTree(Ast.Node node) {
+        if (node.Kind != Ast.NodeKind::ObjectConstruction) {
+            return false
+        }
+        string type = @ScopeType(node.Children[0])
+        if (not @IsInstance(type)) {
+            return false
+        }
+        number i = 1
+        while (i < len(node.Children)) {
+            if (node.Children[i].Name == "Children" or @IsEvent(type, node.Children[i].Name)) {
+                return true
             }
             i += 1
         }
-        if (parent != "") {
-            @Line(name .: ".Parent = " .: parent)
+        return false
+    }
+
+    << Quantas variáveis a árvore pode criar.
+    number TreeSize(Ast.Node node) {
+        number size = 1
+        match (node.Kind) {
+            Ast.NodeKind::ObjectConstruction => {
+                for (Ast.Node field in node.Children) {
+                    if (field.Kind == Ast.NodeKind::FieldInitializer and field.Name == "Children") {
+                        size += @TreeSize(field.Children[0])
+                    }
+                }
+            }
+            Ast.NodeKind::ArrayLiteral, Ast.NodeKind::ConditionalExpression => {
+                for (Ast.Node child in node.Children) {
+                    size += @TreeSize(child)
+                }
+            }
+            _ => {}
         }
+        return size
+    }
+
+    << Cria a árvore a partir da linha atual e devolve a variável da raiz.
+    string BuildTree(Ast.Node node, string type) {
+        if (not @CheckCreatable(node, type)) {
+            return "nil"
+        }
+        dictionary<string, bool> names = @TreeNames
+        bool huge = @IsHugeTree
+        @TreeNames = dictionary<string, bool>()
+        @IsHugeTree = @TreeSize(node) > MAX_FLAT
+        string name = @TreeName(@NameOfInstance(node, type))
+        @Line("const " .: name .: " = Instance.new(" .: Names.Quote(@RobloxName(type)) .: ")")
+        @Fill(node, name, type, "", false)
+        @TreeNames = names
+        @IsHugeTree = huge
+        return name
+    }
+
+    << O `Name` escrito, quando dá uma variável; senão, a classe.
+    string NameOfInstance(Ast.Node node, string type) {
+        for (Ast.Node field in node.Children) {
+            if (field.Kind == Ast.NodeKind::FieldInitializer and field.Name == "Name" and field.Children[0].Kind == Ast.NodeKind::LiteralExpression) {
+                string value = field.Children[0].Value
+                if (Text.startsWith(value, "\"") or Text.startsWith(value, "'")) {
+                    string text = Names.Decode(value)
+                    string name = Names.Camel(text)
+                    if (Names.IsPlain(text) and Names.IsIdentifier(name)) {
+                        return name
+                    }
+                }
+            }
+        }
+        return Names.Camel(@RobloxName(type))
+    }
+
+    << Uma variável nova: frame, frame2... Nunca esconde uma do arquivo.
+    string TreeName(string base) {
+        string name = base
+        number copy = 2
+        while (find(@TreeNames, name) or @IsLocal(name) or @IsTaken(name) or find(@Unit.Roblox, name) or find(@Unit.Natives, name)) {
+            name = base .: copy
+            copy += 1
+        }
+        @TreeNames[name] = true
+        return Names.Local(name)
+    }
+
+    << Uma linha em branco entre um filho e o próximo, menos entre os de uma linha.
+    void Gap(bool short) {
+        if (not @IsFresh and not (short and @IsShort)) {
+            @Line("")
+        }
+        @IsFresh = false
+        @IsShort = short
+    }
+
+    << Põe um filho, ou uma lista deles, dentro de `parent`.
+    void Child(Ast.Node node, string parent) {
+        @AtNode(node)
+        match (node.Kind) {
+            Ast.NodeKind::ArrayLiteral => {
+                for (Ast.Node item in node.Children) {
+                    @Child(item, parent)
+                }
+                return
+            }
+            Ast.NodeKind::ConditionalExpression => {
+                @ChildIf(node, parent)
+                return
+            }
+            Ast.NodeKind::ObjectConstruction => {
+                string type = @ScopeType(node.Children[0])
+                if (@IsInstance(type)) {
+                    @NewChild(node, type, parent)
+                    return
+                }
+                if (@DefOf(type) == null) {
+                    @Error(node, "'" .: node.Children[0].Name .: "' não é uma classe da Roblox")
+                    return
+                }
+            }
+            _ => {}
+        }
+        if (@IsNothing(node)) {
+            return
+        }
+        Ex value = @Expression(node, "")
+        bool isMaybe = Types.IsOptional(value.Type)
+        string type = Types.Strip(value.Type)
+        bool isList = Types.Base(type) == "array"
+        if (isList) {
+            type = Types.Arg(type, 0)
+        }
+        if (not @IsInstance(type)) {
+            if (type == "" or type == "any") {
+                @Error(node, "não dá para saber se este filho é uma instância: guarde numa variável com tipo, como Frame x = ...")
+            } else {
+                @Error(node, "um filho tem de ser uma instância, e este valor é " .: @Shown(value.Type))
+            }
+            return
+        }
+        string code = value.Code
+        << `Achar()?.Parent` não existe no Luau: o valor precisa de um nome.
+        bool named = node.Kind != Ast.NodeKind::IdentifierExpression and (isMaybe or (not isList and (value.Prec != P_PREFIX or Text.startsWith(code, "("))))
+        @Gap(not named and not isMaybe and not isList and not Text.contains(code, "\n"))
+        if (named) {
+            string base = "children"
+            if (not isList) {
+                base = Names.Camel(@RobloxName(type))
+            }
+            string name = @TreeName(base)
+            @Line("const " .: name .: " = " .: code)
+            code = name
+        }
+        if (isMaybe) {
+            @Line("if " .: code .: " then")
+            @Indent += 1
+        }
+        if (isList) {
+            string item = @TreeName("child")
+            @Line("for _, " .: item .: " in " .: code .: " do")
+            @Indent += 1
+            if (Types.IsOptional(type)) {
+                @Line("if " .: item .: " then")
+                @Line("\t" .: item .: ".Parent = " .: parent)
+                @Line("end")
+            } else {
+                @Line(item .: ".Parent = " .: parent)
+            }
+            @Indent -= 1
+            @Line("end")
+        } else {
+            @Line(code .: ".Parent = " .: parent)
+        }
+        if (isMaybe) {
+            @Indent -= 1
+            @Line("end")
+        }
+    }
+
+    << `null` ou `{ }`: nenhum filho.
+    bool IsNothing(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::LiteralExpression) {
+            return node.Value == "null"
+        }
+        return node.Kind == Ast.NodeKind::DictionaryLiteral and len(node.Children) == 0
+    }
+
+    void NewChild(Ast.Node node, string type, string parent) {
+        for (Ast.Node field in node.Children) {
+            if (field.Kind == Ast.NodeKind::FieldInitializer and field.Name == "Parent") {
+                @Error(field, "tire o Parent: um filho escrito em Children já fica dentro de quem o contém")
+                return
+            }
+        }
+        if (not @CheckCreatable(node, type)) {
+            return
+        }
+        @Gap(false)
+        if (@IsHugeTree) {
+            @Line("do")
+            @Indent += 1
+        }
+        string name = @TreeName(@NameOfInstance(node, type))
+        @Line("const " .: name .: " = Instance.new(" .: Names.Quote(@RobloxName(type)) .: ")")
+        @Fill(node, name, type, parent, false)
+        if (@IsHugeTree) {
+            @Indent -= 1
+            @Line("end")
+        }
+    }
+
+    << `ok ? Frame { } : null`: o filho só é criado quando a condição vale.
+    void ChildIf(Ast.Node node, string parent) {
+        Ast.Node test = node.Children[0]
+        bool hasYes = not @IsNothing(node.Children[1])
+        bool hasNo = not @IsNothing(node.Children[2])
+        if (not hasYes and not hasNo) {
+            return
+        }
+        @Gap(false)
+        if (hasYes) {
+            @Line("if " .: @Condition(test).Code .: " then")
+            @ChildBranch(node, true, parent)
+            if (hasNo) {
+                @Line("else")
+            }
+        } else {
+            @Line("if " .: @Negated(test) .: " then")
+        }
+        if (hasNo) {
+            @ChildBranch(node, false, parent)
+        }
+        @Line("end")
+    }
+
+    void ChildBranch(Ast.Node node, bool holds, string parent) {
+        Ast.Node child = node.Children[2]
+        if (holds) {
+            child = node.Children[1]
+        }
+        number line = @At
+        @Open()
+        @Narrow(node.Children[0], holds)
+        @Indent += 1
+        @IsFresh = true
+        @Child(child, parent)
+        @IsFresh = false
+        @IsShort = false
+        @Indent -= 1
+        @Close()
+        @At = line
+    }
+
+    << Uma árvore como valor: já criada nas linhas de cima, quando a ordem das
+    << contas não muda; senão, dentro de uma função chamada ali mesmo.
+    Ex TreeValue(Ast.Node node, string type) {
+        if (node.StartToken == @Hoist) {
+            if (@Hoisted == "") {
+                @Hoisted = @BuildTree(node, type)
+                @Line("")
+            }
+            return @Make(@Hoisted, P_PREFIX, type)
+        }
+        array<string> saved = @Lines
+        bool fresh = @IsFresh
+        @Lines = {}
+        @Indent += 1
+        string name = @BuildTree(node, type)
+        @Line("")
+        @Line("return " .: name)
+        string body = Text.join(@Lines, "\n")
+        @Indent -= 1
+        @Lines = saved
+        @IsFresh = fresh
+        return @Make("(function(): " .: @RobloxName(type) .: "\n" .: body .: "\n" .: @Tabs() .: "end)()", P_PREFIX, type)
+    }
+
+    << A árvore que o comando pode criar antes de tudo (o token dela), ou -1:
+    << `Mount(Frame { ... })`, `push(lista, Frame { ... })`, `@Root = Frame { ... }`.
+    number TreeIn(Ast.Node node) {
+        if (@IsTree(node)) {
+            return node.StartToken
+        }
+        array<Ast.Node> before = {}
+        if (node.Kind == Ast.NodeKind::Assignment and node.Name == "=") {
+            before = { node.Children[0] }
+        } else if (node.Kind == Ast.NodeKind::CallExpression) {
+            before = { node.Children[0] }
+            if (node.Children[0].Kind == Ast.NodeKind::MemberExpression) {
+                before = { node.Children[0].Children[0] }
+            }
+        } else {
+            return -1
+        }
+        number i = 1
+        while (i < len(node.Children)) {
+            Ast.Node value = node.Children[i]
+            number found = @TreeIn(value)
+            if (found >= 0) {
+                bool quiet = @IsQuiet(value)
+                for (Ast.Node other in before) {
+                    if (not @IsSettled(other, quiet)) {
+                        return -1
+                    }
+                }
+                return found
+            }
+            push(before, value)
+            i += 1
+        }
+        return -1
+    }
+
+    << Lido antes ou depois da árvore, dá o mesmo valor? Com `quiet`, a árvore não
+    << chama nada que possa mudar uma variável.
+    bool IsSettled(Ast.Node node, bool quiet) {
+        match (node.Kind) {
+            Ast.NodeKind::LiteralExpression, Ast.NodeKind::ThisExpression => return true
+            Ast.NodeKind::IdentifierExpression => return quiet or not find(@ChangedNames(), node.Name)
+            Ast.NodeKind::MemberExpression => {
+                for (Ast.Node child in node.Children) {
+                    if (not @IsSettled(child, quiet)) {
+                        return false
+                    }
+                }
+                return quiet
+            }
+            _ => {}
+        }
+        return false
+    }
+
+    << Só cria valores: nenhuma função do jogo roda enquanto a árvore é montada.
+    bool IsQuiet(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::LambdaExpression) {
+            return true
+        }
+        if (node.Kind == Ast.NodeKind::CallExpression) {
+            Ast.Node callee = node.Children[0]
+            bool known = @StaticOf(callee) != null
+            if (callee.Kind == Ast.NodeKind::MemberExpression) {
+                known = @StaticOf(callee.Children[0]) != null
+            }
+            if (not known) {
+                return false
+            }
+        }
+        for (Ast.Node child in node.Children) {
+            if (not @IsQuiet(child)) {
+                return false
+            }
+        }
+        return true
+    }
+
+    dictionary<string, bool> ChangedNames() {
+        optional<dictionary<string, bool>> known = @Changed
+        if (known != null) {
+            return known
+        }
+        dictionary<string, bool> names = {}
+        for (Ast.Node node in @Unit.Module.Declarations) {
+            @CollectMutated(node, names)
+        }
+        @Changed = names
+        return names
     }
 
     << No meio de uma expressão: o módulo Clpp cria e preenche.
@@ -923,9 +1389,12 @@ def Emitter {
     string TypeOf(Ast.Node node) {
         array<string> errors = @Errors
         bool uses = @UsesClpp
+        number hoist = @Hoist
         @Errors = {}
+        @Hoist = -1
         string type = @Expression(node, "").Type
         @Errors = errors
+        @Hoist = hoist
         @UsesClpp = uses
         return type
     }
@@ -2511,6 +2980,9 @@ def Emitter {
         if (Types.Base(Types.Strip(wanted)) == type) {
             type = Types.Strip(wanted)
         }
+        if (@IsTree(node)) {
+            return @TreeValue(node, type)
+        }
         if (@RobloxName(type) != "") {
             return @CreateInstance(node, type)
         }
@@ -3014,6 +3486,7 @@ def Emitter {
                 @Defer(node, rest)
                 break
             }
+            @IsLast = i == len(nodes) - 1
             @Statement(node)
             << O que vem depois de um return nunca roda.
             if (@Ends(node)) {
@@ -3296,8 +3769,37 @@ def Emitter {
         return len(node.Children) > 0 and node.Children[0].Kind == Ast.NodeKind::ObjectConstruction and @RobloxName(@ScopeType(node.Children[0].Children[0])) != ""
     }
 
-    << Uma expressão usada como comando.
+    << Uma expressão usada como comando. Uma árvore nela é criada antes, num
+    << bloco, para as variáveis dela não sobrarem no resto da função.
     void Effect(Ast.Node node) {
+        number tree = @TreeIn(node)
+        if (tree < 0) {
+            @EffectLine(node)
+            return
+        }
+        bool scoped = not @IsLast
+        if (scoped) {
+            @Line("do")
+            @Indent += 1
+        }
+        if (@IsTree(node)) {
+            @BuildTree(node, @ScopeType(node.Children[0]))
+        } else {
+            number hoist = @Hoist
+            string hoisted = @Hoisted
+            @Hoist = tree
+            @Hoisted = ""
+            @EffectLine(node)
+            @Hoist = hoist
+            @Hoisted = hoisted
+        }
+        if (scoped) {
+            @Indent -= 1
+            @Line("end")
+        }
+    }
+
+    void EffectLine(Ast.Node node) {
         if (node.Kind == Ast.NodeKind::Assignment) {
             @Assign(node)
             return
@@ -3413,7 +3915,13 @@ def Emitter {
     void Return(Ast.Node node) {
         string code = ""
         if (len(node.Children) > 0) {
+            number hoist = @Hoist
+            string hoisted = @Hoisted
+            @Hoist = @TreeIn(node.Children[0])
+            @Hoisted = ""
             Ex value = @Fit(node.Children[0], @ReturnType)
+            @Hoist = hoist
+            @Hoisted = hoisted
             code = value.Code
             @SeenReturn = value.Type
         }
@@ -4406,6 +4914,17 @@ def Emitter {
                     }
                     continue
                 }
+                if (len(node.Children) > 0 and @IsTree(node.Children[0])) {
+                    << Uma variável com export: a árvore fica pronta antes.
+                    @Line("do")
+                    @Indent += 1
+                    string root = @BuildTree(node.Children[0], @ScopeType(node.Children[0].Children[0]))
+                    @Line("")
+                    @Line(@GlobalName(node.Name) .: " = " .: root)
+                    @Indent -= 1
+                    @Line("end")
+                    continue
+                }
                 string code = @ZeroValue(type)
                 if (len(node.Children) > 0) {
                     code = @Convert(@Expression(node.Children[0], type), type).Code
@@ -4432,6 +4951,7 @@ def Emitter {
                 result = @Returned(node.Children[0])
                 break
             }
+            @IsLast = false
             @Statement(node)
         }
         array<string> body = @ComptimeLines
@@ -4577,6 +5097,8 @@ def Emitter {
 
     << `return { ... }` no fim do arquivo, junto com o que tem `export`.
     string Returned(Ast.Node node) {
+        @Hoist = @TreeIn(node)
+        @Hoisted = ""
         string code = @Expression(node, "").Code
         array<string> names = {}
         for (Ast.Node other in @Unit.Module.Declarations) {

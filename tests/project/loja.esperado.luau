@@ -163,9 +163,28 @@ function Conta.Mostra(self: Conta)
 	print(`{self.Saldo}#saldo`)
 end
 
+const function Mostra(onde: Instance)
+	const screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "#tela"
+
+	const textButton = Instance.new("TextButton")
+	textButton.Text = "#botao"
+	textButton.Activated:Connect(function()
+		print("#clique")
+	end)
+	textButton.Parent = screenGui
+
+	const textLabel = Instance.new("TextLabel")
+	textLabel.Text = "#texto"
+	textLabel.Parent = screenGui
+
+	screenGui.Parent = onde
+end
+
 return {
 	Atende = Atende,
 	Conta = Conta,
+	Mostra = Mostra,
 	Tipo = Tipo,
 }
 

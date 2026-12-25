@@ -56,3 +56,21 @@ export def Conta {
         post(@Saldo .: "#saldo")
     }
 }
+
+export void Mostra(Instance onde) {
+    ScreenGui {
+        Parent = onde,
+        Name = "#tela",
+        Children = {
+            TextButton {
+                Text = "#botao",
+                Activated = func() {
+                    post("#clique")
+                }
+            },
+            TextLabel {
+                Text = "#texto"
+            }
+        }
+    }
+}
