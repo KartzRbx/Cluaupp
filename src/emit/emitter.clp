@@ -87,6 +87,12 @@ export def Options {
 << é palavra da CL++: fica em Task.defer.
 const array<string> TASKS = { "cancel", "delay", "spawn", "wait" }
 
+<< Os tipos de dado da Roblox que um atributo guarda.
+const array<string> ATTRIBUTES = {
+    "BrickColor", "CFrame", "Color3", "ColorSequence", "Font", "NumberRange", "NumberSequence", "Rect", "UDim", "UDim2",
+    "Vector2", "Vector3"
+}
+
 << O que separa uma linha gerada do número da linha do .clp de onde ela veio.
 << Só existe durante a geração: um texto com \0 sai escrito como \000.
 const string MARK = "\0"
@@ -319,6 +325,9 @@ def Emitter {
                     names[word] = "any"
                     if (@Api.Has(word) or (Text.startsWith(word, "Enum.") and find(@Api.Enums, word[5 .. len(word)]))) {
                         names[word] = "rbx$" .: word
+                    } else if (word == "RBXScriptSignal") {
+                        << GetPropertyChangedSignal e GetAttributeChangedSignal.
+                        names[word] = "signal"
                     }
                 }
                 word = ""
@@ -554,6 +563,7 @@ def Emitter {
                 }
                 return @Make(code .: " :: " .: target, P_CAST, "rbx$" .: target)
             }
+            "GetAttribute" => return @Attribute(node, code, wanted)
             "Clone" => {
                 if (target != "" and @IsInstance(wanted)) {
                     return @Make(code .: " :: " .: target, P_CAST, "rbx$" .: target)
@@ -562,6 +572,48 @@ def Emitter {
             _ => {}
         }
         return null
+    }
+
+    << GetAttribute: o valor, se ele for do tipo da variável à esquerda.
+    optional<Ex> Attribute(Ast.Node node, string code, string wanted) {
+        string plain = Types.Strip(wanted)
+        if (plain == "" or plain == "any") {
+            return null
+        }
+        string kind = @AttributeKind(node, plain)
+        if (kind == "") {
+            return null
+        }
+        if (not Types.IsOptional(wanted)) {
+            @Error(node, "GetAttribute pode ser null: use optional<" .: @Shown(plain) .: "> (com um padrão: v != null ? v : padrão)")
+        }
+        return @Make(@Runtime("attribute") .: "(" .: code .: ", " .: kind .: ") :: " .: @TypeText(plain) .: "?", P_CAST, "optional<" .: plain .: ">")
+    }
+
+    << Como o Clpp.attribute confere o tipo; "" com erro quando não cabe num
+    << atributo.
+    string AttributeKind(Ast.Node node, string type) {
+        string roblox = @RobloxName(type)
+        if (Types.IsSized(type) and Types.IsInt(type)) {
+            return "\"number\", " .: Types.Lowest(type) .: ", " .: Types.Highest(type)
+        }
+        if (Types.IsInt(type)) {
+            return "\"number\""
+        }
+        if (Types.IsFloat(type)) {
+            return "\"float\""
+        }
+        if (type == "string" or type == "bool") {
+            return Names.Quote(type)
+        }
+        if (Text.startsWith(roblox, "Enum.")) {
+            return roblox
+        }
+        if (find(ATTRIBUTES, roblox) >= 0) {
+            return Names.Quote(roblox)
+        }
+        @Error(node, "um atributo não guarda " .: @Shown(type) .: ": só texto, número, bool, enum e tipos como Vector3 e Color3")
+        return ""
     }
 
     << O arquivo e o nome de `3$Hero` (null quando não é um tipo de arquivo).
@@ -1873,6 +1925,12 @@ def Emitter {
                         result = ""
                     }
                     string code = @Wrap(owner, P_PREFIX) .: ":" .: callee.Name .: "(" .: @Join(values) .: ")"
+                    if (callee.Name == "SetAttribute" and len(values) > 1) {
+                        string kept = Types.Strip(values[1].Type)
+                        if (kept != "" and kept != "any" and kept != "null") {
+                            @AttributeKind(node.Children[2], kept)
+                        }
+                    }
                     optional<Ex> child = @FindChild(node, callee.Name, code, wanted)
                     if (child != null) {
                         return child
@@ -2270,7 +2328,12 @@ def Emitter {
             _ => {}
         }
         Ex left = @Expression(node.Children[0], "")
-        Ex right = @Expression(node.Children[1], left.Type)
+        string wanted = left.Type
+        if ((op == "==" or op == "!=") and node.Children[1].Kind == Ast.NodeKind::CallExpression) {
+            << Comparar com um FindFirstChild ou GetAttribute que não achou nada vale.
+            wanted = ""
+        }
+        Ex right = @Expression(node.Children[1], wanted)
         if (right.Type == "null" and @DefOf(left.Type) != null) {
             << Um tipo com operadores não aceita ser comparado com nil.
             left = @Make(@Wrap(left, P_LITERAL) .: " :: any", P_CAST, left.Type)

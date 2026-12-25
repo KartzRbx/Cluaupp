@@ -394,6 +394,12 @@ chaves não é a escrita, e um dicionário vazio sai `[]`.
 | `obj:GetChildren()` | `array<Instance> filhos = obj.GetChildren()` |
 | `obj:GetAttribute("Hp")` | `optional<number> hp = obj.GetAttribute("Hp")` (gera a conferência do tipo) |
 | `obj:SetAttribute("Hp", 10)` | `obj.SetAttribute("Hp", 10)` |
+| `obj:GetAttributeChangedSignal("Hp")` | `obj.GetAttributeChangedSignal("Hp").Connect(func() -> void { ... })` |
+
+Um atributo pode faltar ou ser de outro tipo: nos dois casos vem `null` (um
+`1.5` também não é um `number`, só um `float`). Por isso `number hp =
+obj.GetAttribute("Hp")` é erro: use `optional<number>`, e
+`hp != null ? hp : 100` para um valor padrão.
 
 Criando com `Part { ... }`, a saída é sempre:
 

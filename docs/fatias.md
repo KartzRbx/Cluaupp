@@ -54,7 +54,6 @@ F19 já funciona em parte; o que falta está no fim.
 
 - a quantidade e o tipo dos argumentos de um método da Roblox (o editor já
   confere; o `cluaupp check` ainda não);
-- `GetAttribute` com o tipo da esquerda, e os parâmetros `ConnectParallel` só
-  sob um `Actor`;
+- `ConnectParallel` só sob um `Actor`;
 - a API completa no Studio: os testes usam `api/fixtures/mini.json` e o
   `luau-lsp`.

@@ -1017,6 +1017,23 @@ function Clpp.cast(value: any, class: string): any
 	return if typeof(value) == "Instance" and value:IsA(class) then value else nil
 end
 
+-- O valor de um atributo, se ele for desse tipo; senão nil. "number" é um
+-- inteiro, entre `low` e `high`; um enum vem como ele é: Enum.Material.
+function Clpp.attribute(value: any, kind: any, low: number?, high: number?): any
+	const found = typeof(value)
+	local matches = found == kind
+	if kind == "number" then
+		matches = found == "number" and value % 1 == 0 and value >= (low or value) and value <= (high or value)
+	elseif kind == "float" then
+		matches = found == "number"
+	elseif kind == "bool" then
+		matches = found == "boolean"
+	elseif type(kind) ~= "string" then
+		matches = found == "EnumItem" and value.EnumType == kind
+	end
+	return if matches then value else nil
+end
+
 -- Cria uma instância no meio de uma expressão, com o Parent por último.
 function Clpp.create(class: string, properties: { [string]: any }, parent: any?): any
 	const instance = (Instance :: any).new(class)
