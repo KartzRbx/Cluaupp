@@ -112,6 +112,8 @@ def Emitter {
     array<dictionary<string, string>> Scopes
     << Variáveis reatribuídas na função atual: uma lambda leva uma cópia.
     dictionary<string, bool> Mutated
+    << `nome:token` das lambdas que são as únicas a usar a variável: sem cópia.
+    dictionary<string, bool> Owned
     << Variáveis do arquivo vistas de fora dele: moram em `Module`.
     dictionary<string, bool> Live
     array<Protection> Protections
@@ -1312,7 +1314,16 @@ def Emitter {
         if (opposite != "") {
             return @Operate(opposite, @Expression(node.Children[0], ""), @Expression(node.Children[1], ""), false).Code
         }
-        return "not " .: @Wrap(@Condition(node), P_UNARY)
+        Ex value = @Condition(node)
+        if (@IsPresence(value)) {
+            return value.Code[0 .. len(value.Code) - len(" ~= nil")] .: " == nil"
+        }
+        return "not " .: @Wrap(value, P_UNARY)
+    }
+
+    << `mapa[chave] ~= nil`: o contrário é `== nil`.
+    bool IsPresence(Ex value) {
+        return value.Prec == P_COMPARE and Text.endsWith(value.Code, " ~= nil")
     }
 
     << `not (a >= b)` entre inteiros é `a < b`; com float não, por causa do NaN.
@@ -2216,6 +2227,9 @@ def Emitter {
         if (node.Kind == Ast.NodeKind::UnaryExpression and (node.Name == "not" or node.Name == "!")) {
             return @Condition(node.Children[0]).Prec
         }
+        if (@IsPresence(@Condition(node))) {
+            return P_COMPARE
+        }
         return P_UNARY
     }
 
@@ -2926,6 +2940,28 @@ def Emitter {
         }
     }
 
+    << A lambda (o StartToken) que é a única a usar a variável. -1: ninguém usa;
+    << -2: mais alguém usa, ou um laço cria a lambda várias vezes.
+    number OwnerOf(array<Ast.Node> nodes, number start, string name) {
+        number owner = -1
+        for (number i in start .. len(nodes)) {
+            Ast.Node node = nodes[i]
+            dictionary<string, bool> used = {}
+            @CollectNames(node, used)
+            if (find(used, name)) {
+                bool loop = node.Kind == Ast.NodeKind::ForInStatement or node.Kind == Ast.NodeKind::WhileStatement or node.Kind == Ast.NodeKind::DoWhileStatement
+                if (owner != -1 or loop or node.Kind == Ast.NodeKind::IdentifierExpression) {
+                    return -2
+                }
+                owner = node.StartToken
+                if (node.Kind != Ast.NodeKind::LambdaExpression) {
+                    owner = @OwnerOf(node.Children, 0, name)
+                }
+            }
+        }
+        return owner
+    }
+
     << `(a: number, b: string): number`, declarando os parâmetros.
     string Signature(Ast.Node node, string self) {
         array<string> params = {}
@@ -2975,7 +3011,7 @@ def Emitter {
         @CollectNames(node, used)
         array<string> copies = {}
         for (string name in used) {
-            if (@IsLocal(name) and find(@Mutated, name)) {
+            if (@IsLocal(name) and find(@Mutated, name) and not find(@Owned, name .: ":" .: node.StartToken)) {
                 push(copies, name)
             }
         }
@@ -3106,6 +3142,10 @@ def Emitter {
                 }
                 @Defer(node, rest)
                 break
+            }
+            if (node.Kind == Ast.NodeKind::VariableDeclaration and find(@Mutated, node.Name)) {
+                number owner = @OwnerOf(nodes, i + 1, node.Name)
+                @Owned[node.Name .: ":" .: owner] = true
             }
             @IsTail = i == len(nodes) - 1
             @Statement(node)

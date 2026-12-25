@@ -6,13 +6,11 @@ const Clpp = require("./Clpp")
 
 ----- Definitions -----
 const function Describe(part: BasePart): string
-	do
-		const _subject = part.Material
-		if _subject == Enum.Material.Neon then
-			return "brilha"
-		else
-			return "comum"
-		end
+	const _subject = part.Material
+	if _subject == Enum.Material.Neon then
+		return "brilha"
+	else
+		return "comum"
 	end
 end
 

@@ -6,7 +6,7 @@ link @clpp.time as Time
 post(Fs.read("a"))                                      << expect: @clpp.fs não existe no Roblox
 Time.sleep(1)                                           << expect: use wait()
 waitt(1)                                                << expect: 'waitt' não é uma função
-Part part = Part { Name = "A", Color = 1 }              << expect: Part não tem 'Color'
+Part part = Part { Name = "A", Colour = 1 }             << expect: Part não tem 'Colour'
 part.Mass = 2.0                                         << expect: Part.Mass não pode ser mudado
 part.Explode()                                          << expect: Part não tem 'Explode'
 Instance door = Workspace.Door                          << expect: use FindFirstChild ou WaitForChild
