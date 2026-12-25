@@ -1,5 +1,7 @@
 # O Luau gerado: o cluaupp build refaz
 /out/
+# A lista de classes que o editor lê: o cluaupp build refaz
+/.cluaupp/
 /sourcemap.json
 *.rbxl
 *.rbxlx

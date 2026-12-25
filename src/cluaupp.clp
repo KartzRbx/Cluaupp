@@ -46,6 +46,21 @@ string Home() {
     return ""
 }
 
+const array<string> API_FILES = { "api/dump/roblox.api", "api/overrides/types.api" }
+
+<< A lista de classes dentro do jogo: o editor da CL++ lê daqui, porque ele não
+<< sabe onde o Cluaupp está instalado.
+void ShareApi(string folder) {
+    array<string> parts = {}
+    for (string file in API_FILES) {
+        if (not Fs.exists(Home() .: file)) {
+            return
+        }
+        push(parts, Fs.read(Home() .: file))
+    }
+    Files.Write(folder .: "/.cluaupp/roblox.api", Text.join(parts, "\n"))
+}
+
 << O índice da Roblox, que `cluaupp api` grava.
 Api.Model LoadApi() {
     Api.Model api = Api.Model {}
@@ -53,7 +68,7 @@ Api.Model LoadApi() {
         post("cluaupp: falta a lista de classes da Roblox: rode 'cluaupp api' uma vez")
         Process.exit(1)
     }
-    for (string file in array<string>("api/dump/roblox.api", "api/overrides/types.api")) {
+    for (string file in API_FILES) {
         api.Read(Fs.read(Home() .: file))
     }
     return api
@@ -106,6 +121,7 @@ void Build(array<string> given) {
         post("cluaupp build: não há cluaupp.toml em " .: folder .: " (crie um jogo com 'cluaupp init <nome>')")
         Process.exit(1)
     }
+    ShareApi(folder)
     Project.Result result = Project.Build(folder, Fs.read(Home() .: "runtime/Clpp.luau"), LoadApi(), isChecked)
     if (len(result.Errors) > 0) {
         Fail(result.Errors)
@@ -160,6 +176,7 @@ void Serve(array<string> given) {
         Process.exit(1)
     }
     Api.Model api = LoadApi()
+    ShareApi(folder)
     string before = Project.Snapshot(folder)
     Rebuild(folder, api)
     if (hasRojo) {
@@ -217,6 +234,7 @@ void ShowTrace(array<string> given) {
 void Check(string path) {
     << Num projeto, a pasta de cada arquivo também é conferida.
     if (Project.IsProject(path)) {
+        ShareApi(path)
         Project.Game game = Project.Open(path, LoadApi(), false)
         if (len(game.Errors) > 0) {
             Fail(game.Errors)
@@ -312,7 +330,10 @@ if ((command == "check" or command == "emit" or command == "init" or command == 
     Process.exit(1)
 }
 match (command) {
-    "init" => Init.Create(given[1], Home())
+    "init" => {
+        Init.Create(given[1], Home())
+        ShareApi(given[1])
+    }
     "build" => Build(given)
     "serve" => Serve(given)
     "trace" => ShowTrace(given)

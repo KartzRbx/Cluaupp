@@ -38,7 +38,7 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 | F28 | `cluaupp build`: Script/LocalScript/ModuleScript e Rojo | 4 | `rojo build` | sim |
 | F29 | Mapa de linhas e `cluaupp trace` | 4 | erro aponta o `.clp` | sim |
 | F30 | `cluaupp serve` | 4 | recompila ao salvar | sim |
-| F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | |
+| F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | sim |
 | F32 | Contrato de remotes | 6 | os dois lados gerados | |
 | F33 | Validação e limite de chamadas no servidor | 6 | dados errados recusados | |
 | F34 | Libs: Spark, Sweep, Keep | 7 | testes em Luau | |
@@ -54,7 +54,8 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 ## O que ainda não é conferido na API
 
-- a quantidade e o tipo dos argumentos de um método da Roblox;
+- a quantidade e o tipo dos argumentos de um método da Roblox (o editor já
+  confere; o `cluaupp check` ainda não);
 - `GetAttribute` com o tipo da esquerda, e os parâmetros `ConnectParallel` só
   sob um `Actor`;
 - a API completa no Studio: os testes usam `api/fixtures/mini.json` e o

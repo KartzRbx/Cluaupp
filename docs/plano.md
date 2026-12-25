@@ -114,8 +114,8 @@ tipos do Luau, seguindo `sintaxe.md` (o que vira o quê) e `saida-luau.md`
 
 ## Etapa 5: editor
 
-**Entrega**: o servidor de linguagem da CL++ lê `declarations/` quando a
-pasta tem `cluaupp.toml`, e dá autocomplete, hover e erros do Roblox ao
+**Entrega**: o servidor de linguagem da CL++ lê `.cluaupp/roblox.api`
+(gravado pelo `cluaupp`) quando a pasta tem `cluaupp.toml`, e dá autocomplete, hover e erros do Roblox ao
 vivo. A mudança mora no repositório da CL++ (o LSP é dela).
 
 **Testes**: testes do LSP no repositório da CL++ com um projeto Cluaupp de

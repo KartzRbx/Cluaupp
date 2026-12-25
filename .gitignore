@@ -25,3 +25,4 @@ node_modules/
 
 # A lista de classes da Roblox: cada um baixa com `cluaupp api`
 api/dump/*.api
+.cluaupp/
