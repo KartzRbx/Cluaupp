@@ -1,0 +1,36 @@
+<< Um de cada: os dois sentidos, sem garantia, sem dados e com resposta.
+enum Slot { Head, Body }
+
+struct Item {
+    id: u16
+    tags: array<string(1..10)>(0..4)
+    parts: array<Item>      << dentro dela mesma
+}
+
+event BuyItem {
+    from: Client
+    rate: 5
+    data: { item: string(1..20), amount: u8(1..99), slot: optional<Slot>, codes: array<i16>(0..8), price: f32 }
+}
+
+event Give {
+    from: Client
+    data: { target: Player, where: Vector3, stock: dictionary<string, u32>, fast: bool }
+}
+
+event Ready { from: Client }
+
+event Effect {
+    from: Server
+    reliable: false
+    data: { at: Vector3, power: f32(0..1.5) }
+}
+
+event Notice { from: Server, data: { text: string(0..300) } }
+
+query Price {
+    data: { item: string }
+    returns: optional<Item>
+}
+
+query Total { returns: number }

@@ -1,0 +1,3 @@
+event Buy { from: Client, data: { item: string } }
+event Notice { from: Server, data: { text: string } }
+query Total { returns: number }

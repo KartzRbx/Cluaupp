@@ -81,7 +81,8 @@ string OutputOf(Game game, Frontend.Unit unit) {
 
 << Põe cada arquivo no lugar e confere se ele pode estar ali.
 void Arrange(Game game, array<Rojo.Mount> mounts) {
-    dictionary<string, string> taken = { [Text.lower(game.Output .: "/" .: INCLUDE .: "/Clpp.luau")] = "o módulo Clpp" }
+    dictionary<string, string> taken = { [Text.lower(game.Output .: "/" .: INCLUDE .: "/Clpp.luau")] = "o módulo Clpp",
+        [Text.lower(game.Output .: "/" .: INCLUDE .: "/Flare.luau")] = "o módulo Flare" }
     for (Frontend.Unit unit in game.Program.Units) {
         string file = OutputOf(game, unit)
         game.Outputs[unit.Id] = file
@@ -102,6 +103,9 @@ void Arrange(Game game, array<Rojo.Mount> mounts) {
         game.Spots[unit.Id] = spot
         string side = Rojo.SideOf(spot)
         string service = spot.Place[0]
+        if (unit.Contract != null and side != "shared") {
+            push(game.Errors, unit.Path .: ": um contrato precisa ficar onde os dois lados veem (ReplicatedStorage), não em " .: service)
+        }
         if (unit.Side != "shared" and side != "shared" and unit.Side != side) {
             push(game.Errors, unit.Path .: ": um !" .: unit.Mode .: " não pode ficar em " .: service)
         } else if (unit.Side == "server" and side == "shared" and not (unit.IsScript and service == "Workspace")) {
@@ -263,7 +267,7 @@ bool IsOurs(Game game, string file) {
 }
 
 << Grava o jogo. Com erro, não toca em nada.
-export Result Build(string folder, string runtime, Api.Model api, bool isChecked) {
+export Result Build(string folder, string runtimes, Api.Model api, bool isChecked) {
     Game game = Open(folder, api, isChecked)
     Result result = Result { Errors = game.Errors, Total = game.Count }
     if (len(game.Errors) > 0) {
@@ -282,7 +286,20 @@ export Result Build(string folder, string runtime, Api.Model api, bool isChecked
             result.Written += 1
         }
     }
-    Files.Write(game.Root .: game.Output .: "/" .: INCLUDE .: "/Clpp.luau", runtime)
+    string include = game.Root .: game.Output .: "/" .: INCLUDE .: "/"
+    Files.Write(include .: "Clpp.luau", Fs.read(runtimes .: "/Clpp.luau"))
+    << O dos remotes só entra no jogo que tem um contrato.
+    bool hasContract = false
+    for (Frontend.Unit unit in game.Program.Units) {
+        if (unit.Contract != null) {
+            hasContract = true
+        }
+    }
+    if (hasContract) {
+        Files.Write(include .: "Flare.luau", Fs.read(runtimes .: "/Flare.luau"))
+    } else if (Fs.exists(include .: "Flare.luau")) {
+        Files.Remove(include .: "Flare.luau")
+    }
     for (string file in before) {
         if (file != "" and find(files, file) < 0 and IsOurs(game, file)) {
             Files.Remove(game.Root .: file)

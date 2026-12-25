@@ -14,6 +14,9 @@ import argparse, concurrent.futures as cf, difflib, glob, os, re, shutil, subpro
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(ROOT, "tests", "flare"))
+import mundo
 EXE = ".exe" if os.name == "nt" else ""
 
 # Programas que nao fazem sentido no Roblox, com o motivo.
@@ -115,8 +118,8 @@ def main():
     types = os.environ.get("ROBLOX_TYPES", "")
 
     checks = os.path.join(os.path.dirname(HERE), "check")
-    for path in sorted(glob.glob(os.path.join(checks, "*.fail.clp"))):
-        name = os.path.basename(path)[:-9]
+    for path in sorted(glob.glob(os.path.join(checks, "*.fail.*"))):
+        name = os.path.basename(path).split(".fail.")[0]
         if not a.names or name in a.names:
             cases.append((name, path, "check"))
 
@@ -200,9 +203,14 @@ def main():
             state = text_of(name, got, name + ".esperado.luau")
             if state[1] != "ok":
                 return state
-            notes = lines(folder) + watch(folder)
-            if notes:
-                return name, "TRACE", "\n".join(notes)
+            if name == "rede":
+                state = network(folder)
+                if state[1] != "ok":
+                    return state
+            else:
+                notes = lines(folder) + watch(folder)
+                if notes:
+                    return name, "TRACE", "\n".join(notes)
         if not a.strict:
             return name, "ok", ""
         code, out, err = run([rojo, "build", "-o", "jogo.rbxlx"], cwd=folder)
@@ -216,6 +224,15 @@ def main():
         code, out, err = run([lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types, "--sourcemap=sourcemap.json", "out"], cwd=folder)
         notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and "Unused" not in l]
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
+
+    def network(folder):
+        """Os dois lados do contrato rodando, com clientes que mentem."""
+        world = os.path.join(folder, "mundo.luau")
+        open(world, "w", encoding="utf-8", newline="\n").write(mundo.assemble(folder))
+        code, out, err = run([luau, "mundo.luau"], cwd=folder)
+        if code:
+            return "rede", "RUN", out + err
+        return text_of("rede", out.replace("\r", "").replace("\t", " "), "../flare/rede.esperado.txt")
 
     def lines(folder):
         """Cada texto "#x" de Linhas.clp, procurado no Luau, volta a linha dele."""
@@ -270,7 +287,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "erros", "init"):
+    for name in ("loja", "rede", "erros", "init"):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 

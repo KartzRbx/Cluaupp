@@ -1,6 +1,11 @@
 # src/flare/: remotes tipados
 
-Flare continua sendo o nome dos remotes do Cluaupp. Um contrato declarado uma
-vez gera o lado do cliente e o do servidor, com a validação no servidor pronta
-(tipos, faixas dos números com tamanho, limite de chamadas). Vem de
-`legacy/src/flare/`. Etapa 6.
+Guia de uso: [docs/flare.md](../../docs/flare.md).
+
+| Arquivo | O que faz |
+| --- | --- |
+| `parse.clp` | lê e confere o `.flare`, e o traduz para `def`s da CL++, linha por linha |
+| `emit.clp` | a seção `Contract` do Luau gerado, e os métodos que cada mensagem ganha |
+| `runtime/Flare.luau` | codecs, envio por quadro, validação e limites |
+
+`tests/flare/` roda os dois lados com clientes que mentem.

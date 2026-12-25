@@ -450,7 +450,7 @@ dessincronizado.
 
 ## 18. Remotes
 
-Etapa 6. O jeito básico (o `RemoteEvent` do Roblox) funciona desde a etapa 3,
+O jeito básico (o `RemoteEvent` do Roblox) funciona desde a etapa 3,
 com a API normal:
 
 ```clpp
@@ -462,7 +462,8 @@ buy.OnServerEvent.Connect(func(Player player, any itemId) {
 })
 ```
 
-O jeito tipado, com a validação gerada, está em aberto (D5).
+O jeito tipado é um contrato `.flare`, com os dois lados e a validação gerados:
+[flare.md](flare.md).
 
 ## 19. O que o Luau tem e a CL++ ainda não
 

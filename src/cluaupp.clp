@@ -122,7 +122,7 @@ void Build(array<string> given) {
         Process.exit(1)
     }
     ShareApi(folder)
-    Project.Result result = Project.Build(folder, Fs.read(Home() .: "runtime/Clpp.luau"), LoadApi(), isChecked)
+    Project.Result result = Project.Build(folder, Home() .: "runtime", LoadApi(), isChecked)
     if (len(result.Errors) > 0) {
         Fail(result.Errors)
     }
@@ -132,7 +132,7 @@ void Build(array<string> given) {
 << Um build enquanto o `serve` roda: o erro aparece e ele continua.
 void Rebuild(string folder, Api.Model api) {
     try {
-        Project.Result result = Project.Build(folder, Fs.read(Home() .: "runtime/Clpp.luau"), api, false)
+        Project.Result result = Project.Build(folder, Home() .: "runtime", api, false)
         for (string error in result.Errors) {
             post("error: " .: error)
         }
@@ -243,7 +243,7 @@ void Check(string path) {
         return
     }
     array<string> files = { path }
-    if (not Text.endsWith(path, ".clp")) {
+    if (not Text.endsWith(path, ".clp") and not Text.endsWith(path, ".flare")) {
         files = Files.Sources(path)
     }
     if (len(files) == 0) {

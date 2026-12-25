@@ -1,0 +1,5 @@
+<< O que só a lista de classes da Roblox sabe.
+event Certo { from: Client, data: { alvo: Player, peca: Part, cor: Enum.Material } }
+event Classe { from: Client, data: { x: Parte } } << expect: tipo desconhecido 'Parte' (você quis dizer 'Part'?)
+event Enumero { from: Client, data: { x: Enum.Materal } } << expect: tipo desconhecido 'Enum.Materal'
+event Model { from: Client } << expect: 'Model' já é um nome da Roblox

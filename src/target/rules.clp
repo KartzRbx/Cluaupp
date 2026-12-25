@@ -18,6 +18,10 @@ string Place(Frontend.Unit unit, string line) {
 
 export array<string> Check(Frontend.Unit unit) {
     array<string> errors = {}
+    if (unit.Contract != null) {
+        << O src/flare já conferiu.
+        return errors
+    }
     for (string line in Jumps.Check(unit.Module, unit.Tokens)) {
         push(errors, Place(unit, line))
     }

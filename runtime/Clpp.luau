@@ -493,6 +493,18 @@ function Clpp.packed(shape: string | Layout, items: any?): any
 	return list
 end
 
+-- Quantos bytes cada item ocupa ("u16" -> 2).
+function Clpp.sizeOf(shape: string): number
+	return LAYOUTS[shape].size
+end
+
+-- Um array com `count` itens copiados de um buffer que chegou pela rede.
+function Clpp.received(shape: string, data: buffer, offset: number, count: number): any
+	const list = create(LAYOUTS[shape], count)
+	buffer.copy(list.data, 0, data, offset, count * list.layout.size)
+	return list
+end
+
 @native
 const function toTable(list: any): { any }
 	const count, data = list.count, list.data

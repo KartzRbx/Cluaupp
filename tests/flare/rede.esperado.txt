@@ -1,0 +1,104 @@
+[servidor] Ana comprou 3 poção, corpo, {-5, 300}, 1.5
+[servidor] Ana chegou
+[servidor] Bia chegou
+[Ana] total: 3
+[Ana] efeito em 1.0 com 0.5
+[Ana] aviso: olá, Ana
+[Ana] aviso: olá, Bia
+[Bia] aviso: Ana foi às compras
+[Bia] aviso: olá, Ana
+[Bia] aviso: olá, Bia
+[Ana] espada 7 {"aço", "raro"} com peça 8 {"cabo"}
+[Ana] true
+[Ana] BuyItem.amount: 100 fora de 1..99
+[servidor] Ana deu 40 a Ana em 9.0, true
+-- compra certa, feita à mão
+[servidor] Hacker1 comprou 1 faca, sem lugar, {}, 2.0
+[Ana] aviso: Hacker1 foi às compras
+[Bia] aviso: Hacker1 foi às compras
+-- texto no lugar do buffer
+[servidor] [Flare] Remotes de Hacker2 recusado: não veio um buffer
+-- nada
+[servidor] [Flare] Remotes de Hacker3 recusado: não veio um buffer
+-- mensagem que não existe
+[servidor] [Flare] Remotes de Hacker4 recusado: mensagem desconhecida
+-- mensagem que só o servidor envia
+[servidor] [Flare] Remotes de Hacker5 recusado: mensagem desconhecida
+-- query enviada como event
+[servidor] [Flare] Remotes de Hacker6 recusado: mensagem desconhecida
+-- quantidade fora do limite
+[servidor] [Flare] BuyItem de Hacker7 recusado: BuyItem.amount: 200 fora de 1..99
+-- quantidade zero, e a próxima vale
+[servidor] [Flare] BuyItem de Hacker8 recusado: BuyItem.amount: 0 fora de 1..99
+[servidor] Hacker8 comprou 1 faca, sem lugar, {}, 2.0
+[Ana] aviso: Hacker8 foi às compras
+[Bia] aviso: Hacker8 foi às compras
+-- preço NaN
+[servidor] [Flare] BuyItem de Hacker9 recusado: BuyItem.price: NaN ou infinito
+-- preço infinito
+[servidor] [Flare] BuyItem de Hacker10 recusado: BuyItem.price: NaN ou infinito
+-- enum que não existe
+[servidor] [Flare] BuyItem de Hacker11 recusado: BuyItem.slot: não é uma opção do enum
+-- texto inválido
+[servidor] [Flare] BuyItem de Hacker12 recusado: BuyItem.item: o texto não é UTF-8
+-- texto maior que a mensagem
+[servidor] [Flare] Remotes de Hacker13 recusado: a mensagem acabou no meio
+-- lista grande demais
+[servidor] [Flare] Remotes de Hacker14 recusado: BuyItem.codes: 250 itens, fora de 0..8
+-- mensagem cortada
+[servidor] [Flare] Remotes de Hacker15 recusado: a mensagem acabou no meio
+-- instância certa
+[servidor] Hacker16 deu 1 a Bia em 0.0, true
+-- instância de outra classe
+[servidor] [Flare] Give de Hacker17 recusado: Give.target: não é um Player
+-- tabela no lugar da instância
+[servidor] [Flare] Give de Hacker18 recusado: Give.target: não é um Player
+-- sem a instância
+[servidor] [Flare] Give de Hacker19 recusado: Give.target: o Player não existe deste lado
+-- lista de instâncias que não é lista
+[servidor] [Flare] Give de Hacker20 recusado: Give.target: o Player não existe deste lado
+-- pergunta que não existe
+[servidor] [Flare] Remotes de Hacker21 recusado: pergunta desconhecida
+resposta: nil
+-- event como pergunta
+[servidor] [Flare] Remotes de Hacker22 recusado: pergunta desconhecida
+resposta: nil
+-- pergunta certa
+resposta: buffer
+-- 20 compras de uma vez
+[servidor] [Flare] BuyItem de Hacker24 recusado: mais de 5 por segundo
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+-- um segundo depois
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[servidor] Hacker24 comprou 1 faca, sem lugar, {}, 2.0
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Ana] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+[Bia] aviso: Hacker24 foi às compras
+-- 600 KB de uma vez
+[servidor] [Flare] Remotes de Hacker25 recusado: bytes demais
+-- jogador que saiu
+[Ana] aviso: fim

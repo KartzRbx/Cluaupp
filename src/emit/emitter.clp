@@ -16,6 +16,8 @@ link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./natives.clp" as Natives
+link "../flare/parse.clp" as Flare
+link "../flare/emit.clp" as FlareEmit
 
 << Precedência no Luau, da mais fraca para a mais forte.
 const number P_IF = 0
@@ -1645,6 +1647,108 @@ def Emitter {
         return result
     }
 
+    << `Remotes.BuyItem`, um event ou query de um contrato ligado.
+    optional<Flare.Message> RemoteOf(Ast.Node node) {
+        if (node.Kind != Ast.NodeKind::MemberExpression or node.Name == "[]") {
+            return null
+        }
+        optional<Frontend.Unit> unit = @LinkOf(node.Children[0])
+        if (unit == null) {
+            return null
+        }
+        optional<Flare.Contract> contract = unit.Contract
+        if (contract != null) {
+            for (Flare.Message message in contract.Messages) {
+                if (message.Name == node.Name and message.Kind != "struct") {
+                    return message
+                }
+            }
+        }
+        return null
+    }
+
+    << `Remotes.BuyItem.Fire(...)`: o lado, a quantidade e os tipos.
+    Ex RemoteCall(Ast.Node node, Flare.Message message) {
+        Ast.Node callee = node.Children[0]
+        optional<Frontend.Unit> unit = @LinkOf(callee.Children[0].Children[0])
+        string self = ""
+        string returns = "void"
+        optional<Flare.Shape> shape = message.Returns
+        if (unit != null) {
+            self = unit.Id .: "$" .: message.Name
+            if (shape != null) {
+                returns = @Qualify(Text.replace(Flare.TypeText(shape), ", ", ","), unit)
+            }
+        }
+        dictionary<string, FlareEmit.Method> methods = FlareEmit.Methods(message, self, returns)
+        string name = message.Name .: "." .: callee.Name
+        if (not find(methods, callee.Name)) {
+            array<string> known = {}
+            for (string other in methods) {
+                push(known, other)
+            }
+            @Error(callee, message.Name .: " não tem '" .: callee.Name .: "': use " .: Text.join(known, ", "))
+            return @Make("nil", P_LITERAL, "")
+        }
+        FlareEmit.Method method = methods[callee.Name]
+        if (@Unit.Side != "shared" and @Unit.Side != method.Side) {
+            string where = "servidor"
+            if (method.Side == "client") {
+                where = "cliente"
+            }
+            @Error(callee, name .: " só vale no " .: where)
+        }
+        number given = len(node.Children) - 1
+        if (given != len(method.Params)) {
+            @Error(node, name .: " recebe " .: len(method.Params) .: " valor(es), veio " .: given)
+        }
+        array<Ex> values = @Arguments(node, method.Params)
+        number i = 0
+        while (i < len(values) and i < len(method.Params)) {
+            @CheckRemoteValue(node, name, method.Params[i], values[i].Type)
+            i += 1
+        }
+        return @Make(@Reference(self) .: "." .: callee.Name .: "(" .: @Join(values) .: ")", P_PREFIX, method.Result)
+    }
+
+    << O tipo como o jogo escreve: `7$BuyItem` -> `BuyItem`.
+    string Shown(string type) {
+        if (Text.contains(type, "<")) {
+            array<string> parts = {}
+            for (string arg in Types.Args(type)) {
+                push(parts, @Shown(arg))
+            }
+            return Types.Base(type) .: "<" .: Text.join(parts, ", ") .: ">"
+        }
+        return type[Text.indexOf(type, "$") + 1 .. len(type)]
+    }
+
+    void CheckRemoteValue(Ast.Node node, string name, string wanted, string actual) {
+        if (Types.Base(wanted) != "func") {
+            << Um tipo que não se sabe fica para o luau-lsp e para o runtime.
+            if (actual != "" and actual != "any" and Text.contains(wanted, "$") and Types.Strip(actual) != wanted and not @Inherits(Types.Strip(actual), wanted)) {
+                @Error(node, name .: " espera " .: @Shown(wanted) .: ", veio " .: @Shown(actual))
+            }
+            return
+        }
+        if (Types.Base(actual) != "func" or actual == "func") {
+            return
+        }
+        array<string> expected = Types.Args(wanted)
+        array<string> parts = Types.Args(actual)
+        if (len(parts) > len(expected)) {
+            @Error(node, name .: " entrega " .: (len(expected) - 1) .: " valor(es), mas a função recebe " .: (len(parts) - 1))
+            return
+        }
+        number i = 0
+        while (i < len(parts) - 1) {
+            if (parts[i] != expected[i] and parts[i] != "any" and parts[i] != "") {
+                @Error(node, name .: ": o valor " .: (i + 1) .: " é " .: @Shown(expected[i]) .: ", mas a função recebe " .: @Shown(parts[i]))
+            }
+            i += 1
+        }
+    }
+
     Ex Call(Ast.Node node, string wanted) {
         Ast.Node callee = node.Children[0]
         optional<Api.Class> built = @StaticOf(callee)
@@ -1655,6 +1759,10 @@ def Emitter {
             return @Make(built.Name .: ".new(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "rbx$" .: built.Name)
         }
         if (callee.Kind == Ast.NodeKind::MemberExpression and callee.Name != "[]") {
+            optional<Flare.Message> remote = @RemoteOf(callee.Children[0])
+            if (remote != null) {
+                return @RemoteCall(node, remote)
+            }
             optional<Api.Class> known = @StaticOf(callee.Children[0])
             if (known != null) {
                 if (not find(known.Members, callee.Name)) {
@@ -4103,6 +4211,8 @@ def Emitter {
         }
         array<string> definitions = @Take()
 
+        array<string> contract = @Contract()
+
         << O código solto.
         @Mutated = mutated
         @ReturnType = "any"
@@ -4172,7 +4282,7 @@ def Emitter {
         }
         << TypeOf também avalia: só conta o que foi mesmo escrito.
         bool used = false
-        for (array<string> part in array<array<string>>(constants, types, state, definitions, body)) {
+        for (array<string> part in array<array<string>>(constants, types, state, definitions, contract, body)) {
             for (string line in part) {
                 if (Text.contains(line, "Clpp.")) {
                     used = true
@@ -4186,6 +4296,13 @@ def Emitter {
         if (used) {
             @At = 0
             @Line("const Clpp = require(" .: @Settings.RuntimePath .: ")")
+        }
+        string kind = ".clp"
+        if (@Unit.Contract != null) {
+            kind = ".flare"
+            @At = 0
+            number last = Text.lastIndexOf(@Settings.RuntimePath, "Clpp")
+            @Line("const Flare = require(" .: @Settings.RuntimePath[0 .. last] .: "Flare" .: @Settings.RuntimePath[last + 4 .. len(@Settings.RuntimePath)] .: ")")
         }
         array<string> dependencies = @Take()
         for (string alias in @Unit.Roblox) {
@@ -4210,7 +4327,7 @@ def Emitter {
         if (source == "") {
             source = @Unit.Path
         }
-        push(@Lines, "-- Gerado pelo Cluaupp a partir de " .: source .: ". Não edite: edite o .clp.")
+        push(@Lines, "-- Gerado pelo Cluaupp a partir de " .: source .: ". Não edite: edite o " .: kind .: ".")
         push(@Lines, "")
         @Section("Services", services)
         @Section("Dependencies", dependencies)
@@ -4218,6 +4335,7 @@ def Emitter {
         @Section("Types", types)
         @Section("State", state)
         @Section("Definitions", definitions)
+        @Section("Contract", contract)
         @Section("Main", body)
         if (not @Unit.IsScript) {
             if (result != null) {
@@ -4230,6 +4348,30 @@ def Emitter {
             pop(@Lines)
         }
         return @Unmark(Text.join(@Lines, "\n")) .: "\n"
+    }
+
+    << A parte de rede de um .flare; vazia nos outros arquivos.
+    array<string> Contract() {
+        optional<Flare.Contract> contract = @Unit.Contract
+        if (contract == null) {
+            return array<string>()
+        }
+        dictionary<string, string> returns = {}
+        for (Flare.Message message in contract.Messages) {
+            optional<Flare.Shape> shape = message.Returns
+            if (shape != null) {
+                returns[message.Name] = @TypeText(@Qualify(Text.replace(Flare.TypeText(shape), ", ", ","), @Unit))
+            }
+        }
+        FlareEmit.Output written = FlareEmit.Write(contract, @Api, returns)
+        for (string error in written.Errors) {
+            push(@Errors, @Unit.Path .: ":" .: error)
+        }
+        for (FlareEmit.Row row in written.Rows) {
+            @At = row.Line
+            @Line(row.Text)
+        }
+        return @Take()
     }
 
     << Tira as marcas e guarda o mapa. Uma linha sem marca é da de cima.

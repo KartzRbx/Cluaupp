@@ -1,0 +1,7 @@
+<< Erros de escrita: um por bloco, e o próximo bloco continua sendo lido.
+event A { from: Clent } << expect: from é Client ou Server, não 'Clent'
+event B { from: Client, data: { z string } } << expect: esperava ':', veio 'string'
+evento C { from: Client } << expect: esperava event, query, struct ou enum, veio 'evento'
+event D { from: Client, retorna: u8 } << expect: 'retorna' não existe
+event E { from: Client, data: { x: u8(1) } } << expect: esperava '..', veio ')'
+event F { from: Server; } << expect: não entendi ';'

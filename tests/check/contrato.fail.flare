@@ -1,0 +1,19 @@
+<< Cada erro de um contrato, na linha dele.
+event SemLado { data: { x: u8 } } << expect: SemLado precisa de 'from: Client' ou 'from: Server'
+event Limite { from: Client, data: { x: u8(0..300) } } << expect: u8 vai de 0 a 255: o limite 0..300 não cabe
+event Inverso { from: Client, data: { x: i16(9..1) } } << expect: o limite 9..1 está ao contrário
+event Ponto { from: Client, data: { x: i16(0..1.5) } } << expect: i16 é inteiro
+event Tipo { from: Client, data: { x: int } } << expect: tipo desconhecido 'int' (você quis dizer 'i32'?)
+event Lista { from: Client, data: { x: array } } << expect: array precisa de 1 tipo(s) entre < >
+event Dobro { from: Client, data: { x: u8, x: u8 } } << expect: Dobro tem o campo 'x' duas vezes
+event Metodo { from: Client, data: { Fire: u8 } } << expect: um campo não pode se chamar 'Fire'
+event Dobro { from: Client } << expect: 'Dobro' já existe neste contrato
+event Limitado { from: Server, rate: 5 } << expect: 'rate' limita o que o cliente envia, e Limitado sai do servidor
+event Zero { from: Client, rate: 0 } << expect: rate precisa ser maior que zero
+query Muda { data: { x: u8 } } << expect: Muda precisa de 'returns: tipo'
+query Lado { from: Client, returns: u8 } << expect: uma query não tem 'from'
+event Resposta { from: Client, returns: u8 } << expect: um event não tem 'returns': para uma resposta, use query
+struct Vazia { } << expect: Vazia precisa de pelo menos um campo
+struct Eterna { outra: Eterna } << expect: Eterna contém ela mesma
+event Chave { from: Client, data: { x: dictionary<Vector3, u8> } } << expect: a chave de um dictionary é string, número ou Player, não Vector3
+event minusculo { from: Client } << expect: 'minusculo' precisa começar com letra maiúscula

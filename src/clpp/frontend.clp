@@ -12,6 +12,7 @@ link "pkg:clpp/ast/ast.clp" as Ast
 link "pkg:clpp/lexer/token.clp" as TokenModule
 link "pkg:clpp/lexer/lexer.clp" as Lexing
 link "pkg:clpp/parser/parser.clp" as Parsing
+link "../flare/parse.clp" as Flare
 
 const string WORD = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 
@@ -46,6 +47,8 @@ export def Unit {
     dictionary<string, string> Natives
     << Nome do link -> serviço ou biblioteca da Roblox ("Players").
     dictionary<string, string> Roblox
+    << Um contrato .flare: Module é a tradução dele para CL++.
+    optional<Flare.Contract> Contract = null
 }
 
 << Módulos da biblioteca padrão com código em CL++ que servem no Roblox.
@@ -127,6 +130,9 @@ export string Folder(string path) {
 
 export string Stem(string path) {
     string name = path[Text.lastIndexOf(path, "/") + 1 .. len(path)]
+    if (Text.endsWith(name, ".flare")) {
+        return name[0 .. len(name) - 6]
+    }
     if (Text.endsWith(name, ".clp")) {
         return name[0 .. len(name) - 4]
     }
@@ -194,6 +200,15 @@ def Loader {
             return -1
         }
         string text = Text.replace(Fs.read(path), "\r", "")
+        optional<Flare.Contract> contract = null
+        if (Text.endsWith(path, ".flare")) {
+            Flare.Contract read = Flare.Parse(text)
+            for (string error in read.Errors) {
+                push(@Result.Errors, path .: ":" .: error)
+            }
+            contract = read
+            text = read.Code
+        }
         Head head = ReadHead(text)
         if (head.Name == "") {
             head.Name = Stem(path)
@@ -213,7 +228,7 @@ def Loader {
         }
         Unit unit = Unit {
             Id = id, Path = path, Name = head.Name, Mode = head.Mode, IsNative = head.IsNative,
-            Module = module, Tokens = tokens, Side = "shared"
+            Module = module, Tokens = tokens, Side = "shared", Contract = contract
         }
         push(@Result.Units, unit)
         for (Ast.Node node in module.Declarations) {

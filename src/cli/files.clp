@@ -31,13 +31,13 @@ string FromHere(string path) {
     return path
 }
 
-<< Os `.clp` de uma pasta e das pastas dentro dela, em ordem.
+<< Os `.clp` e `.flare` de uma pasta e das pastas dentro dela, em ordem.
 export array<string> Sources(string folder) {
     string listing = ""
     if (IsWindows()) {
-        listing = Process.run("cmd", array<string>("/d", "/c", "dir", "/b", "/s", "/a-d", ForCmd(folder) .: "\\*.clp"))
+        listing = Process.run("cmd", array<string>("/d", "/c", "dir", "/b", "/s", "/a-d", ForCmd(folder) .: "\\*.clp", ForCmd(folder) .: "\\*.flare"))
     } else {
-        listing = Process.run("find", array<string>(folder, "-type", "f", "-name", "*.clp"))
+        listing = Process.run("find", array<string>(folder, "-type", "f", "(", "-name", "*.clp", "-o", "-name", "*.flare", ")"))
     }
     array<string> files = {}
     for (string line in Text.split(Text.replace(listing, "\r", ""), "\n")) {

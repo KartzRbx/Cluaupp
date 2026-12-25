@@ -80,12 +80,11 @@ lugar de cada pasta no jogo não está nele: vem do `default.project.json`.
 **D4. Versão.** O Cluaupp antigo está na 1.5.1. A refatoração sai como
 2.0.0.
 
-**D5. Como se declara um remote tipado (Flare).** Opções:
-(a) `!remote` em cima de um `def` com os campos da mensagem, o que exige a
-CL++ aceitar atributos acima de `def`; (b) um arquivo `.flare` com linguagem
-própria, como no Flare antigo; (c) uma função `extern`-like
-`!remote void BuyItem(string itemId, u8 amount)` sem corpo. Recomendação:
-(a), porque reaproveita o `def` e o checker. Decidir no começo da etapa 6.
+**D5. Como se declara um remote tipado (Flare).** Decidido em 2026-12-25: um
+arquivo `.flare` com linguagem própria, como no Flare antigo. As outras opções
+eram `!remote` em cima de um `def` e uma função `!remote` sem corpo. O contrato
+vira `def`s da CL++ por dentro, então os tipos são conferidos como os outros.
+Guia: [flare.md](flare.md).
 
 **D6. Leitura de chave ou índice que não existe.** Na CL++ é erro; no Luau é
 `nil`. Recomendação: `build` normal gera o acesso direto (rápido) e
