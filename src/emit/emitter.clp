@@ -82,10 +82,9 @@ export def Options {
     string Source
 }
 
-<< Funções antigas do Roblox e o que usar no lugar.
-const dictionary<string, string> OLD = {
-    ["wait"] = "Task.wait", ["spawn"] = "Task.spawn", ["delay"] = "Task.delay"
-}
+<< As funções do task que o Cluaupp põe na linguagem, como push e pop. defer já
+<< é palavra da CL++: fica em Task.defer.
+const array<string> TASKS = { "cancel", "delay", "spawn", "wait" }
 
 << O que separa uma linha gerada do número da linha do .clp de onde ela veio.
 << Só existe durante a geração: um texto com \0 sai escrito como \000.
@@ -390,7 +389,7 @@ def Emitter {
         @Error(node, name .: " não tem '" .: node.Name .: "'" .: help)
     }
 
-    << game, workspace e script, quando o arquivo não tem nada com esse nome.
+    << game, workspace, script, task e coroutine, quando o arquivo não tem nada com esse nome.
     optional<Ex> RobloxGlobal(string name) {
         if (not @Api.IsLoaded()) {
             return null
@@ -399,6 +398,8 @@ def Emitter {
             "Game" => return @Make("game", P_PREFIX, "rbx$DataModel")
             "Workspace" => return @Make("workspace", P_PREFIX, "rbx$Workspace")
             "Script" => return @Make("script", P_PREFIX, "rbx$Instance")
+            "Task" => return @Make("task", P_PREFIX, "rbx$task")
+            "Coroutine" => return @Make("coroutine", P_PREFIX, "rbx$coroutine")
             _ => {}
         }
         return null
@@ -412,8 +413,14 @@ def Emitter {
         string name = node.Name
         if (find(@Unit.Roblox, name)) {
             name = @Unit.Roblox[name]
-        } else if (find(@Unit.Links, name)) {
+        } else if (find(@Unit.Links, name) or find(@Unit.Natives, name)) {
             return null
+        } else if (name == "Task" or name == "Coroutine") {
+            << As bibliotecas do Luau: na CL++, com maiúscula, como o Game.
+            if (find(@Unit.Defs, name) or find(@Unit.Enums, name)) {
+                return null
+            }
+            name = Text.lower(name)
         }
         optional<Api.Class> known = @Api.Get(name)
         if (known != null and known.Kind != "class") {
@@ -1754,6 +1761,11 @@ def Emitter {
         }
     }
 
+    Ex LibraryCall(Ast.Node node, Api.Class owner, string name) {
+        Api.Member member = owner.Members[name]
+        return @Make(owner.Name .: "." .: name .: "(" .: @Join(@Arguments(node, @ApiTypes(member.Params))) .: ")", P_PREFIX, @ApiType(member.Type))
+    }
+
     Ex Call(Ast.Node node, string wanted) {
         Ast.Node callee = node.Children[0]
         optional<Api.Class> built = @StaticOf(callee)
@@ -1774,8 +1786,7 @@ def Emitter {
                     @Error(callee, known.Name .: " não tem '" .: callee.Name .: "'")
                     return @Make("nil", P_LITERAL, "")
                 }
-                Api.Member member = known.Members[callee.Name]
-                return @Make(known.Name .: "." .: callee.Name .: "(" .: @Join(@Arguments(node, @ApiTypes(member.Params))) .: ")", P_PREFIX, @ApiType(member.Type))
+                return @LibraryCall(node, known, callee.Name)
             }
         }
         if (callee.Kind == Ast.NodeKind::ScopeExpression) {
@@ -1787,6 +1798,10 @@ def Emitter {
             return @Make(@Reference(type) .: "." .: Names.Member(callee.Name) .: "(" .: @Join(@Arguments(node, params)) .: ")", P_PREFIX, type)
         }
         if (callee.Kind == Ast.NodeKind::IdentifierExpression and not @IsLocal(callee.Name) and not find(@Unit.Functions, callee.Name) and not find(@Unit.Globals, callee.Name) and not find(@Unit.Links, callee.Name)) {
+            optional<Api.Class> library = @Api.Get("task")
+            if (library != null and find(TASKS, callee.Name) >= 0) {
+                return @LibraryCall(node, library, callee.Name)
+            }
             return @BuiltIn(node, callee.Name)
         }
         if (callee.Kind == Ast.NodeKind::MemberExpression and callee.Name != "[]") {
@@ -1863,7 +1878,7 @@ def Emitter {
             return @Make(@Runtime("format") .: "(" .: Text.join(codes, ", ") .: ")", P_PREFIX, "string")
         }
         if (module == "time" and name == "sleep") {
-            @Error(node, "Time.sleep trava o jogo: use Task.wait (link @roblox.task as Task)")
+            @Error(node, "Time.sleep trava o jogo: use wait()")
             return @Make("nil", P_LITERAL, "")
         }
         << As funções prontas trabalham com tabelas.
@@ -2041,11 +2056,7 @@ def Emitter {
                 @Error(node, "args() não existe no Roblox")
             }
             _ => {
-                if (find(OLD, name)) {
-                    @Error(node, name .: "() é antigo: use " .: OLD[name] .: " (link @roblox.task as Task)")
-                } else {
-                    @Error(node, "'" .: name .: "' não é uma função do arquivo")
-                }
+                @Error(node, "'" .: name .: "' não é uma função do arquivo")
             }
         }
         return @Make("nil", P_LITERAL, "")
@@ -4476,6 +4487,8 @@ def Emitter {
             optional<Api.Class> known = @Api.Get(@Unit.Roblox[alias])
             if (known == null) {
                 push(@Errors, @Unit.Path .: ": @roblox." .: @Unit.Roblox[alias] .: " não existe (rode 'cluaupp api' se ainda não rodou)")
+            } else if (known.Kind == "lib") {
+                push(@Errors, @Unit.Path .: ": @roblox." .: known.Name .: " não é um serviço: " .: Text.upper(known.Name[0 .. 1]) .: known.Name[1 .. len(known.Name)] .: " já pode ser usado sem link")
             } else if (known.Kind == "class") {
                 if (not known.IsService) {
                     push(@Errors, @Unit.Path .: ": @roblox." .: known.Name .: " não é um serviço: " .: known.Name .: " já pode ser usado sem link")

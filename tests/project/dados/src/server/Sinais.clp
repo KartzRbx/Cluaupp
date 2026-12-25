@@ -3,7 +3,6 @@
 link "pkg:cluaupp/Spark.clp" as Spark
 link "pkg:cluaupp/Sweep.clp" as Sweep
 link @roblox.Players as Players
-link @roblox.task as Task
 
 export void TestSpark() {
     Spark.Signal<number> coins = {}
@@ -22,7 +21,7 @@ export void TestSpark() {
         }
         post("terceiro " .: n)
     })
-    Task.spawn(func() {
+    spawn(func() {
         post("esperou " .: coins.Wait())
     })
     coins.Fire(1)
@@ -64,7 +63,7 @@ export void TestSweep() {
     sweep.Add(Players.PlayerAdded.Connect(func(Player p) {
         post("nunca")
     }))
-    sweep.Add(Task.delay(5.0, func() {
+    sweep.Add(delay(5.0, func() {
         post("nunca")
     }))
     sweep.Set("alvo", func() -> void {

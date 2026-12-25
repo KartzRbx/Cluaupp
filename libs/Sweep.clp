@@ -1,11 +1,9 @@
 <<[ Limpeza: guarda o que precisa ser desfeito e desfaz tudo de uma vez.
 
-    Aceita instâncias, conexões da Roblox, funções, tarefas do Task e qualquer
+    Aceita instâncias, conexões da Roblox, funções, tarefas e qualquer
     def com um `void Destroy()` (os do Spark e outro Sweep, por exemplo).
 ]>>
 !as Sweep
-
-link @roblox.task as Task
 
 << Qualquer def que se desfaz sozinho.
 export def Destroyable = {
@@ -82,7 +80,7 @@ void Undo(any item) {
         } else if (item:is<func>) {
             item()
         } else if (item:is<thread>) {
-            Task.cancel(item)
+            cancel(item)
         } else {
             Destroyable thing = item
             thing.Destroy()

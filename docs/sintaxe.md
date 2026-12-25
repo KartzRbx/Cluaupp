@@ -351,7 +351,7 @@ Um `require` por arquivo, sempre no topo, na ordem dos `link`.
 | `@clpp.table` | sim | `table.*` |
 | `@clpp.random` | sim | `Random.new()` do Roblox |
 | `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode` |
-| `@clpp.time` | em parte | `Time.clock()` → `os.clock()`; `Time.now()` → `os.time()`; `Time.sleep` é erro: use `Task.wait` |
+| `@clpp.time` | em parte | `Time.clock()` → `os.clock()`; `Time.now()` → `os.time()`; `Time.sleep` é erro: use `wait` |
 | `@clpp.vec` | sim | `Vec3` → `Vector3`, `Vec2` → `Vector2` |
 | `@clpp.collections` | sim | gerado do próprio `.clp` |
 | `@clpp.tasks` | não | o Roblox tem o `task` de verdade (seção 17) |
@@ -436,16 +436,18 @@ mudança na CL++ (repositório CLpp), útil fora do Roblox também.
 
 | Luau | CL++ |
 | --- | --- |
-| `task.wait(1)` | `Task.wait(1.0)` |
-| `task.spawn(fn)` | `Task.spawn(fn)` |
+| `task.wait(1)` | `wait(1.0)` |
+| `task.spawn(fn)` | `spawn(fn)` |
 | `task.defer(fn)` | `Task.defer(fn)` |
-| `task.delay(2, fn)` | `Task.delay(2.0, fn)` |
-| `task.cancel(t)` | `Task.cancel(t)` |
+| `task.delay(2, fn)` | `delay(2.0, fn)` |
+| `task.cancel(t)` | `cancel(t)` |
 | `task.desynchronize()`, `task.synchronize()` | `Task.desynchronize()`, `Task.synchronize()` |
-| `wait`, `spawn`, `delay` (antigos) | não existem na CL++: o check sugere o `Task` |
 
-`link @roblox.task as Task` (biblioteca global do Luau, não serviço: não gera
-`GetService`). O check recusa `require` (um `link` usado) dentro de um trecho
+`wait`, `spawn`, `delay` e `cancel` são da linguagem, como `push` e `pop`: sem
+`link`, e uma função sua com o mesmo nome vale no lugar. Viram sempre as do
+`task`, nunca as antigas do Roblox. O resto fica em `Task`, que também já existe
+em todo arquivo, como `Game`, `Workspace`, `Script` e `Coroutine` (`defer` é
+palavra da CL++). O check recusa `require` (um `link` usado) dentro de um trecho
 dessincronizado.
 
 ## 18. Remotes
@@ -474,10 +476,10 @@ Sinais, limpeza e dados salvos vêm prontos: [libs.md](libs.md).
 | várias respostas: `local ok, err = pcall(f)`, `local x, y, z = cf:ToEulerAnglesXYZ()` | aberto (D7) |
 | funções com `...` (vários argumentos) | as da API funcionam (as declarações sabem); a CL++ não ganha `...` por enquanto |
 | metatabelas livres, `__index` como função | não exposto; o `def` cobre o uso normal |
-| `coroutine` | `link @roblox.coroutine as Coroutine`, só `running`, `yield`, `status` e `close`; no resto, `Task` |
-| `buffer` | `link @roblox.buffer as Buffer`, API igual |
+| `coroutine` | `Coroutine`, sem `link`: só `running`, `yield`, `status` e `close`; no resto, `Task` |
+| `buffer` | ainda não exposto; os `array` de números com tamanho já viram buffer |
 | `vector` (o tipo nativo) | não exposto; no Roblox se usa `Vector3` |
-| `string.format`, padrões do Lua (`gsub`, `match`) | `link @roblox.string as LuaString`, API igual |
+| `string.format`, padrões do Lua (`gsub`, `match`) | ainda não exposto; `@clpp.text` cobre o uso normal |
 | `getfenv`, `setfenv`, `loadstring` | nunca: atrapalham as otimizações do Luau |
 
 ## 20. Fora do alvo Roblox

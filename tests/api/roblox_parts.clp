@@ -1,5 +1,4 @@
 !server
-link @roblox.task as Task
 
 Part door = Part {
     Parent = Workspace,
@@ -41,11 +40,11 @@ for (number i in 0 .. 3) {
 
 RBXScriptConnection link1 = door.Touched.Connect(func(BasePart hit) -> void {
     post(hit.Name)
-    Task.wait(1.5)
+    wait(1.5)
     hit.Destroy()
 })
 BasePart first = door.Touched.Wait()
 post(first.Name)
-Task.spawn(func() -> void {
+spawn(func() -> void {
     link1.Disconnect()
 })

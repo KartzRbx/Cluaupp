@@ -11,7 +11,6 @@ link @clpp.time as Time
 link @roblox.DataStoreService as DataStoreService
 link @roblox.HttpService as HttpService
 link @roblox.Players as Players
-link @roblox.task as Task
 link "./Schema.clp" as Schema
 link "./Spark.clp" as Spark
 
@@ -110,7 +109,7 @@ export def Store<T> {
             @CloseAll()
         })
         for (Player player in Players.GetPlayers()) {
-            Task.spawn(func() {
+            spawn(func() {
                 @Open(player)
             })
         }
@@ -131,7 +130,7 @@ export def Store<T> {
             if (profile != null) {
                 return profile
             }
-            Task.wait(0.1)
+            wait(0.1)
         }
         return null
     }
@@ -230,7 +229,7 @@ export def Store<T> {
                     break
                 }
             }
-            Task.wait(Clamp(turn * 2, 8))
+            wait(Clamp(turn * 2, 8))
         }
         warn("Keep: " .: key .: ": " .: problem)
         if (@IsHere(player)) {
@@ -271,9 +270,9 @@ export def Store<T> {
     }
 
     void KeepSaving(Profile<T> profile) {
-        Task.spawn(func() {
+        spawn(func() {
             while (profile.IsActive) {
-                Task.wait(@SaveEvery)
+                wait(@SaveEvery)
                 profile.Save()
             }
         })
@@ -331,7 +330,7 @@ export def Store<T> {
             } catch (reason) {
                 warn("Keep: " .: profile.Key .: ": " .: reason)
                 if (turn < SAVE_ATTEMPTS) {
-                    Task.wait(turn)
+                    wait(turn)
                 }
             }
         }
@@ -361,12 +360,12 @@ export def Store<T> {
             push(open, @Profiles[id])
         }
         for (Profile<T> profile in open) {
-            Task.spawn(func() {
+            spawn(func() {
                 profile.Close()
             })
         }
         while (@Writing > 0) {
-            Task.wait()
+            wait()
         }
     }
 }

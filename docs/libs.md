@@ -46,7 +46,7 @@ Um defeito numa função não impede as outras de rodar. Quem conecta durante um
 Sweep.Sweep sweep = {}
 sweep.Add(part)
 sweep.Add(part.Touched.Connect(OnTouch))
-sweep.Add(Task.delay(5.0, Explode))
+sweep.Add(delay(5.0, Explode))
 sweep.Set("alvo", highlight)
 
 sweep.Clean()

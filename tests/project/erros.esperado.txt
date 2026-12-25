@@ -10,6 +10,7 @@ error: erros/src/server/Salvar.clp:11: Tree.Body (Part) não pode ser salvo
 error: erros/src/server/Salvar.clp:11: Tree.Flags: só dá para salvar um dicionário com chave string ou número inteiro
 error: erros/src/server/Salvar.clp:11: não dá para salvar um Tree dentro dele mesmo
 error: erros/src/server/Salvar.clp:12: só um def pode ser salvo, não number: escreva o def entre < >
+error: erros/src/server/Sobra.clp: @roblox.task não é um serviço: Task já pode ser usado sem link
 error: erros/src/shared/Chave.clp: um !server não pode ficar em ReplicatedStorage: o cliente recebe uma cópia
 error: erros/src/shared/Ida.clp:2: erros/src/server/Main.clp é um script !server: para ligar, ele precisa ter um export
 error: erros/src/shared/Volta.clp: os arquivos se ligam em círculo: erros/src/shared/Ida.clp -> erros/src/shared/Volta.clp -> erros/src/shared/Ida.clp

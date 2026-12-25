@@ -2,12 +2,9 @@
 
     Signal<T> leva um valor (para levar vários, use um def); Event não leva
     nada. Recebe primeiro quem se conectou primeiro, e cada um roda na própria
-    tarefa: um erro ou um Task.wait num deles não atrasa os outros.
+    tarefa: um erro ou um wait num deles não atrasa os outros.
 ]>>
 !as Spark
-
-link @roblox.coroutine as Coroutine
-link @roblox.task as Task
 
 export def Connection<T> {
     bool Connected = true
@@ -104,7 +101,7 @@ export def Signal<T> {
                 if (item.IsOnce) {
                     item.Disconnect()
                 }
-                Task.spawn(item.Handler, value)
+                spawn(item.Handler, value)
             }
             item = item.Next
         }
@@ -116,7 +113,7 @@ export def Signal<T> {
         if (len(waiting) > 0) {
             @Waiting = {}
             for (thread waiter in waiting) {
-                Task.spawn(waiter, value)
+                spawn(waiter, value)
             }
         }
     }
@@ -144,7 +141,7 @@ export def Signal<T> {
         @IsDestroyed = true
         @DisconnectAll()
         for (thread waiter in @Waiting) {
-            Task.cancel(waiter)
+            cancel(waiter)
         }
         @Waiting = {}
     }

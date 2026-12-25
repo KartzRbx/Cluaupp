@@ -125,7 +125,7 @@ const dictionary<string, string> REFUSED = {
     ["https"] = "use HttpService",
     ["crypto"] = "não existe no Roblox",
     ["regex"] = "não existe no Roblox: use as funções de @clpp.text",
-    ["tasks"] = "use link @roblox.task as Task"
+    ["tasks"] = "use wait(), spawn() e delay(), que já existem sem link"
 }
 
 << "molde|tipo", ou "" quando a função não existe no Roblox.
