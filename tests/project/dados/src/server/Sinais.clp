@@ -1,11 +1,11 @@
-<< Spark e Sweep, chamados pelo tests/libs/dados.luau.
+<< Signal e Janitor, chamados pelo tests/libs/dados.luau.
 !server
-link "pkg:cluaupp/Spark.clp" as Spark
-link "pkg:cluaupp/Sweep.clp" as Sweep
+link "pkg:cluaupp/Signal.clp" as Signal
+link "pkg:cluaupp/Janitor.clp" as Janitor
 link @roblox.Players as Players
 
-export void TestSpark() {
-    Spark.Signal<number> coins = {}
+export void TestSignal() {
+    Signal.Signal<number> coins = {}
     auto first = coins.Connect(func(number n) -> void {
         post("primeiro " .: n)
     })
@@ -25,7 +25,6 @@ export void TestSpark() {
         post("esperou " .: coins.Wait())
     })
     coins.Fire(1)
-    post("conectados " .: coins.Count)
     coins.Fire(2)
     coins.Connect(func(number n) -> void {
         report("um defeito")
@@ -39,50 +38,105 @@ export void TestSpark() {
     auto dead = coins.Connect(func(number n) -> void {
         post("nunca")
     })
-    post("depois do Destroy: " .: coins.Count .: " " .: dead.Connected)
-    Spark.Event opened = {}
+    post("depois do Destroy: " .: dead.Connected)
+    Signal.Event opened = {}
     opened.Once(func() -> void {
         post("evento")
     })
     opened.Fire()
     opened.Fire()
+    post("é sinal: " .: Signal.Is(coins) .: " " .: Signal.Is(opened) .: " " .: Signal.Is(3))
+    Signal.Signal<number> late = {}
+    late.Connect(func(number n) -> void {
+        post("adiado " .: n)
+    })
+    late.Once(func(number n) -> void {
+        post("adiado uma vez " .: n)
+    })
+    late.FireDeferred(1)
+    late.FireDeferred(2)
+    post("antes do adiado")
+    Signal.Signal<number> alone = {}
+    spawn(func() {
+        alone.Wait()
+        post("nunca")
+    })
+    alone.DisconnectAll()
+    alone.Fire(1)
 }
 
-export void TestSweep() {
-    Sweep.Sweep sweep = {}
-    Spark.Signal<string> chat = {}
-    sweep.Add(func() -> void {
+export void TestWrap() {
+    Signal.Signal<Player> joined = Signal.Wrap(Players.PlayerAdded)
+    joined.Connect(func(Player player) -> void {
+        post("sinal: entrou " .: player.Name)
+        joined.Destroy()
+    })
+}
+
+def Lamp {
+    string Name
+    void TurnOff() {
+        post("apagou " .: @Name)
+    }
+}
+
+export void TestJanitor(Instance part, Instance other) {
+    Janitor.Janitor janitor = {}
+    Signal.Signal<string> chat = {}
+    janitor.Add(func() -> void {
         post("limpou 1")
-    })
-    sweep.Add(func() -> void {
+    }, true, null)
+    janitor.Add(func() -> void {
         report("defeito na limpeza")
-    })
-    sweep.Add(chat.Connect(func(string text) -> void {
+    }, null, null)
+    janitor.Add(chat.Connect(func(string text) -> void {
         post("chat " .: text)
-    }))
-    sweep.Add(Players.PlayerAdded.Connect(func(Player p) {
+    }), "Disconnect", null)
+    janitor.Add(Players.PlayerAdded.Connect(func(Player p) {
         post("nunca")
-    }))
-    sweep.Add(delay(5.0, func() {
+    }), null, null)
+    janitor.Add(delay(5.0, func() {
         post("nunca")
-    }))
-    sweep.Set("alvo", func() -> void {
+    }), true, null)
+    Lamp lamp = janitor.Add(Lamp { Name = "sala" }, "TurnOff", null)
+    post("devolveu " .: lamp.Name)
+    janitor.Add(func() -> void {
         post("alvo antigo")
-    })
-    sweep.Set("alvo", func() -> void {
+    }, true, "alvo")
+    janitor.Add(func() -> void {
         post("alvo novo")
-    })
+    }, true, "alvo")
+    janitor.Add(Lamp { Name = "rua" }, "TurnOff", 1)
+    Lamp street = janitor.Get(1)
+    post("no índice 1: " .: street.Name .: ", no 2: " .: (janitor.Get(2) == null) .: ", todos: " .: len(janitor.GetAll()))
+    janitor.RemoveNoClean(1).Remove("não existe")
+    janitor.Add(Lamp { Name = "a" }, "TurnOff", "a")
+    janitor.Add(Lamp { Name = "b" }, "TurnOff", "b")
+    janitor.Add(Lamp { Name = "c" }, "TurnOff", "c")
+    janitor.RemoveList({ "a", "b" }).RemoveListNoClean({ "c" })
     chat.Fire("oi")
-    sweep.Clean()
+    janitor.Cleanup()
     chat.Fire("ninguém")
-    post("sobrou " .: len(sweep.Items) .: " " .: chat.Count)
-    Sweep.Sweep inner = {}
+    post("limpando: " .: janitor.CurrentlyCleaning .: ", é janitor: " .: Janitor.Is(janitor) .: " " .: Janitor.Is(chat))
+    << Ligado a uma instância: limpa, e serve de novo.
+    janitor.LinkToInstance(other, false)
+    janitor.LinkToInstance(part, false)
+    janitor.Add(func() -> void {
+        post("a instância foi destruída")
+    }, true, null)
+    other.Destroy()
+    post("a ligação trocada não limpa")
+    part.Destroy()
+    Janitor.Janitor links = janitor.LinkToInstances({ part, other })
+    links.Cleanup()
+    part.Destroy()
+    Janitor.Janitor inner = {}
     inner.Add(func() -> void {
         post("o de dentro")
-    })
-    sweep.Add(inner)
-    sweep.Destroy()
-    sweep.Add(func() -> void {
+    }, true, null)
+    janitor.Add(inner, "Destroy", null)
+    janitor.Destroy()
+    janitor.Add(func() -> void {
         post("atrasado, limpo na hora")
-    })
+    }, true, null)
 }

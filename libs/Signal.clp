@@ -1,14 +1,19 @@
 <<[ Sinais com tipo: um módulo avisa, e quem se conectou recebe.
 
+    A API é a de Signal, de sleitnick (https://github.com/Sleitnick/RbxUtil),
+    que segue a do GoodSignal, de stravant
+    (https://github.com/stravant/goodsignal). O código é do Cluaupp. O que
+    muda está em docs/libs.md.
+
     Signal<T> leva um valor (para levar vários, use um def); Event não leva
     nada. Recebe primeiro quem se conectou primeiro, e cada um roda na própria
     tarefa: um erro ou um wait num deles não atrasa os outros.
 ]>>
-!as Spark
+!as Signal
 
 export def Connection<T> {
     bool Connected = true
-    << Daqui para baixo é do Spark: a lista ligada que o sinal percorre.
+    << Daqui para baixo é interno: a lista ligada que o sinal percorre.
     func<T, void> Handler
     bool IsOnce
     number Order
@@ -26,15 +31,14 @@ export def Connection<T> {
         }
     }
 
-    << O mesmo que Disconnect.
+    << O mesmo que Disconnect: é o que o Janitor chama.
     void Destroy() {
         @Disconnect()
     }
 }
 
 export def Signal<T> {
-    << Quantos estão conectados.
-    number Count
+    << Tudo aqui é interno.
     bool IsDestroyed
     << Quantas conexões já foram feitas: a ordem da próxima.
     number Made
@@ -42,6 +46,8 @@ export def Signal<T> {
     optional<Connection<T>> Last = null
     << As tarefas paradas num Wait.
     array<thread> Waiting
+    << O evento do Roblox de um Wrap.
+    optional<RBXScriptConnection> Source = null
 
     Connection<T> Connect(func<T, void> handler) {
         return @Add(handler, false)
@@ -67,7 +73,6 @@ export def Signal<T> {
         }
         @Last = made
         @Made += 1
-        @Count += 1
         return made
     }
 
@@ -86,7 +91,6 @@ export def Signal<T> {
         } else {
             after.Previous = before
         }
-        @Count -= 1
     }
 
     << Avisa todos. Quem se conectar durante o aviso só recebe o próximo.
@@ -105,28 +109,46 @@ export def Signal<T> {
             }
             item = item.Next
         }
-        @Wake(value)
+        array<thread> waiting = @TakeWaiting()
+        for (thread waiter in waiting) {
+            spawn(waiter, value)
+        }
     }
 
-    void Wake(T value) {
+    << Como o Fire, mas cada um só roda no fim do quadro (Task.defer).
+    void FireDeferred(T value) {
+        optional<Connection<T>> item = @First
+        while (item != null) {
+            if (item.IsOnce) {
+                item.Disconnect()
+            }
+            Task.defer(item.Handler, value)
+            item = item.Next
+        }
+        array<thread> waiting = @TakeWaiting()
+        for (thread waiter in waiting) {
+            Task.defer(waiter, value)
+        }
+    }
+
+    array<thread> TakeWaiting() {
         array<thread> waiting = @Waiting
         if (len(waiting) > 0) {
             @Waiting = {}
-            for (thread waiter in waiting) {
-                spawn(waiter, value)
-            }
         }
+        return waiting
     }
 
     << Para a tarefa até o próximo Fire e devolve o valor dele.
     T Wait() {
         if (@IsDestroyed) {
-            report("Spark: Wait num sinal destruído nunca terminaria")
+            report("Signal: Wait num sinal destruído nunca terminaria")
         }
         push(@Waiting, Coroutine.running())
         return Coroutine.yield()
     }
 
+    << Desconecta todos e cancela quem estava num Wait.
     void DisconnectAll() {
         optional<Connection<T>> item = @First
         while (item != null) {
@@ -134,16 +156,21 @@ export def Signal<T> {
             item.Disconnect()
             item = next
         }
+        array<thread> waiting = @TakeWaiting()
+        for (thread waiter in waiting) {
+            cancel(waiter)
+        }
     }
 
-    << Desconecta todos, cancela quem estava num Wait e não aceita mais ninguém.
+    << Desconecta todos e não aceita mais ninguém.
     void Destroy() {
         @IsDestroyed = true
         @DisconnectAll()
-        for (thread waiter in @Waiting) {
-            cancel(waiter)
+        optional<RBXScriptConnection> source = @Source
+        if (source != null) {
+            source.Disconnect()
+            @Source = null
         }
-        @Waiting = {}
     }
 }
 
@@ -167,6 +194,10 @@ export def Event {
         @Inner.Fire(true)
     }
 
+    void FireDeferred() {
+        @Inner.FireDeferred(true)
+    }
+
     void Wait() {
         @Inner.Wait()
     }
@@ -178,4 +209,19 @@ export def Event {
     void Destroy() {
         @Inner.Destroy()
     }
+}
+
+<< Se o valor é um sinal.
+export bool Is(any object) {
+    return object:is<Signal> or object:is<Event>
+}
+
+<< Um sinal que repete um evento do Roblox (só o primeiro valor dele). O
+<< Destroy solta o evento.
+export template<T> Signal<T> Wrap(any rbxScriptSignal) {
+    Signal<T> made = Signal<T> {}
+    made.Source = rbxScriptSignal.Connect(func(T value) -> void {
+        made.Fire(value)
+    })
+    return made
 }

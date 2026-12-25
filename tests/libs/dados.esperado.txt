@@ -1,122 +1,286 @@
 
-== Spark
+== Signal
 [um 0s] primeiro 1
 [um 0s] uma vez 1
 [um 0s] terceiro 1
 [um 0s] esperou 1
-[um 0s] conectados 2
 [um 0s] terceiro 2
 [um 0s] chegou no meio 2
 [um 0s] terceiro 3
 [um 0s] chegou no meio 3
 ERRO: um defeito
 [um 0s] depois do defeito 3
-[um 0s] depois do Destroy: 0 false
+[um 0s] depois do Destroy: false
 [um 0s] evento
+[um 0s] é sinal: true true false
+[um 0s] antes do adiado
+[um 0s] adiado 1
+[um 0s] adiado uma vez 1
+[um 0s] adiado 2
 
-== Sweep
-[um 0s] alvo antigo
-[um 0s] chat oi
-[um 0s] alvo novo
-[um 0s] Sweep: defeito na limpeza
-[um 0s] limpou 1
-[um 0s] sobrou 0 0
-[um 0s] o de dentro
-[um 0s] atrasado, limpo na hora
+== Janitor
+[um 1s] devolveu sala
+[um 1s] alvo antigo
+[um 1s] no índice 1: rua, no 2: true, todos: 1
+[um 1s] apagou a
+[um 1s] apagou b
+[um 1s] chat oi
+[um 1s] alvo novo
+[um 1s] apagou sala
+[um 1s] Janitor: defeito na limpeza
+[um 1s] limpou 1
+[um 1s] limpando: false, é janitor: true false
+[um 1s] a ligação trocada não limpa
+[um 1s] a instância foi destruída
+[um 1s] o de dentro
+[um 1s] atrasado, limpo na hora
 
 == jogador novo: padrões, e salva ao sair
-[um 10s] Ana abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-   salvo: nil (com trava)
-[um 11s] Ana saindo com 150
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+[um 11s] sinal: entrou Ana
+[um 11s] Ana abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+   salvo: nil (com sessão)
+[um 12s] Ana saindo com 150 (Manual)
+[um 12s] Ana expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+   usuários: {1}
 
 == volta em outro servidor com tudo no lugar
-[dois 12s] Ana abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[dois 13s] Ana abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   sessões: 2 servidor: job-dois
 
 == troca rápida: espera o outro servidor salvar
-[dois 13s] Ana saindo com 200
-[um 14s] Ana abriu: 200 moedas, visto, 2 itens espada:300 espada:300, pontos {-7, -7}, caminho 2 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[dois 14s] Ana saindo com 200 (Manual)
+[dois 14s] Ana expulso: Seus dados foram abertos em outro servidor.
+[um 15s] Ana abriu: 200 moedas, visto, 2 itens espada:300 espada:300, pontos {-7, -7}, caminho 2 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
 
 == sai e volta para o mesmo servidor antes de salvar
-[um 23s] Ana saindo com 250
-[um 23s] Ana abriu: 250 moedas, visto, 3 itens espada:300 espada:300 espada:300, pontos {-7, -7, -7}, caminho 3 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 24s] Ana saindo com 250 (Manual)
+[um 24s] Ana expulso: Seus dados foram abertos em outro servidor.
+[um 24s] Ana abriu: 250 moedas, visto, 3 itens espada:300 espada:300 espada:300, pontos {-7, -7, -7}, caminho 3 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
 
 == salva sozinho a cada 300 segundos
-   salvo: {Coins=12345 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7} Speeds={run=1.5} Title=visto} (com trava)
+   vai salvar
+   salvou 12345 é uma cópia: true
+   salvo: {Coins=12345 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7} Speeds={run=1.5} Title=visto} (com sessão)
 
-== o servidor some com a trava; o novo assume depois de insistir
+== Save e LastSavedData; um salvamento atrasado não passa por cima do novo
+   vai salvar
+   vai salvar
+   ainda não: 12345
+[um 339s] ProfileStore: Players/Player_1: 502: API Services rejected request
+   salvou 600 é uma cópia: true
+   depois: 600 600
+
+== outro servidor pede a sessão: este salva o que tem e solta
+   vai salvar
+   salvou 777 é uma cópia: true
+   vai salvar
+[um 345s] Ana saindo com 777 (External)
+[um 345s] Ana expulso: Seus dados foram abertos em outro servidor.
+   salvou 777 é uma cópia: true
+[dois 349s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   o antigo está ativo: false
+
+== o servidor some com a sessão; o novo assume depois de insistir
    ainda esperando: true
-[dois 383s] Ana abriu: 12345 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
-[um 398s] Ana expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
-   o antigo tenta salvar por cima: false false
-[dois 399s] Ana saindo com 12395
-   salvo: {Coins=12395 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7 -7} Speeds={run=1.5} Title=visto} (sem trava)
+[três 400s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   o novo tem: true
+   o antigo tenta salvar por cima:
+[dois 414s] Ana expulso: Seus dados foram abertos em outro servidor.
+   o antigo está ativo: false
+[três 415s] Ana saindo com 827 (Manual)
+[três 415s] Ana expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=827 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7 -7} Speeds={run=1.5} Title=visto} (sem sessão)
 
-== trava velha: quem parou de renovar perde na hora
-[um 401s] Bia abriu: 5 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[um 402s] Bia saindo com 55
+== dois servidores pedem a mesma sessão: o último pedido vale
+[um 417s] Ana abriu: 827 moedas, visto, 5 itens espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7}, caminho 5 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 419s] Ana saindo com 877 (External)
+[um 419s] Ana expulso: Seus dados foram abertos em outro servidor.
+[três 419s] Ana abriu: 877 moedas, visto, 6 itens espada:300 espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7, -7}, caminho 6 3/-4 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[dois 423s] Ana expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   dois: false três: true
+[três 439s] Ana saindo com 927 (Manual)
+[três 439s] Ana expulso: Seus dados foram abertos em outro servidor.
+
+== sessão velha: quem parou de renovar perde na hora
+[um 441s] Bia abriu: 5 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 442s] Bia saindo com 55 (Manual)
+[um 442s] Bia expulso: Seus dados foram abertos em outro servidor.
 
 == DataStore instável: tenta de novo
-[um 409s] Caio abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[um 413s] Caio saindo com 150
-[um 413s] Keep: Player_3: 502: API Services rejected request
-[um 414s] Keep: Player_3: 502: API Services rejected request
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+[um 443s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 445s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 449s] Caio abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 453s] Caio saindo com 150 (Manual)
+[um 453s] Caio expulso: Seus dados foram abertos em outro servidor.
+[um 453s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 454s] ProfileStore: Players/Player_3: 502: API Services rejected request
+   estado crítico: true true
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
-== DataStore fora do ar: expulsa e não escreve nada
-[um 476s] Keep: Player_3: 502: API Services rejected request
-[um 476s] Caio expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+== DataStore fora do ar: não escreve nada, e desiste quando o jogador sai
+[um 463s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 465s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 469s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 475s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 483s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 494s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 504s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 514s] ProfileStore: Players/Player_3: 502: API Services rejected request
+   esperando: true
+[um 524s] Caio expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   parou de tentar: true
+[um 598s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 600s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 604s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 610s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 619s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 629s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 639s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 649s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 659s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 670s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 680s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 690s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 700s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 710s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+   OnError: Players 502: API Services rejected request
+[um 720s] ProfileStore: Players/sem Cancel: a sessão não abriu a tempo
+   OnError: Players a sessão não abriu a tempo
+   sem Cancel desiste: nil
    intacto: true
+   estado crítico: false false
 
 == dado de outro tipo: não abre, e fica como estava
-[um 483s] Keep: Player_4: PlayerData.Coins: esperava um número, veio string
-[um 483s] Duda expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
-   salvo: {Coins=muitas Title=x} (sem trava)
+[um 888s] ProfileStore: Players/Player_4: PlayerData.Coins: esperava um número, veio string
+[um 888s] Duda expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   salvo: {Coins=muitas Title=x} (sem sessão)
 
-== dado que não é do Keep
-[um 488s] Keep: Player_5: não foi salvo pelo Keep
-[um 488s] Edu expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+== dado que não é do ProfileStore
+[um 893s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
+[um 893s] Edu expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 898s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
+[um 898s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
+   MessageAsync e GetAsync também não: false nil
    intacto: {coins=3}
 
 == fora da faixa, campo que falta e enum que não existe
-[um 493s] Fabi abriu: 2147483647 moedas, novo, 2 itens a:0 b:1, pontos {32767, 1}, caminho 0, novato, casa 5.0
-[um 494s] Fabi saindo com -2147483599
-[um 494s] Keep: Player_7: PlayerData.Rank: Rank não tem Deus
-[um 494s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 900s] Fabi abriu: 2147483647 moedas, novo, 2 itens a:0 b:1, pontos {32767, 1}, caminho 0, novato, casa 5.0
+[um 901s] Fabi saindo com -2147483599 (Manual)
+[um 901s] Fabi expulso: Seus dados foram abertos em outro servidor.
+[um 901s] ProfileStore: Players/Player_7: PlayerData.Rank: Rank não tem Deus
+[um 901s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
 == NaN não é salvo: fica o último que deu certo
-[um 495s] Hugo abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[um 496s] Hugo saindo com 150
-[um 497s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
-[um 498s] Hugo saindo com 200
-[um 498s] Keep: Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem trava)
+[um 902s] Hugo abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 903s] Hugo saindo com 150 (Manual)
+[um 903s] Hugo expulso: Seus dados foram abertos em outro servidor.
+[um 904s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 905s] Hugo saindo com 200 (Manual)
+[um 905s] ProfileStore: Players/Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
+[um 905s] Hugo expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
 == formato novo: os passos rodam uma vez, e a versão velha não abre
-[três 499s] Íris abriu: 70 moedas, passo 2, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 500s] Íris saindo com 120
-[três 501s] Íris abriu: 120 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
-[três 502s] Íris saindo com 170
+[quatro 906s] Íris abriu: 70 moedas, passo 2, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 907s] Íris saindo com 120 (Manual)
+[quatro 907s] Íris expulso: Seus dados foram abertos em outro servidor.
+[quatro 908s] Íris abriu: 120 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[quatro 909s] Íris saindo com 170 (Manual)
+[quatro 909s] Íris expulso: Seus dados foram abertos em outro servidor.
    versão 2
-[um 503s] Keep: Player_9: foi salvo por uma versão mais nova do jogo
-[um 503s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 910s] ProfileStore: Players/Player_9: foi salvo por uma versão mais nova do jogo
+[um 910s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
-== sai antes de os dados chegarem: não deixa trava
-   salvo: nil (sem trava)
+== sai antes de os dados chegarem: não deixa sessão
+[um 919s] Joca expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+   salvo: nil (sem sessão)
+
+== mensagens: chegam com o profile aberto ou fechado, até alguém cuidar
+   fechado: true
+[um 927s] Lia abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+   viu e não cuidou: 10
+   recebeu: 10 160
+   viu e não cuidou: 20
+   recebeu: 20 180
+   aberto em outro servidor: true
+[um 931s] Lia saindo com 180 (Manual)
+[um 931s] Lia expulso: Seus dados foram abertos em outro servidor.
+   sobrou: 0 180
+
+== ler sem abrir, SetAsync e versões antigas
+[um 932s] Lia abriu: 180 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   nada salvo: nil
+   leu: 180 false job-um
+[um 936s] Lia expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=5000 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+   sessão do outro: true
+   versão com 5000
+   versão com 180
+   versão com 180
+   versão com 160
+[um 943s] Noa abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+   SetAsync numa sessão: false ProfileStore: SetAsync é só para o profile de um GetAsync ou de um VersionQuery
+   RemoveAsync: true nil
+
+== Steal toma a sessão sem esperar
+   no dois: true no um: true
+[um 946s] Noa expulso: Seus dados foram abertos em outro servidor.
+   no um, avisado: true
+   depois do EndSession: false nil
+
+== Mock: outra memória, nada no DataStore
+   salvo no Mock: 42 chamadas: 0 true
+
+== Studio sem acesso ao DataStore: funciona, só na memória
+[studio 951s] ProfileStore: sem acesso ao DataStore (NoAccess): nada do que mudar neste teste fica salvo
+[studio 951s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[studio 952s] Rui saindo com 150 (Manual)
+[studio 952s] Rui expulso: Seus dados foram abertos em outro servidor.
+[studio 953s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   NoAccess chamadas: 0
+[studio 954s] ProfileStore: sem acesso ao DataStore (NoInternet): nada do que mudar neste teste fica salvo
+[studio 954s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[studio 955s] Rui saindo com 150 (Manual)
+[studio 955s] Rui expulso: Seus dados foram abertos em outro servidor.
+[studio 956s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+   NoInternet chamadas: 0
+
+== SetConstant
+   nome errado: false ProfileStore: não existe a constante AUTO
 
 == o servidor fecha: todos salvos antes de terminar
-[três 519s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 519s] P21 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 519s] P22 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 519s] P23 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 519s] P24 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[três 520s] P23 saindo com 150
-[três 520s] P24 saindo com 150
-[três 520s] P21 saindo com 150
-[três 520s] P20 saindo com 150
-[três 520s] P22 saindo com 150
-[três 520s] Keep: Player_23: 502: API Services rejected request
-[três 520s] Keep: Player_24: 502: API Services rejected request
-[três 520s] Keep: Player_21: 502: API Services rejected request
-   três fechou em 1.5s, faltando 0
-   os 5 estão salvos e sem trava
+[quatro 957s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 957s] P21 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 957s] P22 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 957s] P23 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 957s] P24 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 958s] P24 saindo com 150 (Shutdown)
+[quatro 958s] P24 expulso: Seus dados foram abertos em outro servidor.
+[quatro 958s] P23 saindo com 150 (Shutdown)
+[quatro 958s] P23 expulso: Seus dados foram abertos em outro servidor.
+[quatro 958s] P20 saindo com 150 (Shutdown)
+[quatro 958s] P20 expulso: Seus dados foram abertos em outro servidor.
+[quatro 958s] P22 saindo com 150 (Shutdown)
+[quatro 958s] P22 expulso: Seus dados foram abertos em outro servidor.
+[quatro 958s] P21 saindo com 150 (Shutdown)
+[quatro 958s] P21 expulso: Seus dados foram abertos em outro servidor.
+[quatro 958s] ProfileStore: Players/Player_24: 502: API Services rejected request
+[quatro 958s] ProfileStore: Players/Player_23: 502: API Services rejected request
+[quatro 958s] ProfileStore: Players/Player_20: 502: API Services rejected request
+   quatro fechou em 1.5s, faltando 0
+   os 5 estão salvos e sem sessão
+   depois de fechar não abre: true nil
