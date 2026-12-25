@@ -13,6 +13,7 @@ link "pkg:clpp/lexer/token.clp" as TokenModule
 link "pkg:clpp/lexer/lexer.clp" as Lexing
 link "pkg:clpp/parser/parser.clp" as Parsing
 link "../flare/parse.clp" as Flare
+link "../emit/names.clp" as Names
 
 const string WORD = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 
@@ -49,6 +50,14 @@ export def Unit {
     dictionary<string, string> Roblox
     << Um contrato .flare: Module é a tradução dele para CL++.
     optional<Flare.Contract> Contract = null
+    << Um .luau ou .lua que já existia (Fusion, React...): ninguém o traduz, e
+    << para a CL++ ele é `any`. Só o texto dele interessa.
+    bool IsLuau
+    string Source
+    << As funções que o próprio módulo declara com `:` (`function Loja:Abrir()`).
+    dictionary<string, bool> Methods
+    << Os links deste arquivo que são módulos Luau.
+    dictionary<string, bool> LuauLinks
 }
 
 << Módulos da biblioteca padrão com código em CL++ que servem no Roblox.
@@ -61,6 +70,23 @@ bool Exists(string path) {
         return false
     }
     return false
+}
+
+export bool IsLuauFile(string path) {
+    return Text.endsWith(path, ".luau") or Text.endsWith(path, ".lua")
+}
+
+<< O arquivo Luau que um link pede: ele mesmo, ou o init da pasta ("": nenhum).
+string LuauOf(string path) {
+    if (IsLuauFile(path)) {
+        return path
+    }
+    for (string name in array<string>("init.luau", "init.lua")) {
+        if (Exists(path .: "/" .: name)) {
+            return path .: "/" .: name
+        }
+    }
+    return ""
 }
 
 << `pkg:nome/arquivo.clp`: em clpp_packages, ao lado do clpp.toml mais perto.
@@ -137,6 +163,26 @@ export string Stem(string path) {
         return name[0 .. len(name) - 4]
     }
     return name
+}
+
+<< Os métodos do que o módulo devolve: em `return Loja`, os `function Loja:X(`.
+dictionary<string, bool> MethodsIn(string source) {
+    array<string> lines = Text.split(Text.replace(source, "\r", ""), "\n")
+    string owner = ""
+    for (string line in lines) {
+        if (Text.startsWith(line, "return ")) {
+            owner = Text.split(Text.trim(line[7 .. len(line)]), " ")[0]
+        }
+    }
+    dictionary<string, bool> methods = {}
+    string start = "function " .: owner .: ":"
+    for (string line in lines) {
+        number open = Text.indexOf(line, "(")
+        if (owner != "" and Text.startsWith(line, start) and open > 0) {
+            methods[Text.trim(Text.split(line[len(start) .. len(line)], "(")[0])] = true
+        }
+    }
+    return methods
 }
 
 << As diretivas do Cluaupp (`!server`...) não são da CL++: viram comentário
@@ -246,6 +292,49 @@ def Loader {
         return id
     }
 
+    << Um módulo Luau entra sem passar pelo parser.
+    number LoadLuau(string path, string from) {
+        if (find(@Known, path)) {
+            return @Known[path]
+        }
+        if (not Exists(path)) {
+            push(@Result.Errors, from .: ": arquivo não encontrado: " .: path)
+            return -1
+        }
+        string source = ""
+        try {
+            source = Fs.read(path)
+        } catch {
+            push(@Result.Errors, from .: ": não deu para ler " .: path .: ": ele precisa ser um texto em UTF-8")
+            return -1
+        }
+        string file = path[Text.lastIndexOf(path, "/") + 1 .. len(path)]
+        string name = file[0 .. Text.lastIndexOf(file, ".")]
+        string mode = "module"
+        for (string side in array<string>("server", "client")) {
+            if (Text.endsWith(name, "." .: side)) {
+                mode = side
+                name = name[0 .. len(name) - len(side) - 1]
+            }
+        }
+        if (name == "init" and Folder(path) != "") {
+            << O Rojo dá ao init o nome da pasta.
+            name = Folder(path)
+            name = name[Text.lastIndexOf(name, "/") + 1 .. len(name)]
+        }
+        number id = len(@Result.Units)
+        @Known[path] = id
+        Unit unit = Unit {
+            Id = id, Path = path, Name = name, Mode = mode, Side = "shared", IsScript = mode != "module",
+            Module = Ast.Module { Name = name }, IsLuau = true, Source = source, Methods = MethodsIn(source)
+        }
+        if (unit.IsScript) {
+            unit.Side = mode
+        }
+        push(@Result.Units, unit)
+        return id
+    }
+
     << "mensagem at 3:5" -> "arquivo:3: mensagem".
     string Place(string path, string message) {
         number at = Text.lastIndexOf(message, " at ")
@@ -310,9 +399,28 @@ def Loader {
         if (Text.startsWith(target, "pkg:")) {
             file = PackageFile(target, Folder(unit.Path))
         }
-        number id = @Load(file, where)
+        string luau = LuauOf(file)
+        number id = -1
+        if (luau != "") {
+            id = @LoadLuau(luau, where)
+        } else if (not Text.endsWith(file, ".clp") and not Text.endsWith(file, ".flare") and Exists(file)) {
+            push(@Result.Errors, where .: ": " .: file .: " não tem um init.luau: ligue um arquivo de dentro dela")
+        } else {
+            id = @Load(file, where)
+        }
         if (id < 0) {
             return
+        }
+        if (@Result.Units[id].IsLuau and node.Name == "") {
+            << O checker leria o arquivo atrás do nome: ele fica pronto aqui.
+            node.Name = @Result.Units[id].Name
+            if (not Names.IsIdentifier(node.Name)) {
+                push(@Result.Errors, where .: ": '" .: node.Name .: "' não serve de nome: escreva link \"" .: target .: "\" as Nome")
+                return
+            }
+        }
+        if (@Result.Units[id].IsLuau) {
+            unit.LuauLinks[node.Name] = true
         }
         string alias = node.Name
         if (alias == "") {
@@ -334,7 +442,11 @@ export Program Load(string path) {
 export Program LoadAll(array<string> paths) {
     Loader loader = Loader { Result = Program {} }
     for (string path in paths) {
-        loader.Load(Normalize(path), path)
+        if (IsLuauFile(path)) {
+            loader.LoadLuau(Normalize(path), path)
+        } else {
+            loader.Load(Normalize(path), path)
+        }
     }
     return loader.Result
 }

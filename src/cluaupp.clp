@@ -95,6 +95,9 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
         return errors
     }
     for (Frontend.Unit unit in program.Units) {
+        if (unit.IsLuau) {
+            continue
+        }
         for (string error in Rules.Check(unit)) {
             push(errors, error)
         }

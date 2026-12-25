@@ -97,6 +97,11 @@ export def Output {
     array<string> Errors
 }
 
+<< Um valor que a CL++ não conhece: o que se lê dele também não.
+bool IsAny(string type) {
+    return Types.Strip(type) == "any"
+}
+
 def Emitter {
     Frontend.Program Program
     Frontend.Unit Unit
@@ -271,6 +276,9 @@ def Emitter {
             string alias = name[0 .. dot]
             if (alias == "Enum" and find(@Api.Enums, name[dot + 1 .. len(name)])) {
                 return "rbx$" .: name
+            }
+            if (find(unit.LuauLinks, alias)) {
+                return "any"
             }
             if (find(unit.Links, alias)) {
                 return unit.Links[alias] .: "$" .: name[dot + 1 .. len(name)]
@@ -1317,6 +1325,9 @@ def Emitter {
         optional<Frontend.Unit> linked = @LinkOf(node)
         if (linked != null) {
             string type = ""
+            if (linked.IsLuau) {
+                type = "any"
+            }
             optional<Ast.Node> result = linked.Result
             if (result != null) {
                 type = @TypeIn(linked, result)
@@ -1389,6 +1400,7 @@ def Emitter {
             "string" => return "string"
             "array" => return Types.Arg(plain, 0)
             "dictionary" => return Types.Arg(plain, 1)
+            "any" => return "any"
             _ => {}
         }
         return ""
@@ -1456,7 +1468,7 @@ def Emitter {
             return @Make(known.Name .: "." .: node.Name, P_PREFIX, @ApiType(known.Members[node.Name].Type))
         }
         optional<Frontend.Unit> unit = @LinkOf(owner)
-        if (unit != null) {
+        if (unit != null and not unit.IsLuau) {
             @CheckLinked(node, unit)
             string type = ""
             if (find(unit.Globals, node.Name)) {
@@ -1473,6 +1485,9 @@ def Emitter {
         @CheckMember(node, target.Type, found)
         if (found.Kind == "method") {
             @Error(node, "o método '" .: node.Name .: "' só pode ser chamado, não guardado")
+        }
+        if (IsAny(target.Type)) {
+            found.Type = "any"
         }
         return Ex {
             Code = @Wrap(target, P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
@@ -1809,12 +1824,25 @@ def Emitter {
             if (native != "") {
                 return @Native(node, native, callee.Name, @Arguments(node, {}))
             }
-            if (@LinkOf(callee.Children[0]) == null) {
+            optional<Frontend.Unit> linked = @LinkOf(callee.Children[0])
+            if (linked != null and linked.IsLuau) {
+                string mark = "."
+                if (find(linked.Methods, callee.Name)) {
+                    mark = ":"
+                }
+                return @Make(@Expression(callee.Children[0], "").Code .: mark .: Names.Member(callee.Name) .: "(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "any")
+            }
+            if (linked == null) {
                 Ex owner = @Expression(callee.Children[0], "")
                 Found found = @Member(owner.Type, callee.Name)
                 @CheckMember(callee, owner.Type, found)
                 if (found.Kind == "") {
                     found.Kind = @GuessKind(callee.Name)
+                    if (@IsLuauPath(callee.Children[0])) {
+                        found.Kind = "field"
+                    } else if (IsAny(owner.Type)) {
+                        found.Kind = "method"
+                    }
                 }
                 string mark = "."
                 string result = ""
@@ -1826,6 +1854,9 @@ def Emitter {
                 } else {
                     values = @Arguments(node, Types.Args(found.Type))
                     result = @ResultType(found.Type, values)
+                }
+                if (IsAny(owner.Type)) {
+                    result = "any"
                 }
                 if (@IsInstance(owner.Type) and found.Kind == "method") {
                     if (result == "any") {
@@ -1842,7 +1873,21 @@ def Emitter {
         }
         Ex function = @Expression(callee, "")
         array<Ex> values = @Arguments(node, Types.Args(function.Type))
+        if (IsAny(function.Type)) {
+            return @Make(@Wrap(function, P_PREFIX) .: "(" .: @Join(values) .: ")", P_PREFIX, "any")
+        }
         return @Make(@Wrap(function, P_PREFIX) .: "(" .: @Join(values) .: ")", P_PREFIX, @ResultType(function.Type, values))
+    }
+
+    << `React.Children`, de `React.Children.map(...)`: um grupo de funções do
+    << módulo, e não um objeto.
+    bool IsLuauPath(Ast.Node node) {
+        Ast.Node root = node
+        while (root.Kind == Ast.NodeKind::MemberExpression and root.Name != "[]") {
+            root = root.Children[0]
+        }
+        optional<Frontend.Unit> linked = @LinkOf(root)
+        return linked != null and linked.IsLuau
     }
 
     << Sem o tipo do dono: é método se algum def do programa tem um com esse nome.

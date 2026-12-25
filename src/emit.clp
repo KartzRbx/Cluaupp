@@ -21,6 +21,10 @@ if (Env.has("CLUAUPP_API")) {
 }
 if (len(errors) == 0) {
     for (Frontend.Unit unit in program.Units) {
+        if (unit.IsLuau) {
+            Fs.write(folder .: "/u" .: unit.Id .: ".luau", unit.Source)
+            continue
+        }
         Emitter.Options settings = Emitter.Options { IsChecked = len(given) > 2, RuntimePath = "\"./Clpp\"" }
         for (string alias in unit.Links) {
             settings.Requires[alias] = "\"./u" .: unit.Links[alias] .: "\""
