@@ -6,6 +6,24 @@
 
 link @clpp.text as Text
 
+<< Propriedades que podem estar vazias: o dump não conta, mas o Luau sabe.
+const array<string> NULLABLE = {
+    "ActiveController", "Adornee", "Attachment0", "Attachment1", "Character", "ClimbSensor", "GroundSensor", "Occupant",
+    "Parent", "Part0", "Part1", "PrimaryPart", "ReplicationFocus", "RootPart", "SelectedObject", "SensedPart",
+    "SoundGroup", "Team", "WalkToPart"
+}
+
+<< O dump só diz "uma lista de Instance".
+const dictionary<string, string> LISTS = {
+    ["GetPlayers"] = "Player",
+    ["GetTeams"] = "Team",
+    ["GetPartBoundsInBox"] = "BasePart",
+    ["GetPartBoundsInRadius"] = "BasePart",
+    ["GetPartsInPart"] = "BasePart",
+    ["GetTouchingParts"] = "BasePart",
+    ["GetConnectedParts"] = "BasePart"
+}
+
 export def Member {
     << "property", "method", "event", "callback", "static", "function".
     string Kind
@@ -110,6 +128,12 @@ export def Model {
             }
             if (from == 3) {
                 member.Type = words[2]
+                if (member.Type == "array<Instance>" and find(LISTS, member.Name)) {
+                    member.Type = "array<" .: LISTS[member.Name] .: ">"
+                }
+                if (member.Kind == "property" and found.Kind == "class" and (find(NULLABLE, member.Name) >= 0 or (name == "ObjectValue" and member.Name == "Value"))) {
+                    member.Type = "optional<" .: words[2] .: ">"
+                }
             }
             member.Params = words[from .. len(words)]
             found.Members[member.Name] = member

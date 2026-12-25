@@ -5,3 +5,7 @@ export def Item {
 number Secreto() {
     return 1
 }
+
+def Oculto {
+    number Id
+}

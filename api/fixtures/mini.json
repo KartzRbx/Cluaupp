@@ -5,6 +5,8 @@
 {"Name": "Instance", "Superclass": "Object", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "Name", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},
  {"MemberType": "Property", "Name": "Parent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Instance"}},
+ {"MemberType": "Function", "Name": "GetPropertyChangedSignal", "Security": "None", "Parameters": [{"Name": "property", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptSignal"}},
+ {"MemberType": "Function", "Name": "IsDescendantOf", "Security": "None", "Parameters": [{"Name": "ancestor", "Type": {"Category": "Class", "Name": "Instance"}}], "ReturnType": {"Category": "Primitive", "Name": "bool"}},
  {"MemberType": "Event", "Name": "Destroying", "Security": "None", "Parameters": []},
  {"MemberType": "Function", "Name": "Destroy", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Function", "Name": "Clone", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Class", "Name": "Instance"}},
@@ -22,8 +24,10 @@
  {"MemberType": "Property", "Name": "Material", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Enum", "Name": "Material"}},
  {"MemberType": "Event", "Name": "Touched", "Security": "None", "Parameters": [{"Name": "otherPart", "Type": {"Category": "Class", "Name": "BasePart"}}]}]},
 {"Name": "Part", "Superclass": "BasePart", "Members": []},
-{"Name": "Model", "Superclass": "Instance", "Members": []},
-{"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": []},
+{"Name": "Model", "Superclass": "Instance", "Members": [
+ {"MemberType": "Property", "Name": "PrimaryPart", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "BasePart"}}]},
+{"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "GetPartBoundsInRadius", "Security": "None", "Parameters": [{"Name": "position", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "radius", "Type": {"Category": "Primitive", "Name": "float"}}], "ReturnType": {"Category": "DataType", "Name": "Instances"}}]},
 {"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Function", "Name": "BindToClose", "Security": "None", "Parameters": [{"Name": "function", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
 {"Name": "GlobalDataStore", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
@@ -38,11 +42,13 @@
  {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
 {"Name": "Player", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Character", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Model"}},
  {"MemberType": "Property", "Name": "UserId", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "int64"}},
  {"MemberType": "Function", "Name": "Kick", "Security": "None", "Parameters": [{"Name": "message", "Default": "", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Event", "Name": "CharacterAdded", "Security": "None", "Parameters": [{"Name": "character", "Type": {"Category": "Class", "Name": "Model"}}]}]},
 {"Name": "Players", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Property", "Name": "LocalPlayer", "Tags": ["ReadOnly"], "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "Player"}},
+ {"MemberType": "Function", "Name": "GetPlayerFromCharacter", "Security": "None", "Parameters": [{"Name": "character", "Type": {"Category": "Class", "Name": "Model"}}], "ReturnType": {"Category": "Class", "Name": "Player"}},
  {"MemberType": "Function", "Name": "GetPlayers", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "Instances"}},
  {"MemberType": "Event", "Name": "PlayerRemoving", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}]},
  {"MemberType": "Function", "Name": "GetUserThumbnailAsync", "Security": "None", "Parameters": [{"Name": "userId", "Type": {"Category": "Primitive", "Name": "int64"}}], "ReturnType": [{"Category": "DataType", "Name": "Content"}, {"Category": "Primitive", "Name": "bool"}]},

@@ -43,6 +43,8 @@ def Ex {
     string Value
     << Nunca negativo: pode usar `//` e `%` do Luau direto.
     bool Positive
+    << Uma propriedade da Roblox que pode ser nil (Parent), sem um teste antes.
+    bool MayBeNull
 }
 
 def Field {
@@ -338,7 +340,7 @@ def Emitter {
     }
 
     Found ApiMember(string type, string name) {
-        if (Types.Base(type) == "signal") {
+        if (Types.Base(type) == "signal" or @RobloxName(type) == "RBXScriptSignal") {
             return @SignalMember(type, name)
         }
         optional<Api.Member> member = @Api.Find(@RobloxName(type), name)
@@ -347,6 +349,11 @@ def Emitter {
         }
         if (member.Kind == "event") {
             return Found { Kind = "field", Type = "signal<" .: Text.join(@ApiTypes(member.Params), ",") .: ">" }
+        }
+        if (member.Type == "RBXScriptSignal") {
+            << part.GetPropertyChangedSignal("Position"): um evento como os outros.
+            string given = Text.startsWith(name, "GetInstance") ? "rbx$Instance" : ""
+            return Found { Kind = "method", Type = "signal<" .: given .: ">", Params = @ApiTypes(member.Params) }
         }
         string kind = "field"
         if (member.Kind == "method") {
@@ -1069,6 +1076,59 @@ def Emitter {
         return @PlaceCode(place) .: " = " .: value
     }
 
+    << `hit.Parent.Name`: o Luau quer saber que o Parent existe. Se não existir,
+    << é um erro rodando, como na CL++.
+    Ex Present(Ex value) {
+        if (not value.MayBeNull) {
+            return value
+        }
+        string type = Types.Strip(value.Type)
+        return @Make(value.Code .: " :: " .: @RobloxName(type), P_CAST, type)
+    }
+
+    << `Model m = part.Parent`: o Luau só aceita uma classe mais específica com
+    << uma conversão. Numa optional, o que não é da classe vira nil.
+    Ex AsClass(Ex value, string type) {
+        string given = @RobloxName(value.Type)
+        string wanted = @RobloxName(type)
+        bool narrower = given != wanted and @Api.IsA(wanted, given)
+        if (Types.IsOptional(type)) {
+            if (narrower) {
+                return @Make(@Runtime("cast") .: "(" .: value.Code .: ", " .: Names.Quote(wanted) .: ") :: " .: wanted .: "?", P_CAST, type)
+            }
+        } else if (narrower or value.MayBeNull) {
+            return @Make(@Wrap(value, P_LITERAL) .: " :: " .: wanted, P_CAST, type)
+        }
+        return value
+    }
+
+    bool IsArrayOfInstances(string type) {
+        string plain = Types.Strip(type)
+        return Types.Base(plain) == "array" and @IsInstance(Types.Arg(plain, 0))
+    }
+
+    << `c.PrimaryPart`, para lembrar o que um teste já provou.
+    string PathOf(Ast.Node node) {
+        if (node.Kind == Ast.NodeKind::IdentifierExpression) {
+            return node.Name
+        }
+        if (node.Kind == Ast.NodeKind::ThisExpression) {
+            return "@"
+        }
+        if (node.Kind == Ast.NodeKind::MemberExpression and node.Name != "[]") {
+            string owner = @PathOf(node.Children[0])
+            if (owner != "") {
+                return owner .: "." .: node.Name
+            }
+        }
+        return ""
+    }
+
+    bool IsProved(Ast.Node node) {
+        string path = @PathOf(node)
+        return path != "" and @IsLocal(path)
+    }
+
     << Um valor já no formato do lugar onde ele vai ficar.
     Ex Fit(Ast.Node node, string wanted) {
         return @Convert(@Expression(node, wanted), wanted)
@@ -1494,8 +1554,8 @@ def Emitter {
             @Error(node, "o método '" .: node.Name .: "' só pode ser chamado, não guardado")
         }
         return Ex {
-            Code = @Wrap(target, P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
-            Positive = Types.IsUnsigned(found.Type)
+            Code = @Wrap(@Present(target), P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
+            Positive = Types.IsUnsigned(found.Type), MayBeNull = Types.IsOptional(found.Type) and @IsInstance(target.Type) and not @IsProved(node)
         }
     }
 
@@ -1548,6 +1608,15 @@ def Emitter {
     Ex Convert(Ex value, string type) {
         if (@DefOf(Types.Strip(type)) != null and @DefOf(Types.Strip(value.Type)) != null and value.Prec != P_CAST and not @Inherits(Types.Strip(value.Type), Types.Strip(type))) {
             << A CL++ já conferiu; para o Luau são dois tipos sem relação.
+            return @Make(@Wrap(value, P_LITERAL) .: " :: any", P_CAST, type)
+        }
+        if (value.Prec != P_CAST and @IsInstance(type) and @IsInstance(value.Type)) {
+            return @AsClass(value, type)
+        }
+        string item = Types.Arg(Types.Strip(type), 0)
+        string other = Types.Arg(Types.Strip(value.Type), 0)
+        if (item != other and @IsArrayOfInstances(type) and @IsArrayOfInstances(value.Type) and value.Prec != P_CAST) {
+            << params.FilterDescendantsInstances = parts: { BasePart } não é { Instance }.
             return @Make(@Wrap(value, P_LITERAL) .: " :: any", P_CAST, type)
         }
         string wanted = @PackKind(type)
@@ -1829,7 +1898,7 @@ def Emitter {
                 return @Native(node, native, callee.Name, @Arguments(node, {}))
             }
             if (@LinkOf(callee.Children[0]) == null) {
-                Ex owner = @Expression(callee.Children[0], "")
+                Ex owner = @Present(@Expression(callee.Children[0], ""))
                 Found found = @Member(owner.Type, callee.Name)
                 @CheckMember(callee, owner.Type, found)
                 if (found.Kind == "") {
@@ -3089,6 +3158,9 @@ def Emitter {
             }
         } else if (not holds) {
             return
+        }
+        if (subject.Kind == Ast.NodeKind::MemberExpression and @PathOf(subject) != "") {
+            @Declare(@PathOf(subject), "proved")
         }
         if (subject.Kind != Ast.NodeKind::IdentifierExpression) {
             return

@@ -4,6 +4,7 @@
 ]>>
 !as Rules
 
+link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "pkg:clpp/checker/jumps.clp" as Jumps
 link "pkg:clpp/checker/structure.clp" as Structure
@@ -67,5 +68,40 @@ export array<string> CheckLinks(Frontend.Program program, Frontend.Unit unit) {
             push(errors, Place(unit, place .: target.Path .: " é " .: where .: ": " .: who .: " não enxerga"))
         }
     }
+    for (Ast.Node node in unit.Module.Declarations) {
+        CheckTypes(program, unit, node, errors)
+    }
     return errors
+}
+
+<< `Enemies.Enemy boss`: o tipo do outro arquivo precisa de export, como uma
+<< função. Sem ele o Luau não acha o tipo.
+void CheckTypes(Frontend.Program program, Frontend.Unit unit, Ast.Node node, array<string> errors) {
+    string written = node.TypeName
+    if (node.Kind == Ast.NodeKind::DefDeclaration) {
+        written = node.Value
+    } else if (node.Kind == Ast.NodeKind::ObjectConstruction and node.Children[0].Kind == Ast.NodeKind::MemberExpression) {
+        written = node.Children[0].Children[0].Name .: "." .: node.Children[0].Name
+    }
+    if (Text.contains(written, ".")) {
+        for (string mark in { "<", ">", ",", "|" }) {
+            written = Text.replace(written, mark, " ")
+        }
+        for (string word in Text.split(written, " ")) {
+            array<string> path = Text.split(word, ".")
+            if (len(path) != 2 or not find(unit.Links, path[0])) {
+                continue
+            }
+            Frontend.Unit target = program.Units[unit.Links[path[0]]]
+            for (dictionary<string, Ast.Node> types in { target.Defs, target.Enums, target.Aliases }) {
+                string line = Place(unit, Frontend.LineOf(unit, node) .: ": '" .: path[1] .: "' de " .: target.Name .: " não tem export")
+                if (find(types, path[1]) and not types[path[1]].IsExported and find(errors, line) < 0) {
+                    push(errors, line)
+                }
+            }
+        }
+    }
+    for (Ast.Node child in node.Children) {
+        CheckTypes(program, unit, child, errors)
+    }
 }

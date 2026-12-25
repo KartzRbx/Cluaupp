@@ -1,0 +1,35 @@
+a
+b
+c
+{}
+d
+e
+1
+2
+3
+{}
+1
+2
+4
+5
+9
+9
+{1, 2, 9, 9, 9, 9, 9, 9, 1, 2, 9, 9, 9, 9, 9, 9}
+um 1
+dois 1
+dois 2
+1
+2
+3
+Outer::In(Late::X)
+Outer::Many({Late::X, Late::Y(2.0)})
+Outer::Me({Outer::None, Outer::In(Late::Y(1.0))})
+0 1 -1
+true false
+0
+2
+{Late::Y(1.0), Late::X}
+-1
+pequeno
+1.0
+x
