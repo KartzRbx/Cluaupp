@@ -1,8 +1,0 @@
-{
-	"unwantedRecommendations": [
-		"ms-vscode.cpptools"
-	],
-	"recommendations": [
-		"kartzdev.cluaupp-flare"
-	]
-}

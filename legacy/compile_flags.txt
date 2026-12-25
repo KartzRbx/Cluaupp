@@ -1,8 +1,0 @@
--xc++
--std=c++20
--ferror-limit=0
--Iinclude
--Itemplates/game/src
--Iexamples/game/src
--include
-include/cluaupp/roblox.hpp
