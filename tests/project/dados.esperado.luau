@@ -180,7 +180,12 @@ const Sweep = require(game:GetService("ReplicatedStorage").Cluaupp.Sweep)
 
 ----- Definitions -----
 const function TestSpark()
-	local coins: Spark.Signal<number> = setmetatable({ Count = 0, IsDestroyed = false, Made = 0, Waiting = {} }, Spark.Signal) :: any
+	local coins: Spark.Signal<number> = setmetatable({
+		Count = 0,
+		IsDestroyed = false,
+		Made = 0,
+		Waiting = {},
+	}, Spark.Signal) :: any
 	local first = coins:Connect(function(n: number)
 		print(`primeiro {n}`)
 	end)
@@ -225,7 +230,12 @@ end
 
 const function TestSweep()
 	local sweep: Sweep.Sweep = setmetatable({ Items = {}, Named = {}, IsDestroyed = false }, Sweep.Sweep) :: any
-	local chat: Spark.Signal<string> = setmetatable({ Count = 0, IsDestroyed = false, Made = 0, Waiting = {} }, Spark.Signal) :: any
+	local chat: Spark.Signal<string> = setmetatable({
+		Count = 0,
+		IsDestroyed = false,
+		Made = 0,
+		Waiting = {},
+	}, Spark.Signal) :: any
 	sweep:Add(function()
 		print("limpou 1")
 	end)

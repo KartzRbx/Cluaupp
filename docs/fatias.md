@@ -4,14 +4,14 @@ As etapas de `plano.md` cortadas em pedaços pequenos. Regra: uma fatia só é
 marcada como feita quando o teste da última coluna passa. Quem retoma o
 trabalho começa pela primeira sem marca.
 
-F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
+F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
 | F01 | Ponte com o front-end da CL++ (`src/clpp/`) | 1 | lê e analisa um `.clp` | sim |
 | F02 | `cluaupp check` com arquivo ou pasta | 1 | erro de sintaxe com linha | sim |
 | F03 | Regras do alvo: módulos proibidos, `!server`/`!client` | 1 | `tests/check` | sim |
-| F04 | Escritor: tabs, nomes reservados, seções | 2 | `tests/emit` | |
+| F04 | Escritor: tabs, nomes reservados, seções | 2 | `tests/emit` | sim |
 | F05 | Literais, operadores e precedência | 2 | `tests/emit` + `tests/run` | sim |
 | F06 | Variáveis, `const`, valores padrão | 2 | idem | sim |
 | F07 | `if`, `guard`, `while`, `do`, `for in`, intervalos | 2 | idem | sim |
@@ -47,7 +47,6 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 ## O que falta nas fatias começadas
 
-- **F04**: a quebra de linhas longas fora de tabelas.
 - **F17**: `json` (com o `HttpService`).
 - **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
   repositório.

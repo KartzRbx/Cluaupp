@@ -29,7 +29,10 @@ if Players.LocalPlayer.Name == "Ana" then
 	print(`total: {Remotes.Total.Invoke()}`)
 	local sword: Remotes.Item? = Remotes.Price.Invoke(setmetatable({ item = "espada" }, Remotes.Price) :: any)
 	if sword ~= nil then
-		print(`espada {sword.id} {Clpp.text(sword.tags)} com peça {sword.parts[1].id} {Clpp.text(sword.parts[1].tags)}`)
+		print(
+			`espada {sword.id} {Clpp.text(sword.tags)} com peça {sword.parts[1].id} `
+				.. `{Clpp.text(sword.parts[1].tags)}`
+		)
 	end
 	print(Remotes.Price.Invoke(setmetatable({ item = "nada" }, Remotes.Price) :: any) == nil)
 	Remotes.Give.Fire(setmetatable({
@@ -71,12 +74,21 @@ Remotes.BuyItem.Connect(function(player: Player, order: Remotes.BuyItem)
 		end
 	end
 	sold += order.amount
-	print(`{player.Name} comprou {order.amount} {order.item}, {slot}, {Clpp.text(order.codes)}, {Clpp.float(order.price, "f32")}`)
-	Remotes.Effect.Fire(player, setmetatable({ at = Vector3.new(1, 2, 3), power = Clpp.f32(0.5) }, Remotes.Effect) :: any)
+	print(
+		`{player.Name} comprou {order.amount} {order.item}, {slot}, `
+			.. `{Clpp.text(order.codes)}, {Clpp.float(order.price, "f32")}`
+	)
+	Remotes.Effect.Fire(
+		player,
+		setmetatable({ at = Vector3.new(1, 2, 3), power = Clpp.f32(0.5) }, Remotes.Effect) :: any
+	)
 	Remotes.Notice.FireExcept(player, setmetatable({ text = `{player.Name} foi às compras` }, Remotes.Notice) :: any)
 end)
 Remotes.Give.Connect(function(player: Player, gift: Remotes.Give)
-	print(`{player.Name} deu {gift.stock["ouro"]} a {gift.target.Name} em {Clpp.float(gift.where.Y)}, {tostring(gift.fast)}`)
+	print(
+		`{player.Name} deu {gift.stock["ouro"]} a {gift.target.Name} em `
+			.. `{Clpp.float(gift.where.Y)}, {tostring(gift.fast)}`
+	)
 end)
 Remotes.Ready.Connect(function(player: Player)
 	print(`{player.Name} chegou`)

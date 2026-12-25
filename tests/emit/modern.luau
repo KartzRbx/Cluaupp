@@ -93,7 +93,8 @@ const function Counter(): () -> number
 end
 
 ----- Main -----
-local sum: Vec = (table.freeze(setmetatable({ X = 1.0, Y = 2.0 }, Vec)) :: any) + (table.freeze(setmetatable({ X = 0.5, Y = 0.5 }, Vec)) :: any)
+local sum: Vec = (table.freeze(setmetatable({ X = 1.0, Y = 2.0 }, Vec)) :: any)
+	+ (table.freeze(setmetatable({ X = 0.5, Y = 0.5 }, Vec)) :: any)
 print(`{Clpp.float(sum.X)}, {Clpp.float(sum.Y)}`)
 print(Clpp.float(Area(Shape.Square(3.0))))
 print(Pick(true, "a", "b") .. Safe(0))

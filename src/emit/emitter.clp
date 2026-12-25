@@ -16,6 +16,7 @@ link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./natives.clp" as Natives
+link "./layout.clp" as Layout
 link "../flare/parse.clp" as Flare
 link "../flare/emit.clp" as FlareEmit
 
@@ -158,12 +159,15 @@ def Emitter {
             line = ";" .: text
         }
         string mark = MARK .: @At
-        number end = Text.indexOf(line, "\n")
-        if (end >= 0) {
-            << Uma expressão de várias linhas: a primeira também precisa da marca.
-            line = line[0 .. end] .: mark .: line[end .. len(line)]
+        array<string> rows = {}
+        for (string row in Text.split(Layout.Break(line, @Indent), "\n")) {
+            << O corpo de uma função já tem as marcas dele.
+            if (row != "" and not Text.contains(row, MARK)) {
+                row = row .: mark
+            }
+            push(rows, row)
         }
-        push(@Lines, @Tabs() .: line .: mark)
+        push(@Lines, @Tabs() .: Text.join(rows, "\n"))
     }
 
     void AtNode(Ast.Node node) {
@@ -1170,7 +1174,9 @@ def Emitter {
         }
         if (fixed and dynamic) {
             string code = "`"
+            array<string> pieces = {}
             for (Ex part in parts) {
+                number before = len(code)
                 if (part.IsText) {
                     string quoted = Names.Quote(part.Value)
                     string inner = Text.replace(quoted[1 .. len(quoted) - 1], "\\\"", "\"")
@@ -1182,6 +1188,10 @@ def Emitter {
                     }
                     code = code .: "{" .: value .: "}"
                 }
+                push(pieces, code[before .. len(code)])
+            }
+            if (len(code) + @Indent * 4 > 110) {
+                return @LongText(parts, pieces)
             }
             return @Make(code .: "`", P_LITERAL, "string")
         }
@@ -1190,6 +1200,31 @@ def Emitter {
             push(codes, @Wrap(@TextOf(part, true), P_CONCAT + 1))
         }
         return @Make(Text.join(codes, " .. "), P_CONCAT, "string")
+    }
+
+    << Um texto comprido demais para uma linha: vários, juntados com `..`.
+    Ex LongText(array<Ex> parts, array<string> pieces) {
+        array<string> texts = {}
+        string text = ""
+        bool dynamic = false
+        for (number i in 0 .. len(pieces)) {
+            text = text .: pieces[i]
+            dynamic = dynamic or not parts[i].IsText
+            bool last = i == len(pieces) - 1
+            if (last or len(text) + len(pieces[i + 1]) > 80) {
+                if (dynamic) {
+                    push(texts, "`" .: text .: "`")
+                } else {
+                    push(texts, parts[i].Code)
+                }
+                text = ""
+                dynamic = false
+            }
+        }
+        if (len(texts) == 1) {
+            return @Make(texts[0], P_LITERAL, "string")
+        }
+        return @Make(Text.join(texts, " .. "), P_CONCAT, "string")
     }
 
     << ------------------------------------------------------------ expressões
@@ -4389,6 +4424,7 @@ def Emitter {
         @ReturnType = "any"
         @InModuleBody = true
         optional<string> result = null
+        number returned = 0
         for (Ast.Node node in main) {
             @AtNode(node)
             if (node.Kind == Ast.NodeKind::VariableDeclaration) {
@@ -4430,6 +4466,7 @@ def Emitter {
             }
             if (node.Kind == Ast.NodeKind::ReturnStatement and len(node.Children) > 0) {
                 result = @Returned(node.Children[0])
+                returned = @At
                 break
             }
             @Statement(node)
@@ -4519,7 +4556,8 @@ def Emitter {
         @Section("Main", body)
         if (not @Unit.IsScript) {
             if (result != null) {
-                push(@Lines, "return " .: result)
+                @At = returned
+                @Line("return " .: result)
             } else {
                 @Exports()
             }

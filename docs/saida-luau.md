@@ -54,7 +54,12 @@ arquivo ficar com a cara de um script normal do Studio.
 ## 2. Forma
 
 - Indentação com **tab**, como o StyLua e o guia de estilo da Roblox.
-- Linha de até 120 colunas; chamadas longas quebram um argumento por linha.
+- Linha de até 120 colunas (um tab conta 4). O que passa disso quebra como no
+  StyLua (`src/emit/layout.clp`): um argumento ou parâmetro por linha; `and`,
+  `or`, `..` e as contas no começo da linha seguinte; a condição sozinha entre
+  o `if` e o `then`; `then` e `else` embaixo de um `if` que é valor. Um texto
+  com `{x}` comprido vira vários, juntados com `..`; um texto fixo não é
+  cortado.
 - Uma linha em branco entre funções; nenhuma em branco duplicada.
 - Strings com aspas duplas.
 - Tipos sempre escritos nos parâmetros e retornos de função e nas variáveis

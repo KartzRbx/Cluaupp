@@ -153,6 +153,18 @@ const function Atende(n: number)
 	for _, item in lista do
 		print(`{item}#item`)
 	end
+	print(
+		`{Tipo(n)}{Tipo(n + 1000)}{Tipo(n + 2000)}{Tipo(n + 3000)}{Tipo(n + 4000)}`
+			.. `{Tipo(n + 5000)}{Tipo(n + 6000)}#longa`
+	)
+	local soma: (string, number) -> () = function(primeiroTexto: string, quantidadeDeItens: number)
+		print(`{primeiroTexto}{quantidadeDeItens}#soma`)
+	end
+	if
+		Tipo(n) == "um texto comprido que nunca aparece" and Tipo(n + 1) == "outro texto que nunca aparece" and n > 100
+	then
+		soma("#nunca", n)
+	end
 	while n > 0 do
 		n -= 1
 		print("#volta")
