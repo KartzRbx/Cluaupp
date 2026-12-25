@@ -178,7 +178,7 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
             settings.Requires[alias] = path
         }
         Emitter.Output output = Emitter.Emit(game.Program, unit.Id, api, settings)
-        for (string error in output.Errors) {
+        for (string error in Rules.Fresh(game.Errors, output.Errors)) {
             push(game.Errors, error)
         }
         game.Code[unit.Id] = output.Code

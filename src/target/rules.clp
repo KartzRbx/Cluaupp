@@ -9,6 +9,8 @@ link "pkg:clpp/checker/jumps.clp" as Jumps
 link "pkg:clpp/checker/structure.clp" as Structure
 link "pkg:clpp/checker/typing.clp" as Typing
 link "pkg:clpp/checker/linked.clp" as Linked
+link "pkg:clpp/checker/names.clp" as Names
+link @clpp.text as Text
 link "../clpp/frontend.clp" as Frontend
 
 << "12: mensagem" -> "arquivo:12: mensagem".
@@ -31,6 +33,12 @@ export array<string> Check(Frontend.Unit unit) {
     for (string line in Typing.Check(unit.Module, unit.Tokens, Linked.Load(unit.Module, unit.Path), Linked.LoadNatives(unit.Module))) {
         push(errors, Place(unit, line))
     }
+    for (string line in Names.Check(unit.Module, unit.Tokens)) {
+        << Os nomes que não existem o gerador confere: ele conhece a Roblox.
+        if (Text.contains(line, "is used before it is declared") or Text.contains(line, "comptime cannot")) {
+            push(errors, Place(unit, line))
+        }
+    }
     if (unit.Mode == "client" and unit.IsNative) {
         push(errors, Place(unit, "1: !native não ajuda num !client: o código nativo é do servidor"))
     }
@@ -42,6 +50,36 @@ export array<string> Check(Frontend.Unit unit) {
         }
     }
     return errors
+}
+
+<< `more`, sem repetir as linhas que já têm um erro em `errors`: o mesmo
+<< engano costuma aparecer nos dois.
+export array<string> Fresh(array<string> errors, array<string> more) {
+    dictionary<string, bool> seen = {}
+    for (string error in errors) {
+        seen[LineIn(error)] = true
+    }
+    array<string> fresh = {}
+    for (string error in more) {
+        string line = LineIn(error)
+        if (line == "" or not find(seen, line)) {
+            push(fresh, error)
+        }
+    }
+    return fresh
+}
+
+<< "a.clp:12: mensagem" -> "a.clp:12"; "" sem o número.
+string LineIn(string error) {
+    number end = Text.indexOf(error, ": ")
+    if (end < 0) {
+        return ""
+    }
+    string place = error[0 .. end]
+    if (Text.isNumber(place[Text.lastIndexOf(place, ":") + 1 .. len(place)])) {
+        return place
+    }
+    return ""
 }
 
 << O que cada arquivo pode ligar: um Script não tem `require`, e o cliente não

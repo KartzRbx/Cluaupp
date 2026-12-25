@@ -102,7 +102,7 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
             push(errors, error)
         }
         Emitter.Output output = Emitter.Emit(program, unit.Id, api, Emitter.Options { RuntimePath = "script.Parent.Clpp" })
-        for (string error in output.Errors) {
+        for (string error in Rules.Fresh(errors, output.Errors)) {
             push(errors, error)
         }
     }

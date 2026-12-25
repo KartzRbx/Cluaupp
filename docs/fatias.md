@@ -50,6 +50,14 @@ F19 já funciona em parte; o que falta está no fim.
 - **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
   repositório.
 
+## O que é conferido antes de gerar
+
+O Luau aceitaria estes enganos e só falharia rodando; cada um é um erro de uma
+linha (`tests/check/enganos.fail.clp`, `src/target/declared.clp`): chamar um def,
+um enum, um arquivo ou um valor; variante ou membro que não existe; mudar um
+`const`, uma função ou um link; nome repetido; tipo desconhecido; valor errado
+numa propriedade; conta, `[ ]` ou `for` sobre uma instância.
+
 ## O que ainda não é conferido na API
 
 - a quantidade e o tipo dos argumentos de um método da Roblox (o editor já

@@ -19,6 +19,7 @@ link "./natives.clp" as Natives
 link "./layout.clp" as Layout
 link "../flare/parse.clp" as Flare
 link "../flare/emit.clp" as FlareEmit
+link "../target/declared.clp" as Declared
 
 << Precedência no Luau, da mais fraca para a mais forte.
 const number P_IF = 0
@@ -86,6 +87,12 @@ export def Options {
 << As funções do task que o Cluaupp põe na linguagem, como push e pop. defer já
 << é palavra da CL++: fica em Task.defer.
 const array<string> TASKS = { "cancel", "delay", "spawn", "wait" }
+
+<< As funções da CL++ que não precisam de link.
+const array<string> BUILT_INS = {
+    "assert", "assertEqual", "find", "freeze", "insert", "isfreeze", "len", "pop", "post", "push", "remove", "report", "sort",
+    "unfreeze", "warn"
+}
 
 << Os tipos de dado da Roblox que um atributo guarda.
 const array<string> ATTRIBUTES = {
@@ -391,13 +398,32 @@ def Emitter {
     << Confere se o membro existe antes de escrever o acesso.
     void CheckMember(Ast.Node node, string owner, Found found) {
         string name = @RobloxName(owner)
-        if (found.Kind != "" or (name == "" and Types.Base(Types.Strip(owner)) != "signal")) {
+        if (found.Kind != "") {
             return
         }
-        if (name == "") {
-            name = "um evento"
-        }
         string help = ""
+        if (name == "") {
+            string plain = Types.Strip(owner)
+            string base = Types.Base(plain)
+            match (base) {
+                "signal" => name = "um evento"
+                "string" => help = ": use as funções de @clpp.text"
+                "array" => help = ": use len, push, pop... e as funções de @clpp.table"
+                "dictionary" => help = ": use [\"" .: node.Name .: "\"]"
+                "bool", "func", "void" => {}
+                _ => {
+                    if (@EnumOf(plain) != null) {
+                        help = ": use match para ler os campos"
+                    } else if (not Types.IsNumeric(base) and @DefOf(plain) == null) {
+                        << Um T ou um tipo que não se sabe.
+                        return
+                    }
+                }
+            }
+            if (name == "") {
+                name = @Shown(plain)
+            }
+        }
         if (@IsInstance(owner)) {
             help = " (para um filho, use FindFirstChild ou WaitForChild)"
         }
@@ -459,7 +485,56 @@ def Emitter {
         Found found = @ApiMember(type, field.Name)
         @CheckMember(field, type, found)
         @CheckWritable(field, type)
-        return @Fit(field.Children[0], found.Type)
+        Ex value = @Fit(field.Children[0], found.Type)
+        @CheckValue(field, @RobloxName(type) .: "." .: field.Name, found.Type, value.Type)
+        return value
+    }
+
+    << Um valor da Roblox que nunca serve ali: o checker da CL++ não conhece os
+    << tipos dela. Na dúvida, fica calado.
+    void CheckValue(Ast.Node node, string place, string wanted, string given) {
+        string to = Types.Strip(wanted)
+        string from = Types.Strip(given)
+        if (to == from or @KindOf(to) == "" or @KindOf(from) == "") {
+            return
+        }
+        bool fits = @KindOf(to) == @KindOf(from)
+        if (fits and @KindOf(to) == "Roblox") {
+            string target = @RobloxName(to)
+            string actual = @RobloxName(from)
+            fits = target == actual or @Api.IsA(actual, target) or @Api.IsA(target, actual)
+        }
+        if (not fits) {
+            @Error(node, place .: " é " .: @Shown(to) .: ", veio " .: @Shown(from))
+        }
+    }
+
+    << O grupo de um tipo, ou "" quando não dá para comparar.
+    string KindOf(string type) {
+        string base = Types.Base(type)
+        if (Types.IsNumeric(base)) {
+            return "number"
+        }
+        if (@RobloxName(type) != "") {
+            return "Roblox"
+        }
+        if (@DefOf(type) != null) {
+            return "def"
+        }
+        if (@EnumOf(type) != null) {
+            return "enum " .: base
+        }
+        if (find(array<string>("string", "bool", "array", "dictionary", "func", "signal", "void"), base) >= 0) {
+            return base
+        }
+        return ""
+    }
+
+    << Só quando a Roblox está no meio: o resto a CL++ já conferiu.
+    void CheckAssigned(Ast.Node node, string place, string wanted, string given) {
+        if (@RobloxName(wanted) != "" or @RobloxName(given) != "" or (@EnumOf(wanted) != null and @EnumOf(given) != null)) {
+            @CheckValue(node, place, wanted, given)
+        }
     }
 
     void CheckWritable(Ast.Node node, string owner) {
@@ -1412,7 +1487,7 @@ def Emitter {
             }
             return @Make(Names.Local(name), P_PREFIX, type)
         }
-        @Error(node, "'" .: name .: "' não foi declarado")
+        @Error(node, @NotValue(name))
         return @Make(Names.Local(name), P_PREFIX, "")
     }
 
@@ -1500,6 +1575,7 @@ def Emitter {
         }
         if (node.Name == "[]") {
             Ex target = @Expression(owner, "")
+            @CheckIndexed(node, target.Type)
             string packed = @PackKind(target.Type)
             string type = @ElementType(target.Type)
             string base = Types.Base(Types.Strip(target.Type))
@@ -1552,8 +1628,10 @@ def Emitter {
                 type = @GlobalType(unit, node.Name)
             } else if (find(unit.Functions, node.Name)) {
                 type = @FunctionType(unit, unit.Functions[node.Name])
-            } else {
+            } else if (not find(unit.Enums, node.Name)) {
                 type = @ResultMember(unit, node.Name)
+            } else if (unit.Result == null) {
+                @Error(node, owner.Name .: "." .: node.Name .: " é um enum: use " .: owner.Name .: "." .: node.Name .: "::Valor")
             }
             return @Make(Names.Local(owner.Name) .: "." .: Names.Member(node.Name), P_PREFIX, type)
         }
@@ -1679,9 +1757,28 @@ def Emitter {
             return @Make(@NameOf(type) .: "." .: node.Name, P_PREFIX, type)
         }
         if (@EnumOf(type) == null) {
-            @Error(node, "'::' precisa de um enum")
+            string help = ""
+            if (node.Children[0].Kind == Ast.NodeKind::MemberExpression) {
+                help = ": '" .: node.Children[0].Children[0].Name .: "." .: node.Children[0].Name .: "' não existe"
+            }
+            @Error(node, "'::' precisa de um enum" .: help)
+        } else {
+            @CheckVariant(node, type)
         }
         return @Make(@Reference(type) .: "." .: Names.Member(node.Name), P_PREFIX, type)
+    }
+
+    void CheckVariant(Ast.Node node, string type) {
+        optional<Ast.Node> known = @EnumOf(type)
+        if (known != null) {
+            array<string> names = {}
+            for (Ast.Node member in known.Children) {
+                push(names, member.Name)
+            }
+            if (find(names, node.Name) < 0) {
+                @Error(node, @NameOf(type) .: " não tem '" .: node.Name .: "': use " .: Text.join(names, ", "))
+            }
+        }
     }
 
     << Os argumentos de uma chamada, com os tipos que ela espera.
@@ -1872,7 +1969,11 @@ def Emitter {
             optional<Api.Class> known = @StaticOf(callee.Children[0])
             if (known != null) {
                 if (not find(known.Members, callee.Name)) {
-                    @Error(callee, known.Name .: " não tem '" .: callee.Name .: "'")
+                    string help = ""
+                    if (callee.Name == "new" and known.HasNew) {
+                        help = ": use " .: known.Name .: "(...)"
+                    }
+                    @Error(callee, known.Name .: " não tem '" .: callee.Name .: "'" .: help)
                     return @Make("nil", P_LITERAL, "")
                 }
                 return @LibraryCall(node, known, callee.Name)
@@ -1883,6 +1984,10 @@ def Emitter {
             array<string> params = {}
             for (Field field in @VariantFields(type, callee.Name)) {
                 push(params, field.Type)
+            }
+            @Variant(callee)
+            if (len(node.Children) - 1 != len(params)) {
+                @Error(node, @NameOf(type) .: "::" .: callee.Name .: " tem " .: len(params) .: " campo(s), veio " .: (len(node.Children) - 1))
             }
             return @Make(@Reference(type) .: "." .: Names.Member(callee.Name) .: "(" .: @Join(@Arguments(node, params)) .: ")", P_PREFIX, type)
         }
@@ -1917,6 +2022,7 @@ def Emitter {
                     values = @Arguments(node, found.Params)
                     result = found.Type
                 } else {
+                    @CheckCallable(callee, "'" .: callee.Name .: "'", found.Type)
                     values = @Arguments(node, Types.Args(found.Type))
                     result = @ResultType(found.Type, values)
                 }
@@ -1940,8 +2046,83 @@ def Emitter {
             }
         }
         Ex function = @Expression(callee, "")
+        optional<Frontend.Unit> called = @LinkOf(callee)
+        if (called != null and called.Result == null and function.Type == "") {
+            @Error(node, "'" .: callee.Name .: "' é um arquivo, não uma função: use " .: callee.Name .: ".Nome(...)")
+        }
+        string shown = "isto"
+        if (callee.Name != "" and callee.Name != "[]") {
+            shown = "'" .: callee.Name .: "'"
+        }
+        @CheckCallable(callee, shown, function.Type)
         array<Ex> values = @Arguments(node, Types.Args(function.Type))
         return @Make(@Wrap(function, P_PREFIX) .: "(" .: @Join(values) .: ")", P_PREFIX, @ResultType(function.Type, values))
+    }
+
+    << Só o que se sabe que não é uma função; na dúvida, fica calado.
+    void CheckCallable(Ast.Node node, string name, string type) {
+        string plain = Types.Strip(type)
+        string base = Types.Base(plain)
+        bool known = @RobloxName(plain) != "" or @DefOf(plain) != null or @EnumOf(plain) != null
+        if (known or (Types.IsBuiltIn(base) and find(array<string>("func", "any", "auto", "null"), base) < 0)) {
+            @Error(node, name .: " é " .: @Shown(plain) .: ", não uma função")
+        }
+    }
+
+    << `Hero("Ana")`: o que o nome é, e como se usa.
+    string NotFunction(string name) {
+        if (find(@Unit.Defs, name)) {
+            return "para criar um " .: name .: ", use " .: name .: " { Campo = valor }"
+        }
+        if (find(@Unit.Enums, name)) {
+            return name .: " é um enum: use " .: name .: "::Valor"
+        }
+        if (find(@Unit.Natives, name)) {
+            return name .: " é um módulo, não uma função: use " .: name .: ".nome(...)"
+        }
+        if (find(@Unit.Roblox, name)) {
+            return name .: " é um serviço, não uma função"
+        }
+        match (name) {
+            "print" => return "'print' não é uma função da CL++: use post"
+            "error" => return "'error' não é uma função da CL++: use report"
+            _ => {}
+        }
+        optional<Api.Class> known = @Api.Get(name)
+        if (known != null and known.IsCreatable) {
+            return "para criar um " .: name .: ", use " .: name .: " { Propriedade = valor }"
+        }
+        return "'" .: name .: "' não é uma função do arquivo"
+    }
+
+    << Um nome que não é uma variável: o que ele é.
+    string NotValue(string name) {
+        if (find(@Unit.Defs, name) or find(@Unit.Enums, name)) {
+            return @NotFunction(name)
+        }
+        if (find(@Unit.Natives, name)) {
+            return name .: " é um módulo, não um valor: use " .: name .: ".nome(...)"
+        }
+        if (find(BUILT_INS, name) >= 0 or find(TASKS, name) >= 0) {
+            return name .: " só pode ser chamada, não guardada: use " .: name .: "(...)"
+        }
+        if (name == "Instance") {
+            return "para criar uma instância, use Part { Propriedade = valor }, com a classe dela"
+        }
+        if (name == "workspace") {
+            return "use o serviço: link @roblox.Workspace as Workspace"
+        }
+        if (name == "Enum") {
+            return "um enum da Roblox se usa com o valor: Enum.Material::Neon"
+        }
+        optional<Api.Class> known = @Api.Get(name)
+        if (known != null) {
+            if (known.IsService) {
+                return "'" .: name .: "' precisa de um link: link @roblox." .: name .: " as " .: name
+            }
+            return name .: " é um tipo, não um valor"
+        }
+        return "'" .: name .: "' não foi declarado"
     }
 
     << Sem o tipo do dono: é método se algum def do programa tem um com esse nome.
@@ -1965,7 +2146,7 @@ def Emitter {
             @Error(node, "@clpp." .: module .: " não existe no Roblox: " .: refused)
             return @Make("nil", P_LITERAL, "")
         }
-        if (module == "text" and name == "format") {
+        if (module == "text" and name == "format" and len(values) > 0) {
             array<string> codes = {}
             for (Ex value in values) {
                 if (len(codes) > 0 and Types.IsFloat(value.Type)) {
@@ -1979,6 +2160,13 @@ def Emitter {
         if (module == "time" and name == "sleep") {
             @Error(node, "Time.sleep trava o jogo: use wait()")
             return @Make("nil", P_LITERAL, "")
+        }
+        for (Ex value in values) {
+            if ((module == "math" or module == "text") and @RobloxName(value.Type) != "") {
+                @Error(node, "'" .: name .: "' não funciona com " .: @Shown(Types.Strip(value.Type)))
+            } else if (module == "math") {
+                @CheckOperand(node, name, value.Type)
+            }
         }
         << As funções prontas trabalham com tabelas.
         for (Ex value in values) {
@@ -2001,6 +2189,11 @@ def Emitter {
         string entry = Natives.Lookup(module, name)
         if (entry == "") {
             @Error(node, "@clpp." .: module .: "." .: name .: " não existe no Roblox")
+            return @Make("nil", P_LITERAL, "")
+        }
+        if (node.Kind == Ast.NodeKind::MemberExpression and (Text.contains(entry, "$") or Text.contains(entry, "()"))) {
+            string call = node.Children[0].Name .: "." .: name
+            @Error(node, call .: " só pode ser chamada, não guardada: use uma func que chama " .: call .: "(...)")
             return @Make("nil", P_LITERAL, "")
         }
         number bar = Text.lastIndexOf(entry, "|")
@@ -2136,8 +2329,30 @@ def Emitter {
     << As funções da linguagem: post, len, push...
     Ex BuiltIn(Ast.Node node, string name) {
         array<Ex> values = @Arguments(node, {})
-        if (len(values) == 0) {
-            @Error(node, "'" .: name .: "' não foi declarado")
+        number least = 1
+        match (name) {
+            "push", "remove", "find", "assertEqual" => least = 2
+            "insert" => least = 3
+            _ => {}
+        }
+        if (name == "args") {
+            @Error(node, "args() não existe no Roblox")
+            return @Make("nil", P_LITERAL, "")
+        }
+        if (find(BUILT_INS, name) < 0) {
+            @Error(node, @NotFunction(name))
+            return @Make("nil", P_LITERAL, "")
+        }
+        if (len(values) < least) {
+            @Error(node, name .: " recebe " .: least .: " valor(es), veio " .: len(values))
+            return @Make("nil", P_LITERAL, "")
+        }
+        if (@RobloxName(values[0].Type) != "" and find(array<string>("len", "push", "pop", "insert", "remove", "find", "sort", "freeze", "unfreeze", "isfreeze"), name) >= 0) {
+            string help = ""
+            if (@IsInstance(values[0].Type)) {
+                help = ": para os filhos, use GetChildren()"
+            }
+            @Error(node, name .: " não funciona com " .: @Shown(Types.Strip(values[0].Type)) .: help)
             return @Make("nil", P_LITERAL, "")
         }
         Ex first = values[0]
@@ -2232,12 +2447,7 @@ def Emitter {
             "assertEqual" => {
                 return @Make(@Runtime("assertEqual") .: "(" .: @Join(values) .: ")", P_PREFIX, "void")
             }
-            "args" => {
-                @Error(node, "args() não existe no Roblox")
-            }
-            _ => {
-                @Error(node, "'" .: name .: "' não é uma função do arquivo")
-            }
+            _ => {}
         }
         return @Make("nil", P_LITERAL, "")
     }
@@ -2284,6 +2494,8 @@ def Emitter {
                 string type = value.Type
                 if (@DefOf(type) != null) {
                     type = @Member(type, "__neg").Type
+                } else {
+                    @CheckOperand(node, "-", type)
                 }
                 return @Make("-" .: code, P_UNARY, type)
             }
@@ -2345,7 +2557,39 @@ def Emitter {
             }
             return @Make(same, P_PREFIX, "bool")
         }
+        if (@DefOf(left.Type) == null and @DefOf(right.Type) == null) {
+            << Com um def no meio, quem decide é o operador dele.
+            if (find(array<string>("+", "-", "*", "/", "%"), op) >= 0) {
+                @CheckOperand(node, op, left.Type)
+                @CheckOperand(node, op, right.Type)
+            } else if (find(array<string>("<", ">", "<=", ">="), op) >= 0) {
+                for (string type in array<string>(left.Type, right.Type)) {
+                    if (@RobloxName(type) != "" or @EnumOf(type) != null) {
+                        @Error(node, "'" .: op .: "' não funciona com " .: @Shown(Types.Strip(type)))
+                        break
+                    }
+                }
+            }
+        }
         return @Operate(op, left, right, @IsPositiveLiteral(node.Children[1]))
+    }
+
+    << `part["Name"]`: só texto, array e dicionário têm [ ].
+    void CheckIndexed(Ast.Node node, string type) {
+        if (@IsInstance(type)) {
+            @Error(node, @RobloxName(type) .: " não tem [ ]: use .Nome para uma propriedade e FindFirstChild(nome) para um filho")
+        } else if (@RobloxName(type) != "") {
+            @Error(node, @Shown(Types.Strip(type)) .: " não tem [ ]")
+        }
+    }
+
+    << Uma conta com algo que nunca é número: o Luau só falharia rodando.
+    void CheckOperand(Ast.Node node, string op, string type) {
+        string plain = Types.Strip(type)
+        string base = Types.Base(plain)
+        if (find(array<string>("string", "bool", "array", "dictionary", "func", "signal", "void"), base) >= 0 or @IsInstance(plain) or @EnumOf(plain) != null or Text.startsWith(@RobloxName(plain), "Enum.")) {
+            @Error(node, "'" .: op .: "' não funciona com " .: @Shown(plain))
+        }
     }
 
     Ex Operate(string op, Ex left, Ex right, bool safeDivisor) {
@@ -3378,6 +3622,11 @@ def Emitter {
                     type = Types.Arg(plain, 0)
                 }
             }
+            if (@IsInstance(plain)) {
+                @Error(node, "não dá para percorrer um " .: @RobloxName(plain) .: ": use GetChildren()")
+            } else if (@RobloxName(plain) != "" or @DefOf(plain) != null or @EnumOf(plain) != null) {
+                @Error(node, "não dá para percorrer um " .: @Shown(plain))
+            }
             if (Types.Base(plain) == "dictionary") {
                 @Line("for " .: name .: " in " .: list.Code .: " do")
             } else if (plain == "string") {
@@ -3453,7 +3702,9 @@ def Emitter {
             return
         }
         if (len(node.Children) > 0) {
-            Ex value = @Convert(@Expression(node.Children[0], type), type)
+            Ex raw = @Expression(node.Children[0], type)
+            @CheckAssigned(node, "'" .: node.Name .: "'", type, raw.Type)
+            Ex value = @Convert(raw, type)
             code = value.Code
             if (type == "") {
                 type = value.Type
@@ -3497,6 +3748,16 @@ def Emitter {
             @Line(@Store(place, @Runtime("clone") .: "(" .: @Expression(place, "").Code .: ")"))
             return
         }
+        if (node.Kind == Ast.NodeKind::CallExpression and node.Children[0].Name == "push" and node.Children[0].Kind == Ast.NodeKind::IdentifierExpression and len(node.Children) > 3) {
+            << push(lista, a, b): um comando para cada valor.
+            for (Ast.Node item in node.Children[2 .. len(node.Children)]) {
+                @Effect(Ast.Node {
+                    Kind = node.Kind, StartToken = node.StartToken, EndToken = node.EndToken,
+                    Children = array<Ast.Node>({ node.Children[0], node.Children[1], item })
+                })
+            }
+            return
+        }
         Ex value = @Expression(node, "")
         if (node.Kind == Ast.NodeKind::CallExpression and value.Prec == P_PREFIX and Text.endsWith(value.Code, ")") and not Text.startsWith(value.Code, "(table.find")) {
             @Line(value.Code)
@@ -3512,6 +3773,7 @@ def Emitter {
         }
         string place = @Expression(node.Children[0], "").Code
         string type = @TypeOf(node.Children[0])
+        @CheckOperand(node, sign[0 .. 1], type)
         Ast.Node target = node.Children[0]
         if (target.Name == "[]" and @PackKind(@TypeOf(target.Children[0])) != "") {
             return @Store(target, place .: " " .: sign[0 .. 1] .: " 1")
@@ -3542,6 +3804,13 @@ def Emitter {
         if (place.Kind == Ast.NodeKind::IdentifierExpression and find(@Unit.Globals, place.Name) and not @IsLocal(place.Name)) {
             type = @GlobalType(@Unit, place.Name)
         }
+        if (place.Kind == Ast.NodeKind::MemberExpression and place.Name == "[]") {
+            string owner = @TypeOf(place.Children[0])
+            @CheckIndexed(place, owner)
+            if (Types.Strip(owner) == "string") {
+                @Error(place, "um texto não muda por dentro: monte outro com .:")
+            }
+        }
         bool packed = place.Name == "[]" and place.Kind == Ast.NodeKind::MemberExpression and @PackKind(@TypeOf(place.Children[0])) != ""
         if (packed) {
             << Guardar no buffer já dá a volta: não precisa converter antes.
@@ -3553,13 +3822,23 @@ def Emitter {
             return
         }
         if (node.Name == "=") {
-            string code = @Convert(@Expression(node.Children[1], type), type).Code
+            Ex raw = @Expression(node.Children[1], type)
+            if (place.Kind == Ast.NodeKind::MemberExpression and place.Name != "[]" and @RobloxName(@TypeOf(place.Children[0])) != "") {
+                @CheckValue(place, @RobloxName(@TypeOf(place.Children[0])) .: "." .: place.Name, type, raw.Type)
+            } else {
+                @CheckAssigned(place, "'" .: place.Name .: "'", type, raw.Type)
+            }
+            string code = @Convert(raw, type).Code
             @Line(@Store(place, code))
             return
         }
         string op = node.Name[0 .. len(node.Name) - 1]
         string target = @PlaceCode(place)
         Ex value = @Expression(node.Children[1], type)
+        if (op != ".:") {
+            @CheckOperand(place, op, type)
+            @CheckOperand(place, op, value.Type)
+        }
         if (op == ".:") {
             Ex text = @TextOf(value, true)
             if (type == "string") {
@@ -3599,8 +3878,11 @@ def Emitter {
         string code = ""
         if (len(node.Children) > 0) {
             Ex value = @Fit(node.Children[0], @ReturnType)
+            @CheckAssigned(node, "a resposta", @ReturnType, value.Type)
             code = value.Code
             @SeenReturn = value.Type
+        } else if (@ReturnType != "" and not Types.IsOptional(@ReturnType) and find(array<string>("void", "any", "auto", "null"), @ReturnType) < 0) {
+            @Error(node, "return precisa de um valor: a função devolve " .: @Shown(@ReturnType))
         }
         if (len(@Protections) > 0) {
             @Protections[len(@Protections) - 1].UsesReturn = true
@@ -3766,7 +4048,7 @@ def Emitter {
         while (i < len(node.Children)) {
             Ast.Node clause = node.Children[i]
             @Open()
-            if (clause.TypeName != "") {
+            if (clause.TypeName != "" and clause.TypeName != "any") {
                 string type = @Qualify(clause.TypeName, @Unit)
                 string word = "if "
                 if (typed) {
@@ -3787,7 +4069,11 @@ def Emitter {
                     @Line("else")
                     @Indent += 1
                 }
-                if (clause.Name != "") {
+                if (clause.Name != "" and clause.TypeName == "any") {
+                    << O erro como ele é: um def continua um def.
+                    @Declare(clause.Name, "any")
+                    @Line("local " .: Names.Local(clause.Name) .: ": any = " .: caughtValue)
+                } else if (clause.Name != "") {
                     @Declare(clause.Name, "string")
                     @Line("local " .: Names.Local(clause.Name) .: " = " .: @Runtime("message") .: "(" .: caughtValue .: ")")
                 }
@@ -3898,6 +4184,12 @@ def Emitter {
                     wildcard = true
                 } else if (scope.Kind == Ast.NodeKind::ScopeExpression) {
                     string type = @ScopeType(scope.Children[0])
+                    string given = Types.Strip(subject.Type)
+                    if (given != "" and given != type and (Text.contains(given, "$") or (Types.IsBuiltIn(given) and given != "any"))) {
+                        @Error(scope, "o match é sobre " .: @Shown(given) .: ", não " .: @Shown(type))
+                    } else if (@EnumOf(type) != null) {
+                        @CheckVariant(scope, type)
+                    }
                     if (Text.startsWith(type, "rbx$")) {
                         push(tests, subject.Code .: " == " .: @Variant(scope).Code)
                     } else if (Types.IsOptional(subject.Type)) {
@@ -4594,7 +4886,9 @@ def Emitter {
                 }
                 string code = @ZeroValue(type)
                 if (len(node.Children) > 0) {
-                    code = @Convert(@Expression(node.Children[0], type), type).Code
+                    Ex value = @Expression(node.Children[0], type)
+                    @CheckAssigned(node, "'" .: node.Name .: "'", type, value.Type)
+                    code = @Convert(value, type).Code
                 }
                 string name = @GlobalName(node.Name)
                 if (find(declared, node.Name) or find(@Live, node.Name)) {
@@ -4831,6 +5125,7 @@ def Emitter {
 
 export Output Emit(Frontend.Program program, number id, Api.Model api, Options settings) {
     Emitter emitter = Emitter { Program = program, Api = api, Unit = program.Units[id], Settings = settings }
+    emitter.Errors = Declared.Check(program, program.Units[id], api)
     string code = emitter.File()
     return Output { Code = code, Map = emitter.Map, Errors = emitter.Errors }
 }

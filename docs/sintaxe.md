@@ -300,7 +300,7 @@ do Studio entende e estreita o tipo dentro de cada `if`.
 | --- | --- | --- |
 | `a[i]` | `a[i + 1]` | a CL++ começa em 0; com constante, `a[0]` vira `a[1]` |
 | `len(a)` | `#a` | |
-| `push(a, v)` | `table.insert(a, v)` | |
+| `push(a, v)` | `table.insert(a, v)` | `push(a, x, y)` vira um `table.insert` para cada valor |
 | `pop(a)` | `table.remove(a)` | |
 | `insert(a, i, v)` | `table.insert(a, i + 1, v)` | |
 | `remove(a, i)` | `table.remove(a, i + 1)` | |

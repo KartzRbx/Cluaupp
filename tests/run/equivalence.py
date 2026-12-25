@@ -24,11 +24,8 @@ EXE = ".exe" if os.name == "nt" else ""
 # Programas que nao fazem sentido no Roblox, com o motivo.
 SKIP = {
     "ffi": "extern", "ffi_structs": "extern", "sys_machine": "@clpp.sys",
-    "time_json": "HttpService: testado na F24", "tasks": "@clpp.tasks", "tasks_wait": "@clpp.tasks", "teste": "sem .out",
+    "time_json": "Time.sleep trava o jogo", "tasks": "@clpp.tasks", "tasks_wait": "@clpp.tasks", "teste": "sem .out",
 }
-
-# Programas que so valem ate uma linha: depois dela usam o HttpService.
-UNTIL = {"state_machine": 20}
 
 
 def known(name, line):
@@ -339,21 +336,22 @@ def main():
             code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=os.path.dirname(path), env=env)
             if code:
                 return name, "EMIT", (out + err).strip()
-            code, out, err = run([luau, "u0.luau"], cwd=folder)
+            made = open(os.path.join(folder, "u0.luau"), encoding="utf-8").read()
+            if 'game:GetService("HttpService")' in made:
+                mock = open(os.path.join(HERE, "http.luau"), encoding="utf-8").read()
+                open(os.path.join(folder, "u0_http.lua"), "w", encoding="utf-8", newline="\n").write(mock + made)
+            code, out, err = run([luau, "u0_http.lua" if 'game:GetService("HttpService")' in made else "u0.luau"], cwd=folder)
         except subprocess.TimeoutExpired:
             return name, "TIME", "passou de 60 s"
         # Diferencas aceitas (o motivo esta em tests/run/diferencas/README.md).
         accepted = os.path.join(HERE, "diferencas", name + ".out")
-        limit = UNTIL.get(name)
         want = open(accepted if os.path.exists(accepted) else path[:-4] + ".out", encoding="utf-8").read().replace("\r", "").rstrip()
         got = out.replace("\r", "").rstrip()
-        if limit:
-            want, got, err = "\n".join(want.split("\n")[:limit]), "\n".join(got.split("\n")[:limit]), ""
         if got != want:
             diff = "\n".join(list(difflib.unified_diff(want.split("\n"), got.split("\n"), "clpp", "luau", lineterm="", n=0))[2:14])
             return name, "DIFF", diff + ("\n" + err.strip()[:600] if err.strip() else "")
         if a.strict:
-            files = [f for f in os.listdir(folder) if f.startswith("u")]
+            files = [f for f in os.listdir(folder) if f.startswith("u") and f.endswith(".luau")]
             code, out, err = run(plain + files, cwd=folder)
             notes = [l for l in (out + err).split("\n") if l.strip() and not l.startswith("[") and not known(name, l)]
             if notes:
