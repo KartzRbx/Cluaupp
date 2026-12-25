@@ -100,12 +100,21 @@ export abstract def Statements:Objects.Objects {
         @Protections = {}
         number savedAttempts = @Attempts
         @Attempts = 0
+        dictionary<string, number> savedDeclared = @Declared
+        dictionary<string, string> savedTypes = @DeclaredTypes
+        dictionary<string, bool> savedMentioned = @Mentioned
+        number savedRoom = @Room
+        @ReadNames(block)
         @Indent += 1
         @Statements(block.Children)
         if (returns != "void" and not @Ends(block)) {
             @Line("return nil :: any")
         }
         @Indent -= 1
+        @Declared = savedDeclared
+        @DeclaredTypes = savedTypes
+        @Mentioned = savedMentioned
+        @Room = savedRoom
         @ReturnType = savedReturn
         @Protections = savedProtections
         @Attempts = savedAttempts
@@ -253,6 +262,16 @@ export abstract def Statements:Objects.Objects {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and find(@Mutated, node.Name)) {
                 number owner = @OwnerOf(nodes, i + 1, node.Name)
                 @Owned[node.Name .: ":" .: owner] = true
+            }
+            if (node.Kind == Ast.NodeKind::VariableDeclaration and not @InModuleBody) {
+                number before = @At
+                @AtNode(node)
+                bool split = @Split(node, nodes[i + 1 .. len(nodes)])
+                @At = before
+                if (split) {
+                    i += 1
+                    continue
+                }
             }
             @IsTail = i == len(nodes) - 1
             @Statement(node)
@@ -471,6 +490,15 @@ export abstract def Statements:Objects.Objects {
                     @Indent -= 1
                     @Open()
                     @Declare(item.Name, type)
+                    @Loop(node.Children[2])
+                    @Close()
+                    @Line("end")
+                    return
+                }
+                if (kind == "record" and simple and @IsSteady(source.Name) and @SplitItems(node, type, code)) {
+                    @Open()
+                    @MarkSplit(item.Name, type)
+                    @DeclareParts(item.Name, type)
                     @Loop(node.Children[2])
                     @Close()
                     @Line("end")

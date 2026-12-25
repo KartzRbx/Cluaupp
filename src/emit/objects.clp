@@ -349,11 +349,9 @@ export abstract def Objects:Calls.Calls {
         return @Make(@SchemaOf(node, saved) .: " :: any", Writer.P_CAST, type)
     }
 
-    Writer.Ex Build(Ast.Node node, string type, array<Ast.Node> given) {
-        if (@IsSchema(type)) {
-            return @NewSchema(node, type)
-        }
-        dictionary<string, string> codes = {}
+    << O valor de cada campo, na ordem do def: o escrito, ou o padrão.
+    array<Writer.Ex> FieldValues(Ast.Node node, string type, array<Ast.Node> given) {
+        dictionary<string, Writer.Ex> written = {}
         array<Writer.Field> fields = @Fields(type)
         for (Ast.Node field in given) {
             string wanted = ""
@@ -362,19 +360,27 @@ export abstract def Objects:Calls.Calls {
                     wanted = known.Type
                 }
             }
-            codes[field.Name] = @Fit(field.Children[0], wanted).Code
+            written[field.Name] = @Fit(field.Children[0], wanted)
         }
-        array<string> parts = {}
+        array<Writer.Ex> values = {}
         for (Writer.Field field in fields) {
-            string code = ""
-            if (find(codes, field.Name)) {
-                code = codes[field.Name]
-            } else {
-                code = @DefaultOf(node, field)
+            push(values, find(written, field.Name) ? written[field.Name] : @Make(@DefaultOf(node, field), Writer.P_IF, field.Type))
+        }
+        return values
+    }
+
+    Writer.Ex Build(Ast.Node node, string type, array<Ast.Node> given) {
+        if (@IsSchema(type)) {
+            return @NewSchema(node, type)
+        }
+        array<Writer.Ex> values = @FieldValues(node, type, given)
+        array<string> parts = {}
+        number i = 0
+        for (Writer.Field field in @Fields(type)) {
+            if (values[i].Code != "nil") {
+                push(parts, Names.Member(field.Name) .: " = " .: values[i].Code)
             }
-            if (code != "nil") {
-                push(parts, Names.Member(field.Name) .: " = " .: code)
-            }
+            i += 1
         }
         string table = "{}"
         if (len(parts) > 0) {

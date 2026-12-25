@@ -162,6 +162,39 @@ Sem `--checked`, ler depois do fim (mas dentro do espaço reservado) devolve
 um valor velho ou zero, e `h[i] = v` não confere se o array foi congelado. Com
 `--checked` as duas coisas dão o erro da CL++.
 
+### 5.2 Value defs sem tabela
+
+Cada `value def` novo é uma tabela congelada, com metatabela: perto de 0,5 µs.
+Quando uma variável de até 4 campos só é lida pelos campos, dentro de uma
+função, cada campo vira uma variável:
+
+```clpp
+Cell cell = @At(queue[head])
+for (Cell step in STEPS) {
+    Cell near = cell + step
+    if (@Has(near)) { total += near.Distance(goal) }
+}
+```
+
+```lua
+local cellIndex: number = queue[head + 1]
+local cellX: number, cellY: number = math.fmod(cellIndex, SIDE) + 0, Clpp.i16(math.modf(cellIndex / SIDE) + 0)
+for _i = 0, STEPS.count - 1 do
+	const stepX, stepY = buffer.readi16(STEPS.data, _i * 4), buffer.readi16(STEPS.data, _i * 4 + 2)
+	local nearX: number, nearY: number = Clpp.i16(cellX + stepX), Clpp.i16(cellY + stepY)
+	if nearX >= 0 and nearY >= 0 and nearX < SIDE and nearY < SIDE then
+		total += math.abs(nearX - goal.X) + math.abs(nearY - goal.Y)
+	end
+end
+```
+
+Um método entra na conta quando o corpo dele é só um `return` curto, sem mudar
+nada, está no mesmo arquivo e nenhum def que herda o troca. A tabela fica
+quando o valor é guardado, passado para outra função, devolvido, comparado
+inteiro, escrito, reatribuído ou usado por uma lambda, e quando um dos nomes
+(`cellX`) já existe. O `table.freeze` também fica: é ele que recusa a mudança
+de um campo num valor que chegou a um `any` ou a um módulo Luau.
+
 ## 6. Casos que viram mais de uma linha
 
 ### `match`

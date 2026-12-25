@@ -170,6 +170,14 @@ export abstract def Writer {
     dictionary<string, bool> Owned
     << Nomes criados para instâncias soltas no código do arquivo.
     dictionary<string, bool> Loose
+    << Os nomes que a função atual declara (e quantas vezes) e usa, e quantas
+    << variáveis ainda cabem nela.
+    dictionary<string, number> Declared
+    dictionary<string, string> DeclaredTypes
+    dictionary<string, bool> Mentioned
+    number Room
+    << Os campos (`cellX`) que a última análise de splits.clp viu.
+    dictionary<string, bool> Touched
     << Variáveis do arquivo vistas de fora dele: moram em `Module`.
     dictionary<string, bool> Live
     array<Protection> Protections
@@ -294,6 +302,8 @@ export abstract def Writer {
         scope[name] = type
         scope["cast:" .: name] = ""
         scope["positive:" .: name] = ""
+        scope["split:" .: name] = ""
+        scope["code:" .: name] = ""
     }
 
     bool IsLocal(string name) {

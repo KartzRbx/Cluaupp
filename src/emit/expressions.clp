@@ -9,9 +9,9 @@ link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./writer.clp" as Writer
-link "./buffers.clp" as Buffers
+link "./splits.clp" as Splits
 
-export abstract def Expressions:Buffers.Buffers {
+export abstract def Expressions:Splits.Splits {
 
     << ------------------------------------------------------------ de cima
     << Escritos numa camada de cima, usados já aqui.
@@ -136,7 +136,10 @@ export abstract def Expressions:Buffers.Buffers {
         match (node.Kind) {
             Ast.NodeKind::LiteralExpression => return @Literal(node)
             Ast.NodeKind::IdentifierExpression => return @Identifier(node)
-            Ast.NodeKind::ThisExpression => return @Make("self", Writer.P_PREFIX, @ThisType)
+            Ast.NodeKind::ThisExpression => {
+                string self = @LocalType("code:@")
+                return @Make(self == "" ? "self" : self, Writer.P_PREFIX, @ThisType)
+            }
             Ast.NodeKind::MemberExpression => return @MemberAccess(node)
             Ast.NodeKind::ScopeExpression => return @Variant(node)
             Ast.NodeKind::CallExpression => return @Call(node, wanted)
@@ -188,6 +191,12 @@ export abstract def Expressions:Buffers.Buffers {
             string cast = @LocalType("cast:" .: name)
             if (cast != "") {
                 return @Make("(" .: Names.Local(name) .: " :: " .: @TypeText(cast) .: ")", Writer.P_PREFIX, type)
+            }
+            string code = @LocalType("code:" .: name)
+            if (code != "") {
+                << Um parâmetro de um método curto: o que foi passado.
+                number prec = @LocalType("literal:" .: name) != "" ? Writer.P_LITERAL : Writer.P_PREFIX
+                return Writer.Ex { Code = code, Prec = prec, Type = type, Positive = @LocalType("positive:" .: name) != "" }
             }
             return Writer.Ex { Code = Names.Local(name), Prec = Writer.P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) or @LocalType("positive:" .: name) != "" }
         }
@@ -322,6 +331,10 @@ export abstract def Expressions:Buffers.Buffers {
 
     Writer.Ex MemberAccess(Ast.Node node) {
         Ast.Node owner = node.Children[0]
+        optional<Writer.Ex> part = @SplitField(node)
+        if (part != null) {
+            return part
+        }
         optional<Writer.Ex> field = @RecordField(node)
         if (field != null) {
             return field
@@ -996,6 +1009,10 @@ export abstract def Expressions:Buffers.Buffers {
                 return @Make(@Runtime("range") .: "(" .: @Expression(node.Children[0], "").Code .: ", " .: @Expression(node.Children[1], "").Code .: ")", Writer.P_PREFIX, "array<number>")
             }
             _ => {}
+        }
+        optional<Writer.Ex> short = @Inlined(node)
+        if (short != null) {
+            return short
         }
         Writer.Ex left = @Expression(node.Children[0], "")
         string wanted = left.Type

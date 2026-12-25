@@ -26,6 +26,7 @@ outra mais acima aparece no começo dela, em "de cima".
 | `writer.clp` | escrever linhas, os escopos e o `Ex` (código, precedência e tipo) |
 | `resolver.clp` | de nomes a tipos: os da CL++, os de outros arquivos e os do Roblox |
 | `buffers.clp` | textos, e listas de tipos compactos guardadas em buffers |
+| `splits.clp` | value defs que viram variáveis soltas, sem tabela |
 | `expressions.clp` | cada expressão vira um `Ex` |
 | `calls.clp` | chamadas: funções nativas, métodos, remotes |
 | `objects.clp` | criar objetos e instâncias, e a descrição de um def para salvar |

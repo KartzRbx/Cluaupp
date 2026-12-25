@@ -237,7 +237,7 @@ ada:Hit(30)
 | `ada.Hit(30)` | `ada:Hit(30)` |
 | `def Boss:Hero` | `setmetatable(Boss, { __index = Hero })` e o tipo `Hero & { ... }` |
 | `abstract def`, `final def` | igual a `def`; a regra é só do check |
-| `value def` | tabela congelada (`table.freeze`) e `__eq` comparando os campos |
+| `value def` | tabela congelada (`table.freeze`) e `__eq` comparando os campos; variáveis soltas quando só os campos são lidos (saida-luau.md, 5.2) |
 | `!private` | campo normal; a regra é só do check |
 | `operator +` (e `- * / % == <`) | `__add`, `__sub`, `__mul`, `__div`, `__mod`, `__eq`, `__lt` |
 
