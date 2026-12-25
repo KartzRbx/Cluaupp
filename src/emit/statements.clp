@@ -100,12 +100,21 @@ export abstract def Statements:Objects.Objects {
         @Protections = {}
         number savedAttempts = @Attempts
         @Attempts = 0
+        dictionary<string, number> savedDeclared = @Declared
+        dictionary<string, string> savedTypes = @DeclaredTypes
+        dictionary<string, bool> savedMentioned = @Mentioned
+        number savedRoom = @Room
+        @ReadNames(block)
         @Indent += 1
         @Statements(block.Children)
         if (returns != "void" and not @Ends(block)) {
             @Line("return nil :: any")
         }
         @Indent -= 1
+        @Declared = savedDeclared
+        @DeclaredTypes = savedTypes
+        @Mentioned = savedMentioned
+        @Room = savedRoom
         @ReturnType = savedReturn
         @Protections = savedProtections
         @Attempts = savedAttempts
@@ -253,6 +262,16 @@ export abstract def Statements:Objects.Objects {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and find(@Mutated, node.Name)) {
                 number owner = @OwnerOf(nodes, i + 1, node.Name)
                 @Owned[node.Name .: ":" .: owner] = true
+            }
+            if (node.Kind == Ast.NodeKind::VariableDeclaration and not @InModuleBody) {
+                number before = @At
+                @AtNode(node)
+                bool split = @Split(node, nodes[i + 1 .. len(nodes)])
+                @At = before
+                if (split) {
+                    i += 1
+                    continue
+                }
             }
             @IsTail = i == len(nodes) - 1
             @Statement(node)
@@ -476,6 +495,15 @@ export abstract def Statements:Objects.Objects {
                     @Line("end")
                     return
                 }
+                if (kind == "record" and simple and @IsSteady(source.Name) and @SplitItems(node, type, code)) {
+                    @Open()
+                    @MarkSplit(item.Name, type)
+                    @DeclareParts(item.Name, type)
+                    @Loop(node.Children[2])
+                    @Close()
+                    @Line("end")
+                    return
+                }
                 if (changes) {
                     code = (kind == "" and not @IsOpen(plain) ? "table.clone" : @Runtime("clone")) .: "(" .: code .: ")"
                 }
@@ -560,9 +588,16 @@ export abstract def Statements:Objects.Objects {
         return "local "
     }
 
+    void MarkPositive(string name, bool positive) {
+        if (positive and len(@Scopes) > 0) {
+            @Scopes[len(@Scopes) - 1]["positive:" .: name] = "sim"
+        }
+    }
+
     void Variable(Ast.Node node) {
         string type = @Qualify(node.TypeName, @Unit)
         string code = ""
+        bool positive = false
         if (@IsNewInstance(node)) {
             string made = @ScopeType(node.Children[0].Children[0])
             @NewInstance(node.Children[0], @Word(node), Names.Local(node.Name), made)
@@ -574,10 +609,13 @@ export abstract def Statements:Objects.Objects {
             @CheckAssigned(node, "'" .: node.Name .: "'", type, raw.Type)
             Writer.Ex value = @Convert(raw, type)
             code = value.Code
+            << Quem nasce sem sinal e nunca muda segue assim.
+            positive = value.Positive and Types.IsInt(value.Type) and not find(@Mutated, node.Name)
             if (type == "") {
                 type = value.Type
                 << `auto` guarda o tipo, mas não o escreve.
                 @Declare(node.Name, type)
+                @MarkPositive(node.Name, positive)
                 @Line(@Word(node) .: Names.Local(node.Name) .: " = " .: code)
                 return
             }
@@ -585,6 +623,7 @@ export abstract def Statements:Objects.Objects {
             code = @ZeroValue(type)
         }
         @Declare(node.Name, type)
+        @MarkPositive(node.Name, positive)
         string annotated = @Word(node) .: Names.Local(node.Name) .: ": " .: @TypeText(type)
         if (code == "nil" and not node.IsConst) {
             if (not Types.IsOptional(type) and type != "") {

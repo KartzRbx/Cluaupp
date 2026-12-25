@@ -205,6 +205,10 @@ export abstract def Calls:Expressions.Expressions {
     }
 
     Writer.Ex Call(Ast.Node node, string wanted) {
+        optional<Writer.Ex> short = @Inlined(node)
+        if (short != null) {
+            return short
+        }
         Ast.Node callee = node.Children[0]
         optional<Api.Class> built = @StaticOf(callee)
         if (built != null) {

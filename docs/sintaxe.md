@@ -109,8 +109,8 @@ conferida na compilação e na validação dos remotes (seção 18).
 | --- | --- | --- |
 | `+ - *` | igual | |
 | `/` entre `float` | `/` | |
-| `/` entre `number` | `a // b` se os dois são sem sinal (`u8`..`u64`) ou constantes positivas; senão `Clpp.idiv(a, b)` | a CL++ trunca para zero *(medido: `-7 / 2` = `-3`)*, o `//` do Luau arredonda para baixo (`-4`) |
-| `%` entre `number` | `a % b` nos mesmos casos; senão `Clpp.imod(a, b)` | *(medido: `-7 % 2` = `-1` na CL++, `1` no Luau)* |
+| `/` entre `number` | `a // b` se `a` nunca é negativo (`u8`..`u64`, `len`, contas só com eles) e `b` é um número positivo escrito ou `const`; `math.modf(a / 3) + 0` se só `b` é; senão `Clpp.idiv(a, b)` | a CL++ trunca para zero *(medido: `-7 / 2` = `-3`)*, o `//` do Luau arredonda para baixo (`-4`) |
+| `%` entre `number` | `a % b` e `math.fmod(a, 3) + 0` nos mesmos casos; senão `Clpp.imod(a, b)`. O `+ 0` tira o sinal do zero | *(medido: `-7 % 2` = `-1` na CL++, `1` no Luau)* |
 | `== != < <= > >=` | `== ~= < <= > >=` | |
 | `and or not` (`!`) | `and or not` | |
 | `.:` | `..` (seção 6) | |
@@ -237,7 +237,7 @@ ada:Hit(30)
 | `ada.Hit(30)` | `ada:Hit(30)` |
 | `def Boss:Hero` | `setmetatable(Boss, { __index = Hero })` e o tipo `Hero & { ... }` |
 | `abstract def`, `final def` | igual a `def`; a regra é só do check |
-| `value def` | tabela congelada (`table.freeze`) e `__eq` comparando os campos |
+| `value def` | tabela congelada (`table.freeze`) e `__eq` comparando os campos; variáveis soltas quando só os campos são lidos (saida-luau.md, 5.2) |
 | `!private` | campo normal; a regra é só do check |
 | `operator +` (e `- * / % == <`) | `__add`, `__sub`, `__mul`, `__div`, `__mod`, `__eq`, `__lt` |
 
