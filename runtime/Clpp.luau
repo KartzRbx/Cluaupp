@@ -177,7 +177,9 @@ const function isPacked(value: any): boolean
 	return type(value) == "table" and getmetatable(value) == Packed
 end
 
-const function write(value: any, shape: Shape, nested: boolean): string
+-- `above`: as tabelas que estão sendo escritas agora. Uma classe do Luau tem a si
+-- mesma em `__index`, e escrevê-la de novo não teria fim.
+const function write(value: any, shape: Shape, nested: boolean, above: { [any]: boolean }): string
 	const kind = type(value)
 	if value == nil then
 		return "null"
@@ -196,36 +198,44 @@ const function write(value: any, shape: Shape, nested: boolean): string
 	elseif type(meta) == "table" and meta.__name then
 		return `{meta.__name} \{...}`
 	end
+	if above[value] then
+		return "{...}"
+	end
+	above[value] = true
 	if type(shape) == "table" and shape.__enum and value.kind then
 		const fields = shape.__enum[value.kind]
 		const text = `{shape.__enum.name}::{value.kind}`
 		if #fields == 0 then
+			above[value] = nil
 			return text
 		end
 		const parts = table.create(#fields)
 		for _, field in fields do
-			table.insert(parts, write(value[field.name], field.shape, true))
+			table.insert(parts, write(value[field.name], field.shape, true, above))
 		end
+		above[value] = nil
 		return `{text}({table.concat(parts, ", ")})`
 	end
 	const inner = if type(shape) == "table" then shape.of else nil
 	if #value > 0 or next(value) == nil then
 		const parts = table.create(#value)
 		for _, item in value do
-			table.insert(parts, write(item, inner, true))
+			table.insert(parts, write(item, inner, true, above))
 		end
+		above[value] = nil
 		return `\{{table.concat(parts, ", ")}}`
 	end
 	const parts = {}
 	for _, key in Clpp.keys(value) do
-		table.insert(parts, `[{write(key, nil, true)}] = {write(value[key], inner, true)}`)
+		table.insert(parts, `[{write(key, nil, true, above)}] = {write(value[key], inner, true, above)}`)
 	end
+	above[value] = nil
 	return `\{{table.concat(parts, ", ")}}`
 end
 
 -- Qualquer valor em texto, como a CL++ escreve.
 function Clpp.text(value: any, shape: Shape?): string
-	return write(value, shape, false)
+	return write(value, shape, false, {})
 end
 
 -- A mensagem de um erro capturado sem tipo.
@@ -610,7 +620,7 @@ function Clpp.assertEqual(actual: any, expected: any, _message: string?)
 			end
 		end
 		error(
-			`assertEqual failed\n  expected: {write(expected, nil, true)}\n  got:      {write(actual, nil, true)}`,
+			`assertEqual failed\n  expected: {write(expected, nil, true, {})}\n  got:      {write(actual, nil, true, {})}`,
 			0
 		)
 	end

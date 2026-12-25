@@ -180,9 +180,6 @@ for (Player player in Players.GetPlayers()) {
 }
 ```
 
-Deixe o `ProfileStore<T>` num arquivo próprio, como acima: por enquanto, se uma
-função do mesmo arquivo usa ele, o Luau gerado falha ao carregar.
-
 ### O módulo
 
 | | |

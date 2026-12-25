@@ -12,6 +12,8 @@ export def Member {
     string Name
     string Type
     array<string> Params
+    << "string any...": cada jeito de chamar, quando os Params não contam tudo.
+    array<string> Forms
     bool IsReadOnly
 }
 
@@ -23,8 +25,9 @@ export def Class {
     bool IsCreatable
     bool IsService
     dictionary<string, Member> Members
-    << Os parâmetros do construtor, quando existe `.new`.
     bool HasNew
+    << Cada jeito de chamar o construtor.
+    array<string> Forms
     << "+ Vector3 Vector3": operador, o outro lado e a resposta.
     array<string> Operators
 }
@@ -40,7 +43,7 @@ export def Model {
 
     void Read(string text) {
         string whole = "\n" .: Text.replace(text, "\r", "")
-        for (string kind in array<string>("class", "type", "lib", "enum")) {
+        for (string kind in array<string>("class", "type", "lib", "enum", "forms")) {
             whole = Text.replace(whole, "\n" .: kind .: " ", "\n@@" .: kind .: " ")
         }
         for (string block in Text.split(whole, "\n@@")) {
@@ -52,6 +55,9 @@ export def Model {
                 @Enums[words[1]] = words[2 .. len(words)]
             } else if (words[0] == "class" or words[0] == "type" or words[0] == "lib") {
                 @Blocks[words[1]] = block
+            } else if (words[0] == "forms") {
+                << Os jeitos de chamar que faltam no dump: a classe continua a de lá.
+                @Blocks["forms " .: words[1]] = block
             }
         }
     }
@@ -90,6 +96,10 @@ export def Model {
             if (len(words) < 2) {
                 continue
             }
+            if (words[0] == "x") {
+                @AddForm(found, words)
+                continue
+            }
             Member member = Member { Name = words[1] }
             number from = 3
             match (words[0]) {
@@ -114,8 +124,27 @@ export def Model {
             member.Params = words[from .. len(words)]
             found.Members[member.Name] = member
         }
+        if (find(@Blocks, "forms " .: name)) {
+            for (string line in Text.split(@Blocks["forms " .: name], "\n")) {
+                array<string> words = Text.split(line, " ")
+                if (words[0] == "x") {
+                    @AddForm(found, words)
+                }
+            }
+        }
         @Opened[name] = found
         return found
+    }
+
+    << "x SetAttribute string any": mais um jeito de chamar o membro.
+    void AddForm(Class owner, array<string> words) {
+        string form = Text.join(words[2 .. len(words)], " ")
+        if (words[1] == "new") {
+            push(owner.Forms, form)
+        } else if (find(owner.Members, words[1])) {
+            Member member = owner.Members[words[1]]
+            push(member.Forms, form)
+        }
     }
 
     << O membro, procurando também nas classes de cima.

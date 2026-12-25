@@ -58,6 +58,8 @@ def Found {
     string Kind
     string Type
     array<string> Params
+    << Cada jeito de chamar um método da Roblox, como o índice escreve.
+    array<string> Forms
 }
 
 << Um trecho dentro de um pcall: `return`, `break` e `continue` saem por sinais.
@@ -95,6 +97,11 @@ export def Output {
     << Para cada linha do Luau, a do .clp (0: nenhuma).
     array<number> Map
     array<string> Errors
+}
+
+<< Um valor que a CL++ não conhece: o que se lê dele também não.
+bool IsAny(string type) {
+    return Types.Strip(type) == "any"
 }
 
 def Emitter {
@@ -272,6 +279,9 @@ def Emitter {
             if (alias == "Enum" and find(@Api.Enums, name[dot + 1 .. len(name)])) {
                 return "rbx$" .: name
             }
+            if (find(unit.LuauLinks, alias)) {
+                return "any"
+            }
             if (find(unit.Links, alias)) {
                 return unit.Links[alias] .: "$" .: name[dot + 1 .. len(name)]
             }
@@ -346,7 +356,36 @@ def Emitter {
         if (member.Kind == "method") {
             kind = "method"
         }
-        return Found { Kind = kind, Type = @ApiType(member.Type), Params = @ApiTypes(member.Params) }
+        Found found = Found { Kind = kind, Type = @ApiType(member.Type), Params = @ApiTypes(member.Params) }
+        if (kind == "method") {
+            found.Forms = @FormsOf(member)
+        }
+        return found
+    }
+
+    array<string> FormsOf(Api.Member member) {
+        if (len(member.Forms) > 0) {
+            return member.Forms
+        }
+        << O dump escreve `...` e "qualquer valor" do mesmo jeito: `any`. No fim
+        << da lista, os dois podem faltar.
+        string form = ""
+        bool ending = true
+        number i = len(member.Params) - 1
+        while (i >= 0) {
+            string type = member.Params[i]
+            if (type != "any" and not Types.IsOptional(type)) {
+                ending = false
+            }
+            if (type == "any" and i == len(member.Params) - 1) {
+                type = "any..."
+            } else if (type == "any" and ending) {
+                type = "optional<any>"
+            }
+            form = Text.trim(type .: " " .: form)
+            i -= 1
+        }
+        return array<string>(form)
     }
 
     << Um evento: signal<BasePart> tem Connect, Once, Wait...
@@ -516,6 +555,10 @@ def Emitter {
         string target = @RobloxName(wanted)
         match (method) {
             "FindFirstChildOfClass", "FindFirstChildWhichIsA", "FindFirstAncestorOfClass", "FindFirstAncestorWhichIsA" => {
+                if (len(node.Children) < 2) {
+                    << A falta do nome já virou um erro.
+                    return null
+                }
                 Ast.Node name = node.Children[1]
                 if (name.Kind != Ast.NodeKind::LiteralExpression) {
                     return @Make(code, P_PREFIX, "optional<rbx$Instance>")
@@ -1317,6 +1360,9 @@ def Emitter {
         optional<Frontend.Unit> linked = @LinkOf(node)
         if (linked != null) {
             string type = ""
+            if (linked.IsLuau) {
+                type = "any"
+            }
             optional<Ast.Node> result = linked.Result
             if (result != null) {
                 type = @TypeIn(linked, result)
@@ -1389,6 +1435,7 @@ def Emitter {
             "string" => return "string"
             "array" => return Types.Arg(plain, 0)
             "dictionary" => return Types.Arg(plain, 1)
+            "any" => return "any"
             _ => {}
         }
         return ""
@@ -1456,7 +1503,7 @@ def Emitter {
             return @Make(known.Name .: "." .: node.Name, P_PREFIX, @ApiType(known.Members[node.Name].Type))
         }
         optional<Frontend.Unit> unit = @LinkOf(owner)
-        if (unit != null) {
+        if (unit != null and not unit.IsLuau) {
             @CheckLinked(node, unit)
             string type = ""
             if (find(unit.Globals, node.Name)) {
@@ -1473,6 +1520,9 @@ def Emitter {
         @CheckMember(node, target.Type, found)
         if (found.Kind == "method") {
             @Error(node, "o método '" .: node.Name .: "' só pode ser chamado, não guardado")
+        }
+        if (IsAny(target.Type)) {
+            found.Type = "any"
         }
         return Ex {
             Code = @Wrap(target, P_PREFIX) .: "." .: Names.Member(node.Name), Prec = P_PREFIX, Type = found.Type,
@@ -1761,9 +1811,224 @@ def Emitter {
         }
     }
 
+    << Os argumentos de uma chamada da Roblox, contra cada jeito de chamar. Sem
+    << nenhum jeito conhecido, ou com um tipo que não se sabe, fica calado.
+    void CheckCall(Ast.Node node, string name, array<string> forms, array<Ex> values) {
+        array<array<string>> left = {}
+        array<number> counts = {}
+        for (string form in forms) {
+            array<string> params = {}
+            if (form != "") {
+                params = Text.split(form, " ")
+            }
+            number least = len(params)
+            while (least > 0 and (Types.IsOptional(params[least - 1]) or Text.endsWith(params[least - 1], "..."))) {
+                least -= 1
+            }
+            bool open = len(params) > 0 and Text.endsWith(params[len(params) - 1], "...")
+            if (len(values) >= least and (open or len(values) <= len(params))) {
+                push(left, params)
+            }
+            number count = least
+            while (count <= len(params)) {
+                if (find(counts, count) < 0) {
+                    push(counts, count)
+                }
+                count += 1
+            }
+        }
+        if (len(forms) == 0) {
+            return
+        }
+        if (len(left) == 0) {
+            string help = ""
+            if (len(forms) == 1 and forms[0] != "") {
+                help = ": use " .: name .: "(" .: Text.replace(forms[0], " ", ", ") .: ")"
+            }
+            @Error(node, name .: " recebe " .: @CountText(forms, counts) .: " valor(es), veio " .: len(values) .: help)
+            return
+        }
+        number i = 0
+        while (i < len(values)) {
+            array<array<string>> fitting = {}
+            array<string> expected = {}
+            for (array<string> params in left) {
+                string param = params[len(params) - 1]
+                if (i < len(params)) {
+                    param = params[i]
+                }
+                param = Text.replace(param, "...", "")
+                if (@Accepts(param, node.Children[i + 1], values[i].Type)) {
+                    push(fitting, params)
+                }
+                for (string type in Text.split(param, "|")) {
+                    string shown = @Shown(Types.Strip(type))
+                    if (find(expected, shown) < 0) {
+                        push(expected, shown)
+                    }
+                }
+            }
+            if (len(fitting) == 0) {
+                @Error(node.Children[i + 1], name .: " espera " .: Text.join(expected, " ou ") .: " no valor " .: (i + 1) .: ", veio " .: @Given(values[i].Type))
+                return
+            }
+            left = fitting
+            i += 1
+        }
+    }
+
+    << "2", "1 ou mais", "de 0 a 3" ou "0, 1, 3 ou 7".
+    string CountText(array<string> forms, array<number> counts) {
+        sort(counts)
+        number last = counts[len(counts) - 1]
+        for (string form in forms) {
+            if (Text.endsWith(form, "...")) {
+                << O `...` pode vir vazio.
+                return "" .: counts[0] .: " ou mais"
+            }
+        }
+        if (len(counts) == 1) {
+            return "" .: last
+        }
+        if (last - counts[0] == len(counts) - 1) {
+            return "de " .: counts[0] .: " a " .: last
+        }
+        array<string> texts = {}
+        for (number count in counts[0 .. len(counts) - 1]) {
+            push(texts, "" .: count)
+        }
+        return Text.join(texts, ", ") .: " ou " .: last
+    }
+
+    << O tipo que veio, curto: uma função é só "func".
+    string Given(string type) {
+        if (Types.Base(type) == "func") {
+            return "func"
+        }
+        return @Shown(type)
+    }
+
+    bool Accepts(string written, Ast.Node node, string actual) {
+        for (string part in Text.split(written, "|")) {
+            string type = @ApiType(part)
+            string plain = Types.Strip(type)
+            if (actual == "null") {
+                << Só o `null` escrito: uma variável pode ter mudado depois.
+                if (node.Kind != Ast.NodeKind::LiteralExpression or Types.IsOptional(type) or not (Types.IsNumeric(plain) or plain == "bool")) {
+                    return true
+                }
+            } else if (@Matches(plain, Types.Strip(actual))) {
+                return true
+            }
+        }
+        return false
+    }
+
+    << Um valor `actual` pode ir onde a Roblox espera `wanted`? Na dúvida, sim.
+    bool Matches(string wanted, string actual) {
+        if (wanted == actual or not @IsKnown(wanted) or not @IsKnown(actual)) {
+            return true
+        }
+        if (Types.IsNumeric(wanted) and Types.IsNumeric(actual)) {
+            << O Luau tem um número só.
+            return true
+        }
+        string base = Types.Base(wanted)
+        string other = Types.Base(actual)
+        if (base == "array" or base == "dictionary") {
+            if (base == other) {
+                array<string> inner = Types.Args(wanted)
+                array<string> given = Types.Args(actual)
+                number i = 0
+                while (i < len(inner) and i < len(given)) {
+                    if (not @Matches(Types.Strip(inner[i]), Types.Strip(given[i]))) {
+                        return false
+                    }
+                    i += 1
+                }
+                return true
+            }
+            << No Luau tudo isso é uma tabela.
+            return other == "array" or other == "dictionary" or @DefOf(actual) != null
+        }
+        if (base == other) {
+            return true
+        }
+        string target = @RobloxName(wanted)
+        string given = @RobloxName(actual)
+        if (target == "EnumItem" or given == "EnumItem") {
+            return Text.startsWith(target, "Enum") and Text.startsWith(given, "Enum")
+        }
+        << Uma lista da Roblox vem como Instance: quem chama sabe a classe.
+        return target != "" and given != "" and (@Api.IsA(given, target) or @Api.IsA(target, given))
+    }
+
+    << T, um enum do jogo, um tipo objeto e `any` não dizem o que o valor é.
+    bool IsKnown(string type) {
+        string base = Types.Base(type)
+        if (Text.contains(base, "$")) {
+            return @RobloxName(base) != "" or @DefOf(base) != null
+        }
+        return Types.IsBuiltIn(base) and find(array<string>("any", "auto", "void", "null"), base) < 0
+    }
+
+    << A função de um Connect: pode receber menos do que o evento entrega, nunca
+    << mais, e cada parâmetro precisa aceitar o que chega.
+    void CheckHandler(Ast.Node node, string event, array<string> sent, string handler) {
+        if (Types.Base(handler) != "func" or handler == "func") {
+            return
+        }
+        array<string> takes = {}
+        array<string> parts = Types.Args(handler)
+        for (string part in parts[0 .. len(parts) - 1]) {
+            if (part != "void") {
+                push(takes, part)
+            }
+        }
+        << `any` no fim: os valores que o outro lado mandou, quantos forem.
+        bool open = len(sent) > 0 and sent[len(sent) - 1] == "any"
+        if (len(takes) > len(sent) and not open) {
+            @Error(node, event .: " entrega " .: len(sent) .: " valor(es), mas a função recebe " .: len(takes))
+            return
+        }
+        number i = 0
+        while (i < len(takes) and i < len(sent)) {
+            if (not @Matches(Types.Strip(takes[i]), Types.Strip(sent[i]))) {
+                @Error(node, event .: ": o valor " .: (i + 1) .: " é " .: @Shown(sent[i]) .: ", mas a função recebe " .: @Given(takes[i]))
+            }
+            i += 1
+        }
+    }
+
+    << `part.Touched.Connect(f)`: owner é o tipo do evento.
+    void CheckSignal(Ast.Node node, string owner, array<Ex> values) {
+        Ast.Node callee = node.Children[0]
+        if (callee.Name == "Wait") {
+            @CheckCall(node, "Wait", array<string>(""), values)
+            return
+        }
+        @CheckCall(node, callee.Name, array<string>("func"), values)
+        if (len(values) == 1) {
+            string event = "o evento"
+            if (callee.Children[0].Kind == Ast.NodeKind::MemberExpression and callee.Children[0].Name != "[]") {
+                event = callee.Children[0].Name
+            }
+            @CheckHandler(node.Children[1], event, Types.Args(owner), values[0].Type)
+        }
+    }
+
     Ex LibraryCall(Ast.Node node, Api.Class owner, string name) {
         Api.Member member = owner.Members[name]
-        return @Make(owner.Name .: "." .: name .: "(" .: @Join(@Arguments(node, @ApiTypes(member.Params))) .: ")", P_PREFIX, @ApiType(member.Type))
+        array<Ex> values = @Arguments(node, @ApiTypes(member.Params))
+        if (member.Kind == "function") {
+            string shown = name
+            Ast.Node callee = node.Children[0]
+            if (callee.Kind == Ast.NodeKind::MemberExpression) {
+                shown = callee.Children[0].Name .: "." .: name
+            }
+            @CheckCall(node, shown, @FormsOf(member), values)
+        }
+        return @Make(owner.Name .: "." .: name .: "(" .: @Join(values) .: ")", P_PREFIX, @ApiType(member.Type))
     }
 
     Ex Call(Ast.Node node, string wanted) {
@@ -1773,7 +2038,9 @@ def Emitter {
             if (not built.HasNew) {
                 @Error(node, built.Name .: " não tem construtor")
             }
-            return @Make(built.Name .: ".new(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "rbx$" .: built.Name)
+            array<Ex> values = @Arguments(node, {})
+            @CheckCall(node, built.Name, built.Forms, values)
+            return @Make(built.Name .: ".new(" .: @Join(values) .: ")", P_PREFIX, "rbx$" .: built.Name)
         }
         if (callee.Kind == Ast.NodeKind::MemberExpression and callee.Name != "[]") {
             optional<Flare.Message> remote = @RemoteOf(callee.Children[0])
@@ -1809,12 +2076,25 @@ def Emitter {
             if (native != "") {
                 return @Native(node, native, callee.Name, @Arguments(node, {}))
             }
-            if (@LinkOf(callee.Children[0]) == null) {
+            optional<Frontend.Unit> linked = @LinkOf(callee.Children[0])
+            if (linked != null and linked.IsLuau) {
+                string mark = "."
+                if (find(linked.Methods, callee.Name)) {
+                    mark = ":"
+                }
+                return @Make(@Expression(callee.Children[0], "").Code .: mark .: Names.Member(callee.Name) .: "(" .: @Join(@Arguments(node, {})) .: ")", P_PREFIX, "any")
+            }
+            if (linked == null) {
                 Ex owner = @Expression(callee.Children[0], "")
                 Found found = @Member(owner.Type, callee.Name)
                 @CheckMember(callee, owner.Type, found)
                 if (found.Kind == "") {
                     found.Kind = @GuessKind(callee.Name)
+                    if (@IsLuauPath(callee.Children[0])) {
+                        found.Kind = "field"
+                    } else if (IsAny(owner.Type)) {
+                        found.Kind = "method"
+                    }
                 }
                 string mark = "."
                 string result = ""
@@ -1823,9 +2103,17 @@ def Emitter {
                     mark = ":"
                     values = @Arguments(node, found.Params)
                     result = found.Type
+                    if (Types.Base(Types.Strip(owner.Type)) == "signal") {
+                        @CheckSignal(node, Types.Strip(owner.Type), values)
+                    } else if (@RobloxName(owner.Type) != "") {
+                        @CheckCall(node, @RobloxName(owner.Type) .: "." .: callee.Name, found.Forms, values)
+                    }
                 } else {
                     values = @Arguments(node, Types.Args(found.Type))
                     result = @ResultType(found.Type, values)
+                }
+                if (IsAny(owner.Type)) {
+                    result = "any"
                 }
                 if (@IsInstance(owner.Type) and found.Kind == "method") {
                     if (result == "any") {
@@ -1842,7 +2130,21 @@ def Emitter {
         }
         Ex function = @Expression(callee, "")
         array<Ex> values = @Arguments(node, Types.Args(function.Type))
+        if (IsAny(function.Type)) {
+            return @Make(@Wrap(function, P_PREFIX) .: "(" .: @Join(values) .: ")", P_PREFIX, "any")
+        }
         return @Make(@Wrap(function, P_PREFIX) .: "(" .: @Join(values) .: ")", P_PREFIX, @ResultType(function.Type, values))
+    }
+
+    << `React.Children`, de `React.Children.map(...)`: um grupo de funções do
+    << módulo, e não um objeto.
+    bool IsLuauPath(Ast.Node node) {
+        Ast.Node root = node
+        while (root.Kind == Ast.NodeKind::MemberExpression and root.Name != "[]") {
+            root = root.Children[0]
+        }
+        optional<Frontend.Unit> linked = @LinkOf(root)
+        return linked != null and linked.IsLuau
     }
 
     << Sem o tipo do dono: é método se algum def do programa tem um com esse nome.
@@ -2577,6 +2879,15 @@ def Emitter {
     << vem depois das constantes.
     bool IsConstant(Ast.Node node) {
         return node.IsConst and len(node.Children) > 0 and @IsPure(node.Children[0]) and not Text.contains(@Qualify(node.TypeName, @Unit), "$")
+    }
+
+    << Um `{ ... }` que cria um def (ou uma lista com alguns) só funciona depois
+    << das definições. Uma lista vazia não cria nenhum.
+    bool NeedsDef(Ast.Node node, string type) {
+        if (not Text.contains(type, "$") or node.Kind == Ast.NodeKind::LiteralExpression) {
+            return false
+        }
+        return len(node.Children) > 0 or (Types.Base(type) != "array" and Types.Base(type) != "dictionary")
     }
 
     << ------------------------------------------------------------ salvar
@@ -3581,7 +3892,9 @@ def Emitter {
         while (i < len(node.Children)) {
             Ast.Node clause = node.Children[i]
             @Open()
-            if (clause.TypeName != "") {
+            << `catch (any e)` pega tudo, com o valor como veio.
+            bool isAny = clause.TypeName == "any"
+            if (clause.TypeName != "" and not isAny) {
                 string type = @Qualify(clause.TypeName, @Unit)
                 string word = "if "
                 if (typed) {
@@ -3602,7 +3915,10 @@ def Emitter {
                     @Line("else")
                     @Indent += 1
                 }
-                if (clause.Name != "") {
+                if (clause.Name != "" and isAny) {
+                    @Declare(clause.Name, "any")
+                    @Line("local " .: Names.Local(clause.Name) .: ": any = " .: caughtValue)
+                } else if (clause.Name != "") {
                     @Declare(clause.Name, "string")
                     @Line("local " .: Names.Local(clause.Name) .: " = " .: @Runtime("message") .: "(" .: caughtValue .: ")")
                 }
@@ -4299,7 +4615,7 @@ def Emitter {
                     if (value == "nil" or Text.contains(value, "(")) {
                         value = ""
                     }
-                } else if (@IsPure(node.Children[0])) {
+                } else if (@IsPure(node.Children[0]) and not @NeedsDef(node.Children[0], type)) {
                     value = @Convert(@Expression(node.Children[0], type), type).Code
                 }
                 if (value != "") {

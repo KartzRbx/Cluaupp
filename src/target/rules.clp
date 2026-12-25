@@ -16,10 +16,22 @@ string Place(Frontend.Unit unit, string line) {
     return unit.Path .: ":" .: line
 }
 
+<< O arquivo só com os links que são CL++: o checker tentaria ler um .luau
+<< como se fosse um deles.
+Ast.Module WrittenLinks(Frontend.Unit unit) {
+    Ast.Module module = Ast.Module { Name = unit.Module.Name }
+    for (Ast.Node node in unit.Module.Declarations) {
+        if (node.Kind == Ast.NodeKind::LinkDeclaration and not find(unit.LuauLinks, node.Name)) {
+            push(module.Declarations, node)
+        }
+    }
+    return module
+}
+
 export array<string> Check(Frontend.Unit unit) {
     array<string> errors = {}
-    if (unit.Contract != null) {
-        << O src/flare já conferiu.
+    if (unit.Contract != null or unit.IsLuau) {
+        << O src/flare já conferiu, e um módulo Luau não é CL++.
         return errors
     }
     for (string line in Jumps.Check(unit.Module, unit.Tokens)) {
@@ -28,7 +40,7 @@ export array<string> Check(Frontend.Unit unit) {
     for (string line in Structure.Check(unit.Module, unit.Tokens)) {
         push(errors, Place(unit, line))
     }
-    for (string line in Typing.Check(unit.Module, unit.Tokens, Linked.Load(unit.Module, unit.Path), Linked.LoadNatives(unit.Module))) {
+    for (string line in Typing.Check(unit.Module, unit.Tokens, Linked.Load(WrittenLinks(unit), unit.Path), Linked.LoadNatives(unit.Module))) {
         push(errors, Place(unit, line))
     }
     if (unit.Mode == "client" and unit.IsNative) {
@@ -51,7 +63,9 @@ export array<string> CheckLinks(Frontend.Program program, Frontend.Unit unit) {
     for (string alias in unit.Links) {
         Frontend.Unit target = program.Units[unit.Links[alias]]
         string place = unit.LinkLines[alias] .: ": "
-        if (target.IsScript) {
+        if (target.IsLuau and target.IsScript) {
+            push(errors, Place(unit, place .: target.Path .: " é um script, não um módulo: só um .luau sem ." .: target.Mode .: " no nome pode ser ligado"))
+        } else if (target.IsScript) {
             push(errors, Place(unit, place .: target.Path .: " é um script !" .: target.Mode .: ": para ligar, ele precisa ter um export"))
         } else if (target.Side != "shared" and target.Side != unit.Side) {
             string who = "um módulo compartilhado"

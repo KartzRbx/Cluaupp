@@ -3,6 +3,8 @@ error: erros/src/client/Main.clp:3: não dá para chegar a erros/src/corpo/Pulo.
 error: erros/src/client/Main.clp:5: 'Secreto' de Itens não tem export
 error: erros/src/client/Main.clp:5: Itens não tem 'Nada'
 error: erros/src/client/Main.clp:6: para criar um Item, use Item { Campo = valor }
+error: erros/src/client/Modulos.clp:2: erros/src/server/Segredo.luau é do servidor: o cliente não enxerga
+error: erros/src/client/Modulos.clp:3: erros/Fora.luau não está em nenhum $path do default.project.json
 error: erros/src/client/Salvos.clp:1: erros/clpp_packages/cluaupp/ProfileStore.clp é do servidor: o cliente não enxerga
 error: erros/src/client/Trocado.clp: um !server não pode ficar em StarterPlayer
 error: erros/src/server/Salvar.clp:11: Tree.Act (func<void>) não pode ser salvo
@@ -12,6 +14,7 @@ error: erros/src/server/Salvar.clp:11: não dá para salvar um Tree dentro dele 
 error: erros/src/server/Salvar.clp:12: só um def pode ser salvo, não number: escreva o def entre < >
 error: erros/src/server/Sobra.clp: @roblox.task não é um serviço: Task já pode ser usado sem link
 error: erros/src/shared/Chave.clp: um !server não pode ficar em ReplicatedStorage: o cliente recebe uma cópia
+error: erros/src/shared/Chave.luau: o nome 'Chave' já é de erros/src/shared/Chave.clp na mesma pasta
 error: erros/src/shared/Ida.clp:2: erros/src/server/Main.clp é um script !server: para ligar, ele precisa ter um export
 error: erros/src/shared/Volta.clp: os arquivos se ligam em círculo: erros/src/shared/Ida.clp -> erros/src/shared/Volta.clp -> erros/src/shared/Ida.clp
 error: erros/src/shared/init.clp: 'init' vira a própria pasta no Rojo: use outro nome

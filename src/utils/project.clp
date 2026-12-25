@@ -4,6 +4,7 @@
 ]>>
 !as Project
 
+link @clpp.crypto as Crypto
 link @clpp.encoding as Encoding
 link @clpp.fs as Fs
 link @clpp.text as Text
@@ -62,8 +63,15 @@ string Setting(dictionary<string, any> config, string name, string fallback) {
     return fallback
 }
 
+bool IsInSource(Game game, Frontend.Unit unit) {
+    return Text.startsWith(unit.Path, game.Root .: game.Source .: "/")
+}
+
 << O arquivo gerado de um .clp, a partir da raiz do projeto.
 string OutputOf(Game game, Frontend.Unit unit) {
+    if (unit.IsLuau) {
+        return game.Output .: unit.Path[len(game.Root .: game.Source) .. len(unit.Path)]
+    }
     string ending = ".luau"
     if (unit.IsScript) {
         ending = "." .: unit.Mode .: ".luau"
@@ -79,20 +87,43 @@ string OutputOf(Game game, Frontend.Unit unit) {
     return game.Output .: "/" .: folder .: unit.Name .: ending
 }
 
+<< Um módulo Luau de fora da pasta source (os Packages do Wally) não é copiado:
+<< o próprio default.project.json diz onde ele está no jogo.
+void PlacePackage(Game game, Frontend.Unit unit, array<Rojo.Mount> mounts) {
+    string file = unit.Path
+    if (game.Root != "" and Text.startsWith(file, game.Root)) {
+        file = file[len(game.Root) .. len(file)]
+    }
+    optional<Rojo.Spot> spot = Rojo.Locate(mounts, file)
+    if (spot != null) {
+        game.Spots[unit.Id] = spot
+        if (not unit.IsScript) {
+            unit.Side = Rojo.SideOf(spot)
+        }
+    }
+}
+
 << Põe cada arquivo no lugar e confere se ele pode estar ali.
 void Arrange(Game game, array<Rojo.Mount> mounts) {
     dictionary<string, string> taken = { [Text.lower(game.Output .: "/" .: INCLUDE .: "/Clpp.luau")] = "o módulo Clpp",
         [Text.lower(game.Output .: "/" .: INCLUDE .: "/Flare.luau")] = "o módulo Flare" }
     for (Frontend.Unit unit in game.Program.Units) {
+        if (unit.IsLuau and not IsInSource(game, unit)) {
+            PlacePackage(game, unit, mounts)
+            continue
+        }
         string file = OutputOf(game, unit)
         game.Outputs[unit.Id] = file
         << `Main.server.luau` e `Main.luau` teriam o mesmo nome no jogo.
         string key = Text.lower(Frontend.Folder(file) .: "/" .: unit.Name .: ".luau")
+        if (unit.IsLuau and Rojo.InstanceName(file[Text.lastIndexOf(file, "/") + 1 .. len(file)]) == "init") {
+            key = Text.lower(Frontend.Folder(file) .: ".luau")
+        }
         if (find(taken, key)) {
             push(game.Errors, unit.Path .: ": o nome '" .: unit.Name .: "' já é de " .: taken[key] .: " na mesma pasta")
         }
         taken[key] = unit.Path
-        if (Text.lower(unit.Name) == "init") {
+        if (Text.lower(unit.Name) == "init" and not unit.IsLuau) {
             push(game.Errors, unit.Path .: ": 'init' vira a própria pasta no Rojo: use outro nome")
         }
         optional<Rojo.Spot> spot = Rojo.Locate(mounts, file)
@@ -107,6 +138,13 @@ void Arrange(Game game, array<Rojo.Mount> mounts) {
             continue
         }
         string side = Rojo.SideOf(spot)
+        if (unit.IsLuau) {
+            << Um script de outra pessoa fica onde ela pôs.
+            if (not unit.IsScript) {
+                unit.Side = side
+            }
+            continue
+        }
         string service = spot.Place[0]
         if (unit.Contract != null and side != "shared") {
             push(game.Errors, unit.Path .: ": um contrato precisa ficar onde os dois lados veem (ReplicatedStorage), não em " .: service)
@@ -156,6 +194,10 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
         if (not find(game.Spots, unit.Id)) {
             continue
         }
+        if (unit.IsLuau) {
+            game.Code[unit.Id] = unit.Source
+            continue
+        }
         string shown = unit.Path
         if (game.Root != "" and Text.startsWith(shown, game.Root)) {
             shown = shown[len(game.Root) .. len(shown)]
@@ -169,6 +211,10 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
         for (string alias in unit.Links) {
             number id = unit.Links[alias]
             if (not find(game.Spots, id)) {
+                Frontend.Unit target = game.Program.Units[id]
+                if (target.IsLuau and not IsInSource(game, target)) {
+                    push(game.Errors, unit.Path .: ":" .: unit.LinkLines[alias] .: ": " .: target.Path .: " não está em nenhum $path do " .: ROJO)
+                }
                 continue
             }
             string path = Rojo.PathTo(game.Spots[unit.Id], game.Spots[id])
@@ -207,7 +253,13 @@ export Game Open(string folder, Api.Model api, bool isChecked) {
         push(game.Errors, CONFIG .: ": a pasta source '" .: game.Source .: "' não existe")
         return game
     }
-    array<string> files = Files.Sources(root .: game.Source)
+    array<string> files = {}
+    for (string file in Files.GameSources(root .: game.Source)) {
+        << Com a saída dentro da source, as cópias não são código do jogo.
+        if (not Text.startsWith(file, root .: game.Output .: "/")) {
+            push(files, file)
+        }
+    }
     game.Count = len(files)
     game.Program = Frontend.LoadAll(files)
     if (len(game.Program.Errors) > 0) {
@@ -256,17 +308,21 @@ export string Snapshot(string folder) {
     if (IsProject(folder)) {
         source = Setting(Encoding.toml(Fs.read(folder .: "/" .: CONFIG)), "source", "src")
     }
-    for (string file in Files.Sources(Frontend.Normalize(folder .: "/" .: source))) {
+    for (string file in Files.GameSources(Frontend.Normalize(folder .: "/" .: source))) {
         push(parts, file)
         push(parts, Fs.read(file))
     }
     return Text.join(parts, "\0")
 }
 
-<< Só apaga o que o próprio Cluaupp gravou.
-bool IsOurs(Game game, string file) {
-    if (not Text.startsWith(file, game.Output .: "/") or Text.contains(file, "..") or not Text.endsWith(file, ".luau") or not Fs.exists(game.Root .: file)) {
+<< Só apaga o que o próprio Cluaupp gravou. `mark` é o resumo de um .luau
+<< copiado, que não tem o aviso no topo: mudado à mão, ele fica.
+bool IsOurs(Game game, string file, string mark) {
+    if (not Text.startsWith(file, game.Output .: "/") or Text.contains(file, "..") or not Frontend.IsLuauFile(file) or not Fs.exists(game.Root .: file)) {
         return false
+    }
+    if (mark != "") {
+        return Crypto.sha256(Fs.read(game.Root .: file)) == mark
     }
     return Text.contains(Fs.read(game.Root .: file), "-- Gerado pelo Cluaupp")
 }
@@ -284,9 +340,20 @@ export Result Build(string folder, string runtimes, Api.Model api, bool isChecke
         before = Text.split(Fs.read(list), "\n")
     }
     array<string> files = {}
+    << O que vai para a lista: `arquivo`, ou `arquivo|resumo` numa cópia.
+    array<string> entries = {}
     for (Frontend.Unit unit in game.Program.Units) {
+        if (not find(game.Outputs, unit.Id)) {
+            << Um pacote: o Rojo lê do lugar dele.
+            continue
+        }
         string file = game.Outputs[unit.Id]
         push(files, file)
+        if (unit.IsLuau) {
+            push(entries, file .: "|" .: Crypto.sha256(unit.Source))
+        } else {
+            push(entries, file)
+        }
         if (Files.Write(game.Root .: file, game.Code[unit.Id])) {
             result.Written += 1
         }
@@ -305,13 +372,15 @@ export Result Build(string folder, string runtimes, Api.Model api, bool isChecke
     } else if (Fs.exists(include .: "Flare.luau")) {
         Files.Remove(include .: "Flare.luau")
     }
-    for (string file in before) {
-        if (file != "" and find(files, file) < 0 and IsOurs(game, file)) {
+    for (string entry in before) {
+        array<string> parts = Text.split(entry .: "|", "|")
+        string file = parts[0]
+        if (file != "" and find(files, file) < 0 and IsOurs(game, file, parts[1])) {
             Files.Remove(game.Root .: file)
             result.Removed += 1
         }
     }
-    Files.Write(list, Text.join(files, "\n"))
+    Files.Write(list, Text.join(entries, "\n"))
     Files.Write(game.Root .: game.Output .: "/" .: MAP, Trace.Write(game.Maps))
     return result
 }
