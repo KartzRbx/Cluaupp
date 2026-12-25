@@ -33,7 +33,7 @@ part:FindFirstChild("A", nil)
 part:WaitForChild("A")
 const _ = Clpp.cast(part:WaitForChild("A", 5), "Instance") :: Instance?
 part:SetAttribute("Coins", nil)
-part:SetAttribute(loose, part)
+part:SetAttribute(loose, part.Position)
 part:SetAttribute(Same("Coins"), 1)
 task.wait()
 task.wait(1)
@@ -74,7 +74,10 @@ local fades: { NumberSequence } = {
 	NumberSequence.new(0, 1),
 	NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0, 0.5) }),
 }
-local tints: { ColorSequence } = { ColorSequence.new(Color3.new()), ColorSequence.new(Color3.new(), Color3.new(1, 1, 1)) }
+local tints: { ColorSequence } = {
+	ColorSequence.new(Color3.new()),
+	ColorSequence.new(Color3.new(), Color3.new(1, 1, 1)),
+}
 local bricks: { BrickColor } = {
 	BrickColor.new("Bright red"),
 	BrickColor.new(194),

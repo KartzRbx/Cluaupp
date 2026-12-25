@@ -404,6 +404,44 @@ function Clpp.format(template: string, ...: any): string
 	end))
 end
 
+-- Um JSON numa linha só vira um com uma linha por item e dois espaços.
+function Clpp.prettyJson(json: string): string
+	const out: { string } = {}
+	local depth = 0
+	local at = 1
+	while at <= #json do
+		const char = string.sub(json, at, at)
+		local last = at
+		if char == '"' then
+			last += 1
+			while string.sub(json, last, last) ~= '"' do
+				last += if string.sub(json, last, last) == "\\" then 2 else 1
+			end
+			table.insert(out, string.sub(json, at, last))
+		elseif char == "[" or char == "{" then
+			const close = string.sub(json, at + 1, at + 1)
+			if close == "]" or close == "}" then
+				last += 1
+				table.insert(out, char .. close)
+			else
+				depth += 1
+				table.insert(out, char .. "\n" .. string.rep("  ", depth))
+			end
+		elseif char == "]" or char == "}" then
+			depth -= 1
+			table.insert(out, "\n" .. string.rep("  ", depth) .. char)
+		elseif char == "," then
+			table.insert(out, ",\n" .. string.rep("  ", depth))
+		elseif char == ":" then
+			table.insert(out, ": ")
+		else
+			table.insert(out, char)
+		end
+		at = last + 1
+	end
+	return table.concat(out)
+end
+
 ----- Packed -----
 
 -- Um array de números com tamanho (i8, u16, f32...) ou de value defs só com
@@ -559,6 +597,9 @@ function Packed.iter(list: any): () -> (number?, any)
 		return at, read(list.data, (at - 1) * size)
 	end
 end
+
+-- Uma tabela comum com os mesmos itens, para as funções do Luau e o JSON.
+Packed.toTable = toTable
 
 -- Num código genérico (array<T>) ele se comporta como uma tabela.
 function Packed.__index(list: any, key: any): any
@@ -1009,6 +1050,23 @@ end
 -- A instância, se ela for dessa classe; senão nil.
 function Clpp.cast(value: any, class: string): any
 	return if typeof(value) == "Instance" and value:IsA(class) then value else nil
+end
+
+-- O valor de um atributo, se ele for desse tipo; senão nil. "number" é um
+-- inteiro, entre `low` e `high`; um enum vem como ele é: Enum.Material.
+function Clpp.attribute(value: any, kind: any, low: number?, high: number?): any
+	const found = typeof(value)
+	local matches = found == kind
+	if kind == "number" then
+		matches = found == "number" and value % 1 == 0 and value >= (low or value) and value <= (high or value)
+	elseif kind == "float" then
+		matches = found == "number"
+	elseif kind == "bool" then
+		matches = found == "boolean"
+	elseif type(kind) ~= "string" then
+		matches = found == "EnumItem" and value.EnumType == kind
+	end
+	return if matches then value else nil
 end
 
 -- Cria uma instância no meio de uma expressão, com o Parent por último.

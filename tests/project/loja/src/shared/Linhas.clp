@@ -43,6 +43,14 @@ export void Atende(number n) {
     for (string item in lista) {
         post(item .: "#item")
     }
+    << Linhas que quebram: cada pedaço ainda é desta linha.
+    post(Tipo(n) .: Tipo(n + 1000) .: Tipo(n + 2000) .: Tipo(n + 3000) .: Tipo(n + 4000) .: Tipo(n + 5000) .: Tipo(n + 6000) .: "#longa")
+    func<string, number, void> soma = func(string primeiroTexto, number quantidadeDeItens) -> void {
+        post(primeiroTexto .: quantidadeDeItens .: "#soma")
+    }
+    if (Tipo(n) == "um texto comprido que nunca aparece" and Tipo(n + 1) == "outro texto que nunca aparece" and n > 100) {
+        soma("#nunca", n)
+    }
     while (n > 0) {
         n -= 1
         post("#volta")

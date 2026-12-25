@@ -302,7 +302,7 @@ do Studio entende e estreita o tipo dentro de cada `if`.
 | --- | --- | --- |
 | `a[i]` | `a[i + 1]` | a CL++ começa em 0; com constante, `a[0]` vira `a[1]` |
 | `len(a)` | `#a` | |
-| `push(a, v)` | `table.insert(a, v)` | |
+| `push(a, v)` | `table.insert(a, v)` | `push(a, x, y)` vira um `table.insert` para cada valor |
 | `pop(a)` | `table.remove(a)` | |
 | `insert(a, i, v)` | `table.insert(a, i + 1, v)` | |
 | `remove(a, i)` | `table.remove(a, i + 1)` | |
@@ -395,7 +395,7 @@ sabe que é um campo e o `.` basta.
 | `@clpp.text` | sim | `string.*`, `utf8.*` |
 | `@clpp.table` | sim | `table.*` |
 | `@clpp.random` | sim | `Random.new()` do Roblox |
-| `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode` |
+| `@clpp.json` | sim | `HttpService:JSONEncode` / `JSONDecode`, com um `GetService` só por arquivo; `Json.pretty` arruma as linhas com `Clpp.prettyJson` |
 | `@clpp.time` | em parte | `Time.clock()` → `os.clock()`; `Time.now()` → `os.time()`; `Time.sleep` é erro: use `wait` |
 | `@clpp.vec` | sim | `Vec3` → `Vector3`, `Vec2` → `Vector2` |
 | `@clpp.collections` | sim | gerado do próprio `.clp` |
@@ -405,6 +405,11 @@ sabe que é um campo e o `.` basta.
 | `post(x)` | sim | `print(x)` (com `Clpp.text` se `x` não for texto ou inteiro) |
 | `warn(x)` | sim | `warn(x)` |
 | `args()` | não | erro no check |
+
+Num JSON só cabem textos, números, `bool`, `null`, listas e dicionários com
+chave `string`: um `def`, um enum, uma instância ou uma função é erro no
+`cluaupp check`. Duas coisas são do Roblox e não têm conserto: a ordem das
+chaves não é a escrita, e um dicionário vazio sai `[]`.
 
 ## 16. A API do Roblox
 
@@ -436,6 +441,12 @@ sabe que é um campo e o `.` basta.
 | `obj:GetChildren()` | `array<Instance> filhos = obj.GetChildren()` |
 | `obj:GetAttribute("Hp")` | `optional<number> hp = obj.GetAttribute("Hp")` (gera a conferência do tipo) |
 | `obj:SetAttribute("Hp", 10)` | `obj.SetAttribute("Hp", 10)` |
+| `obj:GetAttributeChangedSignal("Hp")` | `obj.GetAttributeChangedSignal("Hp").Connect(func() -> void { ... })` |
+
+Um atributo pode faltar ou ser de outro tipo: nos dois casos vem `null` (um
+`1.5` também não é um `number`, só um `float`). Por isso `number hp =
+obj.GetAttribute("Hp")` é erro: use `optional<number>`, e
+`hp != null ? hp : 100` para um valor padrão.
 
 Criando com `Part { ... }`, a saída é sempre:
 

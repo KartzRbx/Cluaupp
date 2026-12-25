@@ -280,6 +280,9 @@ def Loader {
         for (Ast.Node node in module.Declarations) {
             @Index(unit, node)
         }
+        for (string name in unit.Defs) {
+            @Bases(unit, unit.Defs[name])
+        }
         if (head.Mode != "module") {
             unit.Side = head.Mode
             unit.IsScript = unit.Result == null
@@ -342,7 +345,34 @@ def Loader {
             return path .: ": " .: message
         }
         string line = Text.split(message[at + 4 .. len(message)], ":")[0]
+        if (not Text.isNumber(line)) {
+            << "... not at the top of a file (3:5)"
+            number open = Text.lastIndexOf(message, " (")
+            if (open < at) {
+                return path .: ": " .: message
+            }
+            return path .: ":" .: Text.split(message[open + 2 .. len(message)], ":")[0] .: ": " .: message[0 .. open]
+        }
         return path .: ":" .: line .: ": " .: message[0 .. at]
+    }
+
+    << Um def que herda dele mesmo, direto ou por outro: o erro solta a base,
+    << para ninguém dar voltas atrás dela.
+    void Bases(Unit unit, Ast.Node node) {
+        array<string> seen = { node.Name }
+        string base = node.Value
+        while (find(unit.Defs, base)) {
+            if (base == node.Name) {
+                push(@Result.Errors, unit.Path .: ":" .: LineOf(unit, node) .: ": " .: node.Name .: " herda dele mesmo")
+                node.Value = ""
+                return
+            }
+            if (find(seen, base) >= 0) {
+                return
+            }
+            push(seen, base)
+            base = unit.Defs[base].Value
+        }
     }
 
     void Index(Unit unit, Ast.Node node) {

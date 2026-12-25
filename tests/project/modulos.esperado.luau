@@ -29,7 +29,11 @@ end
 pontos:somar(2)
 pontos["aoMudar"](7)
 local saldo: number = Banco:Guardar(5 * Banco.taxa())
-local placar: Placar.Placar = setmetatable({ Nome = "Ana", Pontos = Placar.Placar.default_Pontos(), Mudou = Placar.Placar.default_Mudou() }, Placar.Placar) :: any
+local placar: Placar.Placar = setmetatable({
+	Nome = "Ana",
+	Pontos = Placar.Placar.default_Pontos(),
+	Mudou = Placar.Placar.default_Mudou(),
+}, Placar.Placar) :: any
 placar.Mudou:Ligar(function(texto: string)
 	print(texto)
 end)

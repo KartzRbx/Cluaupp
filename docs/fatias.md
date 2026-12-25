@@ -4,14 +4,14 @@ As etapas de `plano.md` cortadas em pedaços pequenos. Regra: uma fatia só é
 marcada como feita quando o teste da última coluna passa. Quem retoma o
 trabalho começa pela primeira sem marca.
 
-F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
+F19 já funciona em parte; o que falta está no fim.
 
 | # | Fatia | Etapa | Teste que fecha | Feita |
 | --- | --- | --- | --- | --- |
 | F01 | Ponte com o front-end da CL++ (`src/clpp/`) | 1 | lê e analisa um `.clp` | sim |
 | F02 | `cluaupp check` com arquivo ou pasta | 1 | erro de sintaxe com linha | sim |
 | F03 | Regras do alvo: módulos proibidos, `!server`/`!client` | 1 | `tests/check` | sim |
-| F04 | Escritor: tabs, nomes reservados, seções | 2 | `tests/emit` | |
+| F04 | Escritor: tabs, nomes reservados, seções | 2 | `tests/emit` | sim |
 | F05 | Literais, operadores e precedência | 2 | `tests/emit` + `tests/run` | sim |
 | F06 | Variáveis, `const`, valores padrão | 2 | idem | sim |
 | F07 | `if`, `guard`, `while`, `do`, `for in`, intervalos | 2 | idem | sim |
@@ -24,7 +24,7 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 | F14 | `optional`, `:is`, `:isnt` | 2 | idem | sim |
 | F15 | `try`, `catch`, `report`, `defer` | 2 | idem | sim |
 | F16 | `template`, aliases de tipo, `comptime` | 2 | idem | sim |
-| F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | |
+| F17 | Biblioteca padrão: math, text, table, json, time | 2 | idem | sim |
 | F18 | `link` entre arquivos e `export` | 2 | projeto de vários arquivos | sim |
 | F19 | `cluaupp emit` e o executável compilado | 2 | roda fora do repositório | |
 | F20 | Equivalência: os programas golden da CL++ rodando em Luau | 2 | saída igual à do `clpp-boot` | sim |
@@ -47,16 +47,21 @@ F04, F17 e F19 já funcionam em parte; o que falta em cada uma está no fim.
 
 ## O que falta nas fatias começadas
 
-- **F04**: a quebra de linhas longas fora de tabelas.
-- **F17**: `json` (com o `HttpService`).
 - **F19**: `cluaupp emit` funciona; falta o executável que roda fora do
   repositório.
+
+## O que é conferido antes de gerar
+
+O Luau aceitaria estes enganos e só falharia rodando; cada um é um erro de uma
+linha (`tests/check/enganos.fail.clp`, `src/target/declared.clp`): chamar um def,
+um enum, um arquivo ou um valor; variante ou membro que não existe; mudar um
+`const`, uma função ou um link; nome repetido; tipo desconhecido; valor errado
+numa propriedade; conta, `[ ]` ou `for` sobre uma instância.
 
 ## O que ainda não é conferido na API
 
 - a quantidade e o tipo dos argumentos de um método da Roblox (o editor já
   confere; o `cluaupp check` ainda não);
-- `GetAttribute` com o tipo da esquerda, e os parâmetros `ConnectParallel` só
-  sob um `Actor`;
+- `ConnectParallel` só sob um `Actor`;
 - a API completa no Studio: os testes usam `api/fixtures/mini.json` e o
   `luau-lsp`.
