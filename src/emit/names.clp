@@ -31,6 +31,19 @@ export string Local(string name) {
     return name
 }
 
+<< O nome de variável de uma classe: Part -> part, UIListLayout -> uiListLayout.
+export string Variable(string kind) {
+    number upper = 0
+    while (upper < len(kind) and Text.lower(kind[upper]) != kind[upper]) {
+        upper += 1
+    }
+    if (upper > 1 and upper < len(kind)) {
+        << A última maiúscula já é da palavra seguinte.
+        upper -= 1
+    }
+    return Text.lower(kind[0 .. upper]) .: kind[upper .. len(kind)]
+}
+
 export bool IsIdentifier(string text) {
     if (text == "" or find(KEYWORDS, text) >= 0 or Text.contains("0123456789", text[0 .. 1])) {
         return false

@@ -38,7 +38,8 @@ function Clpp.idiv(a: number, b: number): number
 		error("division by zero", 0)
 	end
 	const quotient = a / b
-	return if quotient < 0 then math.ceil(quotient) else math.floor(quotient)
+	-- "+ 0" tira o sinal do zero (-2 / 3 é 0, não -0).
+	return if quotient < 0 then math.ceil(quotient) + 0 else math.floor(quotient)
 end
 
 function Clpp.imod(a: number, b: number): number
@@ -60,7 +61,7 @@ function Clpp.whole(value: number): number
 end
 
 function Clpp.trunc(value: number): number
-	return if value < 0 then math.ceil(value) else math.floor(value)
+	return if value < 0 then math.ceil(value) + 0 else math.floor(value)
 end
 
 -- Um número guardado num tipo menor dá a volta, como na CL++.
@@ -401,6 +402,7 @@ export type Packed<T> = {
 	data: buffer,
 	count: number,
 	iter: (self: Packed<T>) -> () -> (number?, T),
+	toTable: (self: Packed<T>) -> { T },
 }
 
 -- Como ler e guardar um item: vem de um nome ("i16") ou de Clpp.layout.
@@ -446,20 +448,24 @@ const LAYOUTS: { [string]: Layout } = table.freeze({
 function Clpp.layout(def: any, fields: { { string } }): Layout
 	local size = 0
 	const parts = table.create(#fields)
+	-- Clonar um modelo já com os campos e o def é bem mais rápido que montar a
+	-- tabela campo por campo.
+	const model: any = setmetatable({}, def)
 	for _, field in fields do
 		const layout = LAYOUTS[field[2]]
 		table.insert(parts, { name = field[1], offset = size, read = layout.read, write = layout.write })
+		model[field[1]] = if layout.kind == "bool" then false else 0
 		size += layout.size
 	end
 	return table.freeze({
 		kind = "record",
 		size = size,
 		read = function(data: buffer, offset: number): any
-			const value: any = {}
+			const value = table.clone(model)
 			for _, part in parts do
 				value[part.name] = part.read(data, offset + part.offset)
 			end
-			return table.freeze(setmetatable(value, def))
+			return table.freeze(value)
 		end,
 		write = function(data: buffer, offset: number, value: any)
 			for _, part in parts do
@@ -515,6 +521,9 @@ const function toTable(list: any): { any }
 	end
 	return items
 end
+
+-- As funções prontas (Table.sum, Text.join...) só entendem tabelas.
+Packed.toTable = toTable
 
 -- Dobra o buffer quando enche, para o push não copiar tudo toda vez.
 @native
@@ -662,13 +671,16 @@ end
 @native
 function Clpp.push<T>(list: List<T>, value: T)
 	const target: any = list
-	if not isPacked(target) then
+	if getmetatable(target) ~= Packed then
 		table.insert(target, value)
 		return
 	end
 	const count, layout = target.count, target.layout
-	const offset = count * layout.size
-	reserve(target, offset, layout.size)
+	const size = layout.size
+	const offset = count * size
+	if offset + size > buffer.len(target.data) then
+		reserve(target, offset, size)
+	end
 	layout.write(target.data, offset, value)
 	target.count = count + 1
 end

@@ -100,6 +100,12 @@ def main():
                 # Os daqui tambem sem --checked: e o codigo que vai para o jogo.
                 cases.append((name, path, False))
 
+    # As contas dos jogos de exemplo, que nao usam a Roblox.
+    for path in sorted(glob.glob(os.path.join(ROOT, "examples", "*", "tests", "*.clp"))):
+        name = path.split(os.sep)[-3] + "-" + os.path.basename(path)[:-4]
+        if not a.names or name in a.names:
+            cases += [(name, path, True), (name, path, False)]
+
     # O comando de verdade, com a API pequena de api/fixtures no lugar da real.
     home = os.path.join(work, "home")
     os.makedirs(os.path.join(home, "api", "dump"), exist_ok=True)
@@ -172,13 +178,25 @@ def main():
     projects = os.path.join(os.path.dirname(HERE), "project")
     rojo = tool("rojo", "ROJO", "~/.rokit/tool-storage/rojo-rbx/rojo/*/rojo" + EXE)
 
+    # Os jogos de examples/, com o pedaco da API que eles usam.
+    examples = {os.path.basename(os.path.dirname(f)): os.path.dirname(f) for f in glob.glob(os.path.join(ROOT, "examples", "*", "cluaupp.toml"))}
+    slice_home = os.path.join(work, "home-exemplos")
+    shutil.copytree(home, slice_home, dirs_exist_ok=True)
+    shutil.copy(os.path.join(ROOT, "api", "fixtures", "exemplos.api"), os.path.join(slice_home, "api", "dump", "roblox.api"))
+    env_mini = env
+    env_examples = dict(env, CLUAUPP_HOME=slice_home.replace("\\", "/"))
+
     def project(name, _):
         """Gera um projeto inteiro e monta com o Rojo."""
         base = os.path.join(work, "projetos-" + name)
         shutil.rmtree(base, ignore_errors=True)
         os.makedirs(base)
         cluaupp = [vm, command]
-        if name == "init":
+        env = env_examples if name in examples else env_mini
+        if name in examples:
+            made = shutil.ignore_patterns("out", ".cluaupp", "clpp_packages", "*.rbxl*", "sourcemap.json")
+            shutil.copytree(examples[name], os.path.join(base, name), ignore=made)
+        elif name == "init":
             code, out, err = run(cluaupp + ["init", name], cwd=base, env=env)
             if code:
                 return name, "PROJECT", out + err
@@ -205,7 +223,7 @@ def main():
         code, again, err = run(cluaupp + ["build"], cwd=folder, env=env)
         if not there or " 0 gravado(s), 1 apagado(s)" not in again or os.path.exists(os.path.join(folder, "out", "shared", "Sobra.luau")):
             return name, "PROJECT", "nao apagou o que sobrou: " + again + err
-        if name != "init":
+        if name != "init" and name not in examples:
             made = sorted(glob.glob(os.path.join(folder, "out", "**", "*.luau"), recursive=True))
             shown = [(os.path.relpath(f, folder).replace("\\", "/"), f) for f in made]
             got = "".join(f"-- {n}\n" + open(f, encoding="utf-8").read() + "\n" for n, f in shown if "/include/" not in n)
@@ -298,7 +316,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "rede", "dados", "erros", "init"):
+    for name in ("loja", "rede", "dados", "erros", "init", *sorted(examples)):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 
@@ -333,10 +351,12 @@ def main():
         if name in SKIP or not os.path.exists(path[:-4] + ".out"):
             return name, "SKIP", SKIP.get(name, "sem .out")
         folder = os.path.join(work, name if checked else name + "-solto")
+        # O teste de um exemplo liga ../src: a CL++ nao le caminhos que sobem de onde ela roda.
+        base = os.path.dirname(os.path.dirname(path) if os.path.basename(os.path.dirname(path)) == "tests" else path)
         os.makedirs(folder, exist_ok=True)
         shutil.copy(os.path.join(ROOT, "runtime", "Clpp.luau"), folder)
         try:
-            code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=os.path.dirname(path), env=env)
+            code, out, err = run([vm, emitter, os.path.relpath(path, base).replace("\\", "/"), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=base, env=env)
             if code:
                 return name, "EMIT", (out + err).strip()
             code, out, err = run([luau, "u0.luau"], cwd=folder)

@@ -83,13 +83,10 @@ end
 
 const function Counter(): () -> number
 	local count: number = 0
-	return (function()
-		local count = count
-		return function(): number
-			count += 1
-			return count
-		end
-	end)()
+	return function(): number
+		count += 1
+		return count
+	end
 end
 
 ----- Main -----

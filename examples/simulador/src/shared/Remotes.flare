@@ -1,0 +1,69 @@
+<< Tudo que passa entre o servidor e o cliente.
+
+enum Upgrade { Power, Luck, PetSlots }
+
+enum Tone { Good, Bad, Special }
+
+struct Row {
+    name: string(1..40)
+    coins: f64
+    rebirths: u16
+}
+
+struct Level {
+    upgrade: Upgrade
+    level: u8
+}
+
+struct Coin {
+    id: u16
+    cell: u16
+    worth: u8(1..50)
+}
+
+<< O dedo do jogador: só o aviso; quem conta é o servidor.
+event Click { from: Client, rate: 20 }
+
+event Buy {
+    from: Client
+    rate: 10
+    data: { upgrade: Upgrade }
+}
+
+event Rebirth { from: Client, rate: 2 }
+
+event Collect {
+    from: Client
+    rate: 20
+    data: { id: u16 }
+}
+
+event Wallet {
+    from: Server
+    data: { coins: f64, rebirths: u16, levels: array<Level>(0..8) }
+}
+
+event Notice {
+    from: Server
+    data: { text: string(1..200), tone: Tone }
+}
+
+event CoinsChanged {
+    from: Server
+    data: { added: array<Coin>(0..200), removed: array<u16>(0..200) }
+}
+
+<< Onde cada mascote dos outros está: muda o tempo todo, pode se perder.
+event PetsMoved {
+    from: Server
+    reliable: false
+    data: { owner: Player, heading: f32, speed: f32(0..200) }
+}
+
+query Ranking {
+    rate: 2
+    data: { top: u8(1..20) }
+    returns: array<Row>(0..20)
+}
+
+query World { returns: u32 }
