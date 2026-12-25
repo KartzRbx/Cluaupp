@@ -3581,7 +3581,9 @@ def Emitter {
         while (i < len(node.Children)) {
             Ast.Node clause = node.Children[i]
             @Open()
-            if (clause.TypeName != "") {
+            << `catch (any e)` pega tudo, com o valor como veio.
+            bool isAny = clause.TypeName == "any"
+            if (clause.TypeName != "" and not isAny) {
                 string type = @Qualify(clause.TypeName, @Unit)
                 string word = "if "
                 if (typed) {
@@ -3602,7 +3604,10 @@ def Emitter {
                     @Line("else")
                     @Indent += 1
                 }
-                if (clause.Name != "") {
+                if (clause.Name != "" and isAny) {
+                    @Declare(clause.Name, "any")
+                    @Line("local " .: Names.Local(clause.Name) .: ": any = " .: caughtValue)
+                } else if (clause.Name != "") {
                     @Declare(clause.Name, "string")
                     @Line("local " .: Names.Local(clause.Name) .: " = " .: @Runtime("message") .: "(" .: caughtValue .: ")")
                 }

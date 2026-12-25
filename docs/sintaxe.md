@@ -322,6 +322,7 @@ conferido, que dá o mesmo erro da CL++. Ver D6.
 | `report("texto")` | `error("texto", 0)` |
 | `report(NotFound { ... })` | `error(setmetatable({ ... }, NotFound), 0)` |
 | `try { A } catch (NotFound e) { B } catch (e) { C }` | `local ok, err = pcall(function() A end)` e, se falhou, `if Clpp.isDef(err, NotFound) then B else C end` |
+| `catch (any e) { ... }` | pega qualquer erro, com o valor como foi lançado: `local e: any = err` |
 | `return`, `break`, `continue` dentro do `try` | o gerador devolve um marcador do `pcall` e repete a ação fora dele |
 | `defer x` | o corpo da função vai para um `pcall`, e o `x` roda depois, com erro ou sem |
 | `assert(c, "msg")` | `assert(c, "msg")` |
