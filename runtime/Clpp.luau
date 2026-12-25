@@ -596,6 +596,11 @@ function Clpp.same(a: any, b: any): boolean
 	return true
 end
 
+-- Um enum com dados: os outros valores são procurados com `==`.
+const function isVariant(value: any): boolean
+	return type(value) == "table" and getmetatable(value) == nil and type(value.kind) == "string"
+end
+
 function Clpp.assertEqual(actual: any, expected: any, _message: string?)
 	if not Clpp.same(actual, expected) then
 		if type(actual) == "string" and type(expected) == "string" and string.find(expected, "\n") then
@@ -725,7 +730,16 @@ end
 function Clpp.find<T>(list: List<T>, value: T): number
 	const source: any = list
 	if not isPacked(source) then
-		return (table.find(source, value) or 0) - 1
+		const at = table.find(source, value)
+		if at or not isVariant(value) then
+			return (at or 0) - 1
+		end
+		for i, item in source do
+			if Clpp.same(item, value) then
+				return i - 1
+			end
+		end
+		return -1
 	end
 	const data, size, read = source.data, source.layout.size, source.layout.read
 	for at = 0, source.count - 1 do
@@ -869,7 +883,7 @@ end
 function Clpp.count<T>(list: { T }, wanted: T): number
 	local count = 0
 	for _, item in list do
-		if item == wanted then
+		if item == wanted or (isVariant(wanted) and Clpp.same(item, wanted)) then
 			count += 1
 		end
 	end
@@ -886,7 +900,7 @@ function Clpp.unique<T>(list: { T }): { T }
 	for _, item in list do
 		-- Números e textos têm uma busca direta; o resto compara com __eq.
 		if type(item) ~= "number" and type(item) ~= "string" then
-			if not table.find(result, item) then
+			if Clpp.find(result, item) < 0 then
 				table.insert(result, item)
 			end
 		elseif item ~= item or not seen[item] then

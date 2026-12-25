@@ -336,7 +336,9 @@ def main():
         os.makedirs(folder, exist_ok=True)
         shutil.copy(os.path.join(ROOT, "runtime", "Clpp.luau"), folder)
         try:
-            code, out, err = run([vm, emitter, os.path.basename(path), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=os.path.dirname(path), env=env)
+            # Os daqui partem da raiz: o arena.clp liga arquivos de examples/.
+            base = ROOT if os.path.dirname(path) == HERE else os.path.dirname(path)
+            code, out, err = run([vm, emitter, os.path.relpath(path, base).replace("\\", "/"), folder.replace("\\", "/")] + (["--checked"] if checked else []), cwd=base, env=env)
             if code:
                 return name, "EMIT", (out + err).strip()
             code, out, err = run([luau, "u0.luau"], cwd=folder)

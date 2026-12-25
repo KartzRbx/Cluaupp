@@ -16,6 +16,7 @@ link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./natives.clp" as Natives
+link "./resizes.clp" as Resizes
 link "../flare/parse.clp" as Flare
 link "../flare/emit.clp" as FlareEmit
 
@@ -126,6 +127,11 @@ def Emitter {
     << Como salvar cada def: o tipo -> o nome da constante, e o código delas.
     dictionary<string, string> Schemas
     array<string> SchemaLines
+    << O comando que está saindo é o último do bloco dele.
+    bool IsTail
+    << Os enums já escritos, e o que falta ligar entre eles.
+    array<string> ReadyEnums
+    array<string> LateShapes
     << Os defs que estão sendo descritos agora: um dentro dele mesmo não dá.
     array<string> Describing
     << A linha do .clp que está virando Luau, e a de cada linha pronta.
@@ -1242,7 +1248,20 @@ def Emitter {
             }
             return @Expression(other, "").Code
         }
+        string opposite = @OppositeOf(node)
+        if (opposite != "") {
+            return @Operate(opposite, @Expression(node.Children[0], ""), @Expression(node.Children[1], ""), false).Code
+        }
         return "not " .: @Wrap(@Condition(node), P_UNARY)
+    }
+
+    << `not (a >= b)` entre inteiros é `a < b`; com float não, por causa do NaN.
+    string OppositeOf(Ast.Node node) {
+        dictionary<string, string> pairs = { ["<"] = ">=", [">="] = "<", [">"] = "<=", ["<="] = ">" }
+        if (node.Kind == Ast.NodeKind::BinaryExpression and find(pairs, node.Name) and Types.IsInt(@TypeOf(node.Children[0])) and Types.IsInt(@TypeOf(node.Children[1]))) {
+            return pairs[node.Name]
+        }
+        return ""
     }
 
     Ex Expression(Ast.Node node, string wanted) {
@@ -1900,6 +1919,10 @@ def Emitter {
             return @Make(@Runtime("sqrt") .: "(" .: values[0].Code .: ")", P_PREFIX, "float")
         }
         string entry = Natives.Lookup(module, name)
+        if (module == "table" and (name == "contains" or name == "indexOf") and @NeedsSame(Types.Arg(Types.Strip(values[0].Type), 0))) {
+            << O table.find não compara enums com dados.
+            entry = name == "contains" ? "Clpp.find($1, $2) >= 0|bool" : "Clpp.find($1, $2)|number"
+        }
         if (entry == "") {
             @Error(node, "@clpp." .: module .: "." .: name .: " não existe no Roblox")
             return @Make("nil", P_LITERAL, "")
@@ -1941,7 +1964,7 @@ def Emitter {
         number prec = P_PREFIX
         if (Text.contains(entry, " :: ")) {
             prec = P_CAST
-        } else if (Text.contains(entry, " ~= ") or Text.contains(entry, " == ") or Text.contains(entry, " < ")) {
+        } else if (Text.contains(entry, " ~= ") or Text.contains(entry, " == ") or Text.contains(entry, " < ") or Text.contains(entry, " >= ")) {
             prec = P_COMPARE
         } else if (Text.contains(entry, " - 1|")) {
             prec = P_ADD
@@ -2031,7 +2054,8 @@ def Emitter {
                 if (base == "string") {
                     return @Make(@Runtime("indexOf") .: "(" .: @Join(values) .: ")", P_PREFIX, "number")
                 }
-                if (open) {
+                << Dois enums com dados iguais são tabelas diferentes.
+                if (open or @NeedsSame(Types.Arg(type, 0))) {
                     return @Make(@Runtime("find") .: "(" .: @Join(values) .: ")", P_PREFIX, "number")
                 }
                 return @Make("(table.find(" .: @Join(values) .: ") or 0) - 1", P_ADD, "number")
@@ -2117,7 +2141,7 @@ def Emitter {
     }
 
     number NegatedPrecedence(Ast.Node node) {
-        if (node.Kind == Ast.NodeKind::BinaryExpression and (node.Name == "==" or node.Name == "!=")) {
+        if (node.Kind == Ast.NodeKind::BinaryExpression and (node.Name == "==" or node.Name == "!=" or @OppositeOf(node) != "")) {
             return P_COMPARE
         }
         if (node.Kind == Ast.NodeKind::UnaryExpression and (node.Name == "not" or node.Name == "!")) {
@@ -3014,6 +3038,7 @@ def Emitter {
                 @Defer(node, rest)
                 break
             }
+            @IsTail = i == len(nodes) - 1
             @Statement(node)
             << O que vem depois de um return nunca roda.
             if (@Ends(node)) {
@@ -3200,7 +3225,10 @@ def Emitter {
             } else {
                 string code = list.Code
                 string kind = @PackKind(plain)
-                bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not @Resizes(node.Children[2])
+                << A CL++ percorre a lista como ela era no começo.
+                bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
+                bool changes = @Resizes(node.Children[2]) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
+                bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not changes
                 if (kind != "" and kind != "record" and simple) {
                     << Direto no buffer, sem chamar um iterador.
                     @Line("for _i = 0, " .: code .: ".count - 1 do")
@@ -3218,9 +3246,8 @@ def Emitter {
                     @Line("end")
                     return
                 }
-                << A CL++ percorre a lista como ela era no começo.
-                if (@Resizes(node.Children[2])) {
-                    code = @Runtime("clone") .: "(" .: code .: ")"
+                if (changes) {
+                    code = (kind == "" and not @IsOpen(plain) ? "table.clone" : @Runtime("clone")) .: "(" .: code .: ")"
                 }
                 if (kind != "") {
                     code = @Wrap(@Make(code, list.Prec, plain), P_PREFIX) .: ":iter()"
@@ -3686,9 +3713,13 @@ def Emitter {
     void Match(Ast.Node node) {
         Ex subject = @Expression(node.Children[0], "")
         bool simple = node.Children[0].Kind == Ast.NodeKind::IdentifierExpression or node.Children[0].Kind == Ast.NodeKind::ThisExpression
-        if (not simple) {
+        << No fim de um bloco, o `_subject` não atrapalha ninguém: sem `do`.
+        bool wrapped = not simple and not @IsTail
+        if (wrapped) {
             @Line("do")
             @Indent += 1
+        }
+        if (not simple) {
             @Line("const _subject = " .: subject.Code)
             subject = @Make("_subject", P_PREFIX, subject.Type)
         }
@@ -3738,6 +3769,12 @@ def Emitter {
                 p += 1
             }
             bool last = wildcard or (total and i == len(node.Children) - 1)
+            Ast.Node result = arm.Children[len(arm.Children) - 1]
+            if (last and started and result.Kind == Ast.NodeKind::Block and len(result.Children) == 0) {
+                << `_ => {}` só diz que o resto não faz nada.
+                @Close()
+                break
+            }
             if (last and started) {
                 @Line("else")
             } else if (last) {
@@ -3763,7 +3800,7 @@ def Emitter {
         if (started) {
             @Line("end")
         }
-        if (not simple) {
+        if (wrapped) {
             @Indent -= 1
             @Line("end")
         }
@@ -3988,9 +4025,11 @@ def Emitter {
             for (Field field in @VariantFields(type, member.Name)) {
                 string shape = @Shape(field.Type)
                 string entry = "{ name = " .: Names.Quote(Names.Member(field.Name))
-                << O enum que contém a si mesmo ainda não tem a tabela pronta.
-                if (shape == "\"float\"" or Text.contains(shape, "\"float\"")) {
+                if (shape != "" and @IsEnumReady(field.Type)) {
                     entry = entry .: ", shape = " .: shape
+                } else if (shape != "") {
+                    << O próprio enum, ou um mais abaixo, ainda não tem a tabela pronta.
+                    push(@LateShapes, name .: ".__enum." .: Names.Member(member.Name) .: "[" .: (len(fields) + 1) .: "].shape = " .: shape)
                 }
                 push(fields, entry .: " }")
             }
@@ -4021,7 +4060,19 @@ def Emitter {
             @Indent -= 1
             @Line("end")
         }
+        push(@ReadyEnums, node.Name)
         @Line("")
+    }
+
+    << A tabela do enum que está neste tipo já foi escrita?
+    bool IsEnumReady(string type) {
+        string plain = Types.Strip(type)
+        match (Types.Base(plain)) {
+            "array" => return @IsEnumReady(Types.Arg(plain, 0))
+            "dictionary" => return @IsEnumReady(Types.Arg(plain, 1))
+            _ => {}
+        }
+        return not Text.startsWith(plain, @Unit.Id .: "$") or @EnumOf(plain) == null or find(@ReadyEnums, @NameOf(plain)) >= 0
     }
 
     void DefHeader(Ast.Node node) {
@@ -4322,6 +4373,12 @@ def Emitter {
                 @Enum(node)
             }
         }
+        if (len(@LateShapes) > 0) {
+            for (string line in @LateShapes) {
+                @Line(line)
+            }
+            @Line("")
+        }
         array<string> placed = {}
         number missing = 1
         number rounds = 0
@@ -4432,6 +4489,7 @@ def Emitter {
                 result = @Returned(node.Children[0])
                 break
             }
+            @IsTail = false
             @Statement(node)
         }
         array<string> body = @ComptimeLines
