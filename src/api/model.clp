@@ -13,7 +13,7 @@ const array<string> NULLABLE = {
     "SoundGroup", "Team", "WalkToPart"
 }
 
-<< O dump só diz "uma lista de Instance".
+<< O dump só diz "uma lista de Instance", ou nem isso.
 const dictionary<string, string> LISTS = {
     ["GetPlayers"] = "Player",
     ["GetTeams"] = "Team",
@@ -21,7 +21,12 @@ const dictionary<string, string> LISTS = {
     ["GetPartBoundsInRadius"] = "BasePart",
     ["GetPartsInPart"] = "BasePart",
     ["GetTouchingParts"] = "BasePart",
-    ["GetConnectedParts"] = "BasePart"
+    ["GetConnectedParts"] = "BasePart",
+    ["GetCurrentPlayers"] = "Player",
+    ["GetPlayingAnimationTracks"] = "AnimationTrack",
+    ["GetWaypoints"] = "PathWaypoint",
+    ["GetTags"] = "string",
+    ["GetAllTags"] = "string"
 }
 
 export def Member {
@@ -138,7 +143,7 @@ export def Model {
             }
             if (from == 3) {
                 member.Type = words[2]
-                if (member.Type == "array<Instance>" and find(LISTS, member.Name)) {
+                if ((member.Type == "array<Instance>" or member.Type == "array<any>") and find(LISTS, member.Name)) {
                     member.Type = "array<" .: LISTS[member.Name] .: ">"
                 }
                 if (member.Kind == "property" and found.Kind == "class" and (find(NULLABLE, member.Name) >= 0 or (name == "ObjectValue" and member.Name == "Value"))) {

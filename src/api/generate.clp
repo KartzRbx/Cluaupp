@@ -28,7 +28,8 @@ string Plain(string name, string category) {
         return "Enum." .: name
     }
     match (name) {
-        "int", "int64" => return "number"
+        << "User" é o UserId de um jogador.
+        "int", "int64", "User" => return "number"
         "float", "double" => return "float"
         "null" => return "void"
         "Array" => return "array<any>"
