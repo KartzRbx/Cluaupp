@@ -23,7 +23,7 @@ export string ForCmd(string path) {
 }
 
 << `C:/projeto/src/A.clp` -> `src/A.clp`, quando está na pasta atual.
-string FromHere(string path) {
+export string FromHere(string path) {
     string here = Text.replace(Process.cwd(), "\\", "/") .: "/"
     if (Text.startsWith(Text.lower(path), Text.lower(here))) {
         return path[len(here) .. len(path)]

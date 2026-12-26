@@ -30,7 +30,8 @@ const array<string> FOR_UNIX = {
 << Copia os arquivos de uma pasta e devolve quantos foram.
 number Copy(string from, string to) {
     number count = 0
-    string full = Text.replace(from, "\\", "/")
+    << A listagem encurta o que está na pasta atual: o começo tem que ser igual.
+    string full = Files.FromHere(Text.replace(from, "\\", "/"))
     for (string file in Files.Listing(full, ENDINGS)) {
         Files.Write(to .: file[len(full) .. len(file)], Fs.read(file))
         count += 1

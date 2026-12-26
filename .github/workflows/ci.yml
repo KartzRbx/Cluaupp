@@ -72,6 +72,9 @@ jobs:
       # O executável, usado de outra pasta e sem as variáveis da CL++.
       - name: Package
         run: |
+          # O fim da saída aparece na página da execução, sem precisar do log.
+          exec > >(tee "$RUNNER_TEMP/pacote.log") 2>&1
+          trap 'echo "::error title=Package failed::$(tail -15 "$RUNNER_TEMP/pacote.log" | tr "\n" "|")"' ERR
           clpp-boot --no-check tools/pacote.clp "$(command -v clpp-boot)" "$GITHUB_WORKSPACE/.clpp/std" "$RUNNER_TEMP/um pacote"
           mkdir "$RUNNER_TEMP/jogos" && cp api/fixtures/mini.json "$RUNNER_TEMP/jogos"
           cd "$RUNNER_TEMP/jogos"
