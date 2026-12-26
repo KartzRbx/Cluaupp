@@ -6,6 +6,7 @@
 
 link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
+link "pkg:clpp/lexer/token.clp" as TokenModule
 link "../clpp/frontend.clp" as Frontend
 link "../api/model.clp" as Api
 link "../emit/types.clp" as Types
@@ -257,6 +258,12 @@ def Walker {
             Ast.NodeKind::DefDeclaration => {
                 array<string> saved = @Generics
                 @Generics = @With(node.TypeName)
+                if (node.TypeName == "" and node.StartToken > 0 and @Unit.Tokens[node.StartToken - 1].Kind == TokenModule.TokenKind::ComparisonOperator) {
+                    << `template<T> def Box` a CL++ lê, mas o T vai para a função seguinte.
+                    @Error(node, "num def o tipo vai depois do nome: def " .: node.Name .: "<T>")
+                    @Generics = saved
+                    return
+                }
                 if (node.Value != "") {
                     @Type(node, node.Value)
                     if (find(@Unit.Enums, node.Value)) {

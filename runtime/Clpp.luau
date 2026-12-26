@@ -194,9 +194,9 @@ const function write(value: any, shape: Shape, nested: boolean, above: { [any]: 
 		return tostring(value)
 	end
 	const meta: any = getmetatable(value)
-	if meta == Packed then
+	if meta == Packed and value.layout.kind ~= "optional" then
 		shape = { of = if string.sub(value.layout.kind, 1, 1) == "f" then value.layout.kind else nil }
-	elseif type(meta) == "table" and meta.__name then
+	elseif meta ~= Packed and type(meta) == "table" and meta.__name then
 		return `{meta.__name} \{...}`
 	end
 	if above[value] then
@@ -453,6 +453,15 @@ export type Packed<T> = {
 	toTable: (self: Packed<T>) -> { T },
 }
 
+-- Um `array<optional<T>>`: um nil no meio some de uma tabela comum (o `#` e o
+-- table.insert não o contam), então a quantidade fica guardada ao lado.
+export type Sparse<T> = {
+	data: { [number]: T },
+	count: number,
+	iter: (self: Sparse<T>) -> () -> (number?, T),
+	toTable: (self: Sparse<T>) -> { T },
+}
+
 -- Como ler e guardar um item: vem de um nome ("i16") ou de Clpp.layout.
 export type Layout = {
 	kind: string,
@@ -492,6 +501,28 @@ const LAYOUTS: { [string]: Layout } = table.freeze({
 	},
 })
 
+-- Aqui o `data` é uma tabela, e não um buffer.
+const SPARSE: any = table.freeze({
+	kind = "optional",
+	size = 1,
+	read = function(data: any, offset: number): any
+		return data[offset + 1]
+	end,
+	write = function(data: any, offset: number, value: any)
+		data[offset + 1] = value
+	end,
+})
+
+-- Copia `length` bytes (ou itens de um Sparse) de um lugar para outro.
+@native
+const function copyItems(layout: Layout, to: any, at: number, from: any, first: number, length: number)
+	if layout == SPARSE then
+		table.move(from, first + 1, first + length, at + 1, to)
+	else
+		buffer.copy(to, at, from, first, length)
+	end
+end
+
 -- Os campos de um value def, um depois do outro.
 function Clpp.layout(def: any, fields: { { string } }): Layout
 	local size = 0
@@ -525,7 +556,7 @@ end
 
 const function create(layout: Layout, count: number): any
 	return setmetatable({
-		data = buffer.create(math.max(count, 4) * layout.size),
+		data = if layout == SPARSE then {} else buffer.create(math.max(count, 4) * layout.size),
 		count = count,
 		layout = layout,
 	}, Packed)
@@ -544,6 +575,23 @@ function Clpp.packed(shape: string | Layout, items: any?): any
 	for at, item in items do
 		writeItem(data, (at - 1) * size, item)
 	end
+	return list
+end
+
+-- Um array que pode ter nil: `Clpp.sparse("a", nil, "c")` tem 3 itens.
+function Clpp.sparse(...: any): any
+	const list = create(SPARSE, select("#", ...))
+	list.data = { ... }
+	return list
+end
+
+-- O mesmo, de uma tabela com `count` itens.
+function Clpp.toSparse(items: any, count: number?): any
+	if isPacked(items) and (items :: any).layout == SPARSE then
+		return items
+	end
+	const list = create(SPARSE, count or #items)
+	table.move(items, 1, list.count, 1, list.data)
 	return list
 end
 
@@ -576,7 +624,7 @@ Packed.toTable = toTable
 -- Dobra o buffer quando enche, para o push não copiar tudo toda vez.
 @native
 const function reserve(list: any, used: number, size: number)
-	if used + size > buffer.len(list.data) then
+	if list.layout ~= SPARSE and used + size > buffer.len(list.data) then
 		const larger = buffer.create(used * 2)
 		buffer.copy(larger, 0, list.data, 0, used)
 		list.data = larger
@@ -639,7 +687,7 @@ function Clpp.same(a: any, b: any): boolean
 	if a == b then
 		return true
 	elseif isPacked(a) and isPacked(b) then
-		return Clpp.same(toTable(a), toTable(b))
+		return a.count == b.count and Clpp.same(toTable(a), toTable(b))
 	elseif type(a) ~= "table" or type(b) ~= "table" or getmetatable(a) or getmetatable(b) then
 		return false
 	end
@@ -704,8 +752,8 @@ end
 
 ----- Collections -----
 
--- As funções daqui aceitam os dois tipos de array: tabela ou Packed.
-export type List<T> = Packed<T> | { T }
+-- As funções daqui aceitam os tipos de array: tabela, Packed ou Sparse.
+export type List<T> = Packed<T> | Sparse<T> | { T }
 
 @native
 const function checkIndex(index: number, length: number)
@@ -755,7 +803,7 @@ function Clpp.push<T>(list: List<T>, value: T)
 	const count, layout = target.count, target.layout
 	const size = layout.size
 	const offset = count * size
-	if offset + size > buffer.len(target.data) then
+	if layout == SPARSE or offset + size > buffer.len(target.data) then
 		reserve(target, offset, size)
 	end
 	layout.write(target.data, offset, value)
@@ -770,8 +818,13 @@ function Clpp.pop<T>(list: List<T>): T
 	elseif not isPacked(target) then
 		return table.remove(target) :: T
 	end
-	target.count -= 1
-	return target.layout.read(target.data, target.count * target.layout.size)
+	const count = target.count - 1
+	target.count = count
+	const value = target.layout.read(target.data, count * target.layout.size)
+	if target.layout == SPARSE then
+		target.data[count + 1] = nil
+	end
+	return value
 end
 
 -- No Packed o `count` muda antes do buffer: num array congelado o erro sai
@@ -790,7 +843,7 @@ function Clpp.insert<T>(list: List<T>, index: number, value: T)
 	const size = layout.size
 	reserve(target, count * size, size)
 	target.count = count + 1
-	buffer.copy(target.data, (index + 1) * size, target.data, index * size, (count - index) * size)
+	copyItems(layout, target.data, (index + 1) * size, target.data, index * size, (count - index) * size)
 	layout.write(target.data, index * size, value)
 end
 
@@ -806,7 +859,10 @@ function Clpp.remove<T>(list: List<T>, index: number): T
 	const data, size = target.data, target.layout.size
 	const value = target.layout.read(data, index * size)
 	target.count = count - 1
-	buffer.copy(data, index * size, data, (index + 1) * size, (count - index - 1) * size)
+	copyItems(target.layout, data, index * size, data, (index + 1) * size, (count - index - 1) * size)
+	if target.layout == SPARSE then
+		data[count] = nil
+	end
 	return value
 end
 
@@ -827,7 +883,7 @@ function Clpp.find<T>(list: List<T>, value: T): number
 	end
 	const data, size, read = source.data, source.layout.size, source.layout.read
 	for at = 0, source.count - 1 do
-		if read(data, at * size) == value then
+		if Clpp.equal(read(data, at * size), value) then
 			return at
 		end
 	end
@@ -843,7 +899,7 @@ function Clpp.slice(list: any, from: number, to: number): any
 	end
 	const size = list.layout.size
 	const part = create(list.layout, last - first)
-	buffer.copy(part.data, 0, list.data, first * size, part.count * size)
+	copyItems(list.layout, part.data, 0, list.data, first * size, part.count * size)
 	return part
 end
 

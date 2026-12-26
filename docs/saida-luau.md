@@ -195,6 +195,23 @@ inteiro, escrito, reatribuído ou usado por uma lambda, e quando um dos nomes
 (`cellX`) já existe. O `table.freeze` também fica: é ele que recusa a mudança
 de um campo num valor que chegou a um `any` ou a um módulo Luau.
 
+### 5.3 Listas que podem ter null
+
+Numa tabela do Luau, um `nil` no meio não é um item: o `table.insert(t, nil)` não
+faz nada e o `#t` pode parar antes dele. Um inventário com espaços vazios perderia
+os espaços. Por isso um `array<optional<T>>` leva a quantidade ao lado:
+
+| CL++ | Luau |
+| --- | --- |
+| `array<optional<Item>> slots = { sword, null }` | `local slots: Clpp.Sparse<Item?> = Clpp.sparse(sword, nil)` |
+| `slots[i]`, `slots[i] = null` | `slots.data[i + 1]`, `slots.data[i + 1] = nil` |
+| `len(slots)`, `push(slots, null)` | `slots.count`, `Clpp.push(slots, nil)` |
+| `find(slots, null)` (o primeiro vazio) | `Clpp.find(slots, nil)` |
+| `Table.fill(12, null)` | `Clpp.toSparse(table.create(12, nil), 12)` |
+
+De `@clpp.table` valem `contains`, `indexOf`, `copy`, `slice`, `isEmpty` e `fill`;
+as outras, o JSON e o `Keep` recusam uma lista assim no `check`.
+
 ## 6. Casos que viram mais de uma linha
 
 ### `match`

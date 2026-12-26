@@ -1248,8 +1248,9 @@ export abstract def Resolver:Writer.Writer {
                 return inner .: "?"
             }
             "array" => {
-                if (@PackKind(type) != "") {
-                    return @Runtime("Packed") .: "<" .: @TypeText(Types.Arg(type, 0)) .: ">"
+                string kind = @PackKind(type)
+                if (kind != "") {
+                    return @Runtime(kind == "optional" ? "Sparse" : "Packed") .: "<" .: @TypeText(Types.Arg(type, 0)) .: ">"
                 }
                 return "{ " .: @TypeText(Types.Arg(type, 0)) .: " }"
             }
