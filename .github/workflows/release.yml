@@ -1,0 +1,66 @@
+name: Release
+
+# Uma tag publica a release com os pacotes:
+#   git tag v2.0.0
+#   git push origin v2.0.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CLPP: "0.1.2"
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x64 }
+          - { os: windows-latest, name: windows-x64 }
+          - { os: macos-latest, name: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag is the version in the code
+        run: |
+          grep -q "VERSION = \"${GITHUB_REF_NAME#v}\"" src/cluaupp.clp
+          grep -q "^version = \"${GITHUB_REF_NAME#v}\"" clpp.toml
+
+      - name: Install CL++
+        run: |
+          curl -sSfL -o clpp.zip "https://github.com/KartzRbx/CLpp/releases/download/v$CLPP/clpp-$CLPP-${{ matrix.name }}.zip"
+          unzip -q clpp.zip -d .clpp
+          root="$PWD/.clpp/clpp-$CLPP-${{ matrix.name }}"
+          mkdir -p clpp_packages
+          if [ "$RUNNER_OS" = Windows ]; then root=$(cygpath -m "$root"); fi
+          printf '%s' "$root/compiler" > clpp_packages/clpp.path
+          echo "CLPP_ROOT=$root" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: |
+          boot=$(find "$CLPP_ROOT/bin" -name "clpp-boot*" | head -1)
+          bash tests/pacote.sh "$boot" "$CLPP_ROOT/std" "dist/cluaupp"
+
+      # A lista de classes vai junto: o `build` funciona logo ao abrir.
+      - name: Roblox API
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then dist/cluaupp/cluaupp.cmd api; else dist/cluaupp/cluaupp api; fi
+          test "$(wc -c < dist/cluaupp/api/dump/roblox.api)" -gt 200000
+
+      - name: Zip
+        run: |
+          cd dist
+          file="cluaupp-${GITHUB_REF_NAME#v}-${{ matrix.name }}.zip"
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bso0 "$file" cluaupp; else zip -qr "$file" cluaupp; fi
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          body_path: CHANGELOG.md

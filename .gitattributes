@@ -1,0 +1,2 @@
+# O bash do Windows não lê CRLF.
+*.sh text eol=lf

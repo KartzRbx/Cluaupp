@@ -75,13 +75,4 @@ jobs:
           # O fim da saída aparece na página da execução, sem precisar do log.
           exec > >(tee "$RUNNER_TEMP/pacote.log") 2>&1
           trap 'echo "::error title=Package failed::$(tail -15 "$RUNNER_TEMP/pacote.log" | tr "\n" "|")"' ERR
-          clpp-boot --no-check tools/pacote.clp "$(command -v clpp-boot)" "$GITHUB_WORKSPACE/.clpp/std" "$RUNNER_TEMP/um pacote"
-          mkdir "$RUNNER_TEMP/jogos" && cp api/fixtures/mini.json "$RUNNER_TEMP/jogos"
-          cd "$RUNNER_TEMP/jogos"
-          unset CLPP_STD CLUAUPP_HOME
-          cluaupp="$RUNNER_TEMP/um pacote/cluaupp"
-          "$cluaupp" api mini.json
-          "$cluaupp" init jogo
-          "$cluaupp" build jogo
-          "$cluaupp" check jogo/src
-          test -f jogo/out/server/Main.server.luau
+          bash tests/pacote.sh "$(command -v clpp-boot)" "$GITHUB_WORKSPACE/.clpp/std" "$RUNNER_TEMP/um pacote"
