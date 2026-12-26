@@ -1,0 +1,33 @@
+# Changelog
+
+## 2.0.0 (em preparação)
+
+O Cluaupp foi reescrito do zero em CL++. Não precisa mais de Node: é uma pasta
+com um executável.
+
+**É outro programa.** Um jogo feito no 1.x não compila aqui sem mudanças: a
+linguagem é a CL++ atual, sem `#include`, `struct` nem `.clh`.
+
+| 1.x | 2.0 |
+| --- | --- |
+| `npm install -g cluaupp` | baixar o pacote da release |
+| `#include <clpp/roblox.clh>` | nada: `Workspace`, `Part`, `Vector3` já existem |
+| `GetService<Players>()` | `link @roblox.Players as Players` |
+| `players.PlayerAdded~>Connect(...)` | `Players.PlayerAdded.Connect(...)` |
+| `struct` e `void Tipo::Metodo()` | `def` com os métodos dentro |
+| arquivos `.server` e `.client` | `!server` e `!client` no começo do arquivo |
+
+O que ele faz:
+
+- `init`, `build`, `serve`, `check`, `emit`, `trace` e `api`.
+- Luau `--!strict` legível, que passa no luau-lsp sem avisos.
+- Listas de `u8`, `i16`, `f32`... e de `value def`s compactos guardadas em
+  `buffer`.
+- Erros da API da Roblox antes de rodar: membro que não existe, argumento
+  errado, código do cliente chamando o servidor.
+- Remotes tipados em `.flare`, com validação e limite de chamadas no servidor.
+- Interface declarativa: `Children = { ... }` e eventos dentro das chaves.
+- `link` em módulos Luau que já existem.
+- Libs em CL++ para sinais, limpeza e dados salvos ([docs/libs.md](docs/libs.md)).
+- `trace`: um erro do Output do Roblox vira a linha do `.clp`.
+- Autocomplete e erros da Roblox na extensão CL++ do VS Code.

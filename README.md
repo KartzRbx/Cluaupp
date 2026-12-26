@@ -20,6 +20,7 @@ Players.PlayerAdded.Connect(func(Player player) {
 
 | | |
 | --- | --- |
+| [`docs/comecar.md`](docs/comecar.md) | instalar, criar um jogo e o primeiro script |
 | [`docs/plano.md`](docs/plano.md) | as etapas, o que cada uma entrega e como é testada |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | o caminho de um arquivo `.clp` até o Studio |
 | [`docs/decisoes.md`](docs/decisoes.md) | as decisões de sintaxe e as que ainda estão em aberto |
@@ -32,7 +33,7 @@ Players.PlayerAdded.Connect(func(Player player) {
 | [`api/`](api/README.md) | os dados da API da Roblox |
 | [`templates/`](templates/README.md) | o que o `init` copia |
 | [`tests/`](tests/README.md) | os testes de cada etapa |
-| `tools/pacote.clp` | monta o Cluaupp que roda sem a CL++ instalada |
+| `tools/pacote.clp` | monta o Cluaupp que roda sem a CL++ instalada (testado por `tests/pacote.sh`) |
 
 ## O executável
 
