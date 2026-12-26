@@ -13,6 +13,15 @@ link "../flare/emit.clp" as FlareEmit
 link "./writer.clp" as Writer
 link "./expressions.clp" as Expressions
 
+<< As de @clpp.table que contam os null de uma lista (Clpp.Sparse).
+const dictionary<string, string> SPARSE = {
+    ["contains"] = "Clpp.find($1, $2) >= 0|bool",
+    ["indexOf"] = "Clpp.find($1, $2)|number",
+    ["copy"] = "Clpp.clone($1)|T1",
+    ["slice"] = "Clpp.slice($1, $2, $3)|T1",
+    ["isEmpty"] = "$1.count == 0|bool"
+}
+
 export abstract def Calls:Expressions.Expressions {
 
     << ------------------------------------------------------------ de cima
@@ -67,6 +76,15 @@ export abstract def Calls:Expressions.Expressions {
                 i += 1
             }
         }
+    }
+
+    << Uma função genérica monta `array<T>` numa tabela comum: para quem chama
+    << com u8 ou optional, ele precisa ser compacto. O que já é não muda.
+    Writer.Ex Repacked(Writer.Ex call, string written) {
+        if (@PackKind(call.Type) == "" or @PackKind(written) != "" or Types.IsOptional(call.Type) or not @IsOpen(written)) {
+            return call
+        }
+        return @Make(@Packed(call.Type, call.Code), Writer.P_PREFIX, call.Type)
     }
 
     << O tipo que uma função devolve com esses argumentos.
@@ -321,7 +339,8 @@ export abstract def Calls:Expressions.Expressions {
                         return child
                     }
                 }
-                return @Make(@Wrap(owner, Writer.P_PREFIX) .: mark .: Names.Member(callee.Name) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, result)
+                Writer.Ex made = @Make(@Wrap(owner, Writer.P_PREFIX) .: mark .: Names.Member(callee.Name) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, result)
+                return found.Written != "" ? @Repacked(made, found.Written) : made
             }
         }
         Writer.Ex function = @Expression(callee, "")
@@ -338,7 +357,10 @@ export abstract def Calls:Expressions.Expressions {
         if (Writer.IsAny(function.Type)) {
             return @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, "any")
         }
-        return @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, @ResultType(function.Type, values))
+        array<string> parts = Types.Args(function.Type)
+        string written = len(parts) > 0 ? parts[len(parts) - 1] : ""
+        Writer.Ex made = @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, @ResultType(function.Type, values))
+        return written != "" ? @Repacked(made, written) : made
     }
 
     << Sem o tipo do dono: é método se algum def do programa tem um com esse nome.
@@ -387,6 +409,15 @@ export abstract def Calls:Expressions.Expressions {
         << As funções prontas trabalham com tabelas.
         for (Writer.Ex value in values) {
             string kind = @PackKind(value.Type)
+            if (kind == "optional") {
+                << Uma tabela perderia os null: só as que sabem contar.
+                if (module == "table" and find(SPARSE, name)) {
+                    continue
+                }
+                if (module != "json") {
+                    @Error(node, "@clpp." .: module .: "." .: name .: " não funciona com uma lista que pode ter null: use um for")
+                }
+            }
             if (kind != "") {
                 string element = Types.Arg(Types.Strip(value.Type), 0)
                 if (Types.IsFloat(element)) {
@@ -403,6 +434,14 @@ export abstract def Calls:Expressions.Expressions {
             return @Make(@Runtime("sqrt") .: "(" .: values[0].Code .: ")", Writer.P_PREFIX, "float")
         }
         string entry = Natives.Lookup(module, name)
+        if (module == "table" and len(values) > 0) {
+            if (@PackKind(values[0].Type) == "optional" and find(SPARSE, name)) {
+                entry = SPARSE[name]
+            } else if (name == "fill" and len(values) > 1 and (values[1].Type == "null" or Types.IsOptional(values[1].Type))) {
+                string held = values[1].Type == "null" ? "optional<any>" : values[1].Type
+                return @Make(@Runtime("toSparse") .: "(table.create(" .: @Join(values) .: "), " .: values[0].Code .: ")", Writer.P_PREFIX, "array<" .: held .: ">")
+            }
+        }
         if (module == "table" and (name == "contains" or name == "indexOf") and @NeedsSame(Types.Arg(Types.Strip(values[0].Type), 0))) {
             << O table.find não compara enums com dados.
             entry = name == "contains" ? "Clpp.find($1, $2) >= 0|bool" : "Clpp.find($1, $2)|number"
@@ -465,7 +504,7 @@ export abstract def Calls:Expressions.Expressions {
         } else if (name == "epsilon") {
             prec = Writer.P_UNARY
         }
-        if (@PackKind(type) != "") {
+        if (@PackKind(type) != "" and @PackKind(type) != "optional") {
             << Uma função pronta devolve sempre uma tabela, mesmo de i16.
             return @Make(@Packed(type, code), Writer.P_PREFIX, type)
         }
@@ -504,6 +543,14 @@ export abstract def Calls:Expressions.Expressions {
         Writer.Ex first = values[0]
         string type = Types.Strip(first.Type)
         string base = Types.Base(type)
+        if (name == "sort" and base == "array") {
+            string held = Types.Arg(type, 0)
+            bool ordered = Types.IsNumeric(held) or find(array<string>("", "any", "string"), held) >= 0 or not (Types.IsBuiltIn(Types.Base(held)) or Text.contains(held, "$"))
+            if (not ordered and @Member(held, "__lt").Kind == "") {
+                string help = @DefOf(held) != null ? ": falta o operator < em " .: @Shown(held) : ""
+                @Error(node, "sort põe em ordem números e textos, não " .: @Shown(held) .: help)
+            }
+        }
         if (@PackKind(type) != "") {
             optional<Writer.Ex> done = @PackedCall(node, name, first, type, values)
             if (done != null) {
@@ -609,6 +656,11 @@ export abstract def Calls:Expressions.Expressions {
     optional<Writer.Ex> PackedCall(Ast.Node node, string name, Writer.Ex list, string type, array<Writer.Ex> values) {
         string owner = @Wrap(list, Writer.P_PREFIX)
         string element = Types.Arg(type, 0)
+        if (@PackKind(type) == "optional" and (name == "push" or name == "insert")) {
+            Writer.Ex item = @Fit(node.Children[len(values)], element)
+            string at = name == "insert" ? values[1].Code .: ", " : ""
+            return @Make(@Runtime(name) .: "(" .: list.Code .: ", " .: at .: item.Code .: ")", Writer.P_PREFIX, "void")
+        }
         match (name) {
             "len" => return Writer.Ex { Code = owner .: ".count", Prec = Writer.P_PREFIX, Type = "number", Positive = true }
             "push" => return @Make(@Runtime("push") .: "(" .: list.Code .: ", " .: @Expression(node.Children[2], element).Code .: ")", Writer.P_PREFIX, "void")

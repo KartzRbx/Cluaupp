@@ -204,6 +204,103 @@ x new Vector3 Vector3
 r Origin Vector3
 r Direction Vector3
 r Unit Ray
+type PathWaypoint
+n
+x new Vector3 Enum.PathWaypointAction optional<string>
+r Action Enum.PathWaypointAction
+r Label string
+r Position Vector3
+type Content
+s none Content
+f fromUri Content string
+f fromObject Content Instance
+f fromAssetId Content number
+r Object optional<Instance>
+r SourceType Enum.ContentSourceType
+r Uri optional<string>
+type Faces
+n
+x new Enum.NormalId...
+r Back bool
+r Bottom bool
+r Front bool
+r Left bool
+r Right bool
+r Top bool
+type Axes
+n
+x new Enum.Axis...
+r X bool
+r Y bool
+r Z bool
+r Back bool
+r Bottom bool
+r Front bool
+r Left bool
+r Right bool
+r Top bool
+type Vector3int16
+n
+x new optional<number> optional<number> optional<number>
+r X number
+r Y number
+r Z number
+o + Vector3int16 Vector3int16
+o - Vector3int16 Vector3int16
+o * Vector3int16 Vector3int16
+o * float Vector3int16
+o / Vector3int16 Vector3int16
+o / float Vector3int16
+o neg - Vector3int16
+type Region3int16
+n
+x new Vector3int16 Vector3int16
+r Min Vector3int16
+r Max Vector3int16
+type Path2DControlPoint
+n
+x new
+x new UDim2
+x new UDim2 UDim2 UDim2
+p Position UDim2
+p LeftTangent UDim2
+p RightTangent UDim2
+type FloatCurveKey
+n
+x new float float optional<Enum.KeyInterpolationMode>
+p Interpolation Enum.KeyInterpolationMode
+p Time float
+p Value float
+p LeftTangent float
+p RightTangent float
+type RotationCurveKey
+n
+x new float CFrame optional<Enum.KeyInterpolationMode>
+p Interpolation Enum.KeyInterpolationMode
+p Time float
+p Value CFrame
+p LeftTangent float
+p RightTangent float
+type CatalogSearchParams
+n
+x new
+p SearchKeyword string
+p MinPrice number
+p MaxPrice number
+p SortType Enum.CatalogSortType
+p SortAggregation Enum.CatalogSortAggregation
+p CategoryFilter Enum.CatalogCategoryFilter
+p SalesTypeFilter Enum.SalesTypeFilter
+p BundleTypes array<Enum.BundleType>
+p AssetTypes array<Enum.AvatarAssetType>
+p IncludeOffSale bool
+p CreatorName string
+p CreatorType Enum.CreatorTypeFilter
+p CreatorId number
+p Limit number
+type Secret
+m AddPrefix Secret string
+m AddSuffix Secret string
 type RaycastParams
 n
 x new

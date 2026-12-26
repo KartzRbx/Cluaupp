@@ -6,6 +6,7 @@
 
 link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
+link "pkg:clpp/lexer/token.clp" as TokenModule
 link "../clpp/frontend.clp" as Frontend
 link "../api/model.clp" as Api
 link "../emit/types.clp" as Types
@@ -240,6 +241,29 @@ def Walker {
         @Generics = saved
     }
 
+    << Se antes deste token há um `template<...>`. Um `def Names = array<T>`
+    << logo acima também acaba em `>`, mas lá o tipo vem depois de um `=`.
+    bool AfterTemplate(number start) {
+        array<TokenModule.Token> tokens = @Unit.Tokens
+        if (start < 3 or tokens[start - 1].Kind != TokenModule.TokenKind::ComparisonOperator) {
+            return false
+        }
+        number at = start - 2
+        while (at > 0 and tokens[at].Kind != TokenModule.TokenKind::ComparisonOperator) {
+            at -= 1
+        }
+        at -= 1
+        << O tamanho separa `template` de `array`; o `=`, de `dictionary` e `optional`.
+        if (at < 0 or tokens[at].Kind != TokenModule.TokenKind::Keyword or tokens[at].End - tokens[at].Start != 8) {
+            return false
+        }
+        if (at == 0) {
+            return true
+        }
+        TokenModule.TokenKind before = tokens[at - 1].Kind
+        return before != TokenModule.TokenKind::AssignmentOperator and before != TokenModule.TokenKind::Comma and before != TokenModule.TokenKind::ComparisonOperator and before != TokenModule.TokenKind::BitwiseOperator
+    }
+
     array<string> With(string params) {
         array<string> all = {}
         for (string name in @Generics) {
@@ -257,6 +281,12 @@ def Walker {
             Ast.NodeKind::DefDeclaration => {
                 array<string> saved = @Generics
                 @Generics = @With(node.TypeName)
+                if (node.TypeName == "" and @AfterTemplate(node.StartToken)) {
+                    << `template<T> def Box` a CL++ lê, mas o T vai para a função seguinte.
+                    @Error(node, "num def o tipo vai depois do nome: def " .: node.Name .: "<T>")
+                    @Generics = saved
+                    return
+                }
                 if (node.Value != "") {
                     @Type(node, node.Value)
                     if (find(@Unit.Enums, node.Value)) {

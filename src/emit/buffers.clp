@@ -28,7 +28,8 @@ export abstract def Buffers:Resolver.Resolver {
     << ------------------------------------------------------------ buffers
 
     << Um array que mora num buffer: "i16", "f32"..., "record" para um value def
-    << só de campos compactos, ou "" quando é uma tabela comum.
+    << só de campos compactos, "optional" para uma lista que pode ter null (o Luau
+    << perderia a conta dela), ou "" quando é uma tabela comum.
     string PackKind(string type) {
         string plain = Types.Strip(type)
         if (Types.Base(plain) != "array") {
@@ -37,6 +38,9 @@ export abstract def Buffers:Resolver.Resolver {
         string element = Types.Arg(plain, 0)
         if (Types.IsCompact(element)) {
             return element
+        }
+        if (Types.IsOptional(element)) {
+            return "optional"
         }
         if (@RecordSize(element) > 0) {
             return "record"
@@ -80,6 +84,12 @@ export abstract def Buffers:Resolver.Resolver {
     << `Clpp.packed("i16", { 1, 2 })`
     string Packed(string type, string items) {
         string kind = @PackKind(type)
+        if (kind == "optional") {
+            if (items == "" or items == "{}") {
+                return @Runtime("sparse") .: "()"
+            }
+            return @Runtime("toSparse") .: "(" .: items .: ")"
+        }
         string layout = Names.Quote(kind)
         if (kind == "record") {
             layout = @Reference(Types.Arg(Types.Strip(type), 0)) .: ".__layout"
@@ -138,7 +148,7 @@ export abstract def Buffers:Resolver.Resolver {
         if (place.Kind == Ast.NodeKind::MemberExpression and place.Name == "[]") {
             Writer.Ex owner = @Expression(place.Children[0], "")
             string kind = @PackKind(owner.Type)
-            if (kind != "") {
+            if (kind != "" and (kind != "optional" or @Settings.IsChecked)) {
                 string list = @Wrap(owner, Writer.P_PREFIX)
                 if (kind == "record" or @Settings.IsChecked) {
                     return @Runtime("set") .: "(" .: owner.Code .: ", " .: @Expression(place.Children[1], "number").Code .: ", " .: value .: ")"
@@ -223,7 +233,7 @@ export abstract def Buffers:Resolver.Resolver {
         if (Types.IsFloat(plain)) {
             return "\"float\""
         }
-        if (@PackKind(plain) != "") {
+        if (find(array<string>("", "optional"), @PackKind(plain)) < 0) {
             return ""
         }
         if (@EnumOf(plain) != null) {

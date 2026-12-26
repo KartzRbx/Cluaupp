@@ -1,0 +1,48 @@
+4
+-
+-
+Espada
+-
+2: Espada
+0
+Arco
+-
+Espada
+-
+0: Arco
+2: Espada
+{1, null, 3}
+{null, 7, 3}
+{"a", null, "c", null}
+4
+a
+vazio
+c
+vazio
+{"z", "a", null, null, "c", null}
+null
+{"z", "a", null, "c", null}
+null
+{"z", "a", null, "c"}
+{"a", null, "c"}
+z
+{null, "a", null, "c", "fim"}
+true
+3
+false
+{"z", "a", null, "c", "fim"}
+{Gem::Red, null, Gem::Blue(3)}
+2
+3
+{null, 5, null}
+{null, null, null}
+5
+{"a", "z", null, "c", "fim"}
+{"a", "z", null, "c", "fim", "novo"}
+{{9, 1}, {2, null}}
+2
+{}
+false
+2
+3
+{1, 2}

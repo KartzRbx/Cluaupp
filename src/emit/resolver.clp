@@ -1158,7 +1158,7 @@ export abstract def Resolver:Writer.Writer {
                         push(params, Types.Substitute(@Qualify(param.TypeName, unit), values))
                     }
                 }
-                return Writer.Found { Kind = "method", Type = written, Params = params }
+                return Writer.Found { Kind = "method", Type = written, Written = @Qualify(child.TypeName, unit), Params = params }
             }
             type = @BaseDef(type)
             steps += 1
@@ -1248,8 +1248,9 @@ export abstract def Resolver:Writer.Writer {
                 return inner .: "?"
             }
             "array" => {
-                if (@PackKind(type) != "") {
-                    return @Runtime("Packed") .: "<" .: @TypeText(Types.Arg(type, 0)) .: ">"
+                string kind = @PackKind(type)
+                if (kind != "") {
+                    return @Runtime(kind == "optional" ? "Sparse" : "Packed") .: "<" .: @TypeText(Types.Arg(type, 0)) .: ">"
                 }
                 return "{ " .: @TypeText(Types.Arg(type, 0)) .: " }"
             }

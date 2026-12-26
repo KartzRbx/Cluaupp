@@ -70,6 +70,7 @@ autocomplete do Studio mostra.
 | `any` | `any` | |
 | `optional<T>` | `T?` | |
 | `array<T>` | `{ T }` | |
+| `array<optional<T>>` | `Clpp.Sparse<T?>` | guarda a quantidade: o Luau perde a conta quando há um `nil` no meio (`saida-luau.md`, 5.3) |
 | `dictionary<K, V>` | `{ [K]: V }` | |
 | `func` | `(...any) -> ...any` | |
 | `func<A, B, R>` | `(A, B) -> R` | `func<void>` vira `() -> ()` |

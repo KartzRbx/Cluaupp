@@ -478,6 +478,18 @@ export abstract def Statements:Objects.Objects {
                 bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
                 bool changes = @Resizes(node.Children[2], source) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
                 bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not changes
+                if (kind == "optional" and simple) {
+                    @Line("for _i = 1, " .: code .: ".count do")
+                    @Indent += 1
+                    @Line((find(@Mutated, item.Name) ? "local " : "const ") .: name .: " = " .: code .: ".data[_i]")
+                    @Indent -= 1
+                    @Open()
+                    @Declare(item.Name, type)
+                    @Loop(node.Children[2])
+                    @Close()
+                    @Line("end")
+                    return
+                }
                 if (kind != "" and kind != "record" and simple) {
                     << Direto no buffer, sem chamar um iterador.
                     @Line("for _i = 0, " .: code .: ".count - 1 do")
@@ -486,7 +498,8 @@ export abstract def Statements:Objects.Objects {
                         offset = "_i * " .: Types.Bytes(kind)
                     }
                     @Indent += 1
-                    @Line("const " .: name .: " = buffer.read" .: Types.Access(kind) .: "(" .: code .: ".data, " .: offset .: ")")
+                    string word = find(@Mutated, item.Name) ? "local " : "const "
+                    @Line(word .: name .: " = buffer.read" .: Types.Access(kind) .: "(" .: code .: ".data, " .: offset .: ")")
                     @Indent -= 1
                     @Open()
                     @Declare(item.Name, type)
@@ -777,7 +790,7 @@ export abstract def Statements:Objects.Objects {
         string type = @TypeOf(node.Children[0])
         @CheckOperand(node, sign[0 .. 1], type)
         Ast.Node target = node.Children[0]
-        if (target.Name == "[]" and @PackKind(@TypeOf(target.Children[0])) != "") {
+        if (target.Name == "[]" and find(array<string>("", "optional"), @PackKind(@TypeOf(target.Children[0]))) < 0) {
             return @Store(target, place .: " " .: sign[0 .. 1] .: " 1")
         }
         place = @PlaceCode(target)
@@ -813,7 +826,7 @@ export abstract def Statements:Objects.Objects {
                 @Error(place, "um texto não muda por dentro: monte outro com .:")
             }
         }
-        bool packed = place.Name == "[]" and place.Kind == Ast.NodeKind::MemberExpression and @PackKind(@TypeOf(place.Children[0])) != ""
+        bool packed = place.Name == "[]" and place.Kind == Ast.NodeKind::MemberExpression and find(array<string>("", "optional"), @PackKind(@TypeOf(place.Children[0]))) < 0
         if (packed) {
             if (node.Name == "=" and @CopyRecord(place, node.Children[1])) {
                 return
@@ -1148,8 +1161,15 @@ export abstract def Statements:Objects.Objects {
         return fields
     }
 
-    << Cobre todos os casos: tem `_`, ou todas as variantes do enum.
+    << Cobre todos os casos: tem `_`, ou todas as variantes do enum (e o null,
+    << quando ele pode vir). Quem pergunta depois do match recebe a resposta que
+    << ele teve: o que já foi provado sobre o valor só vale lá dentro.
     bool IsTotal(Ast.Node node) {
+        if (find(@Totals, node.StartToken)) {
+            return @Totals[node.StartToken]
+        }
+        Ast.Node subject = node.Children[0]
+        bool open = Types.IsOptional(@TypeOf(subject)) and not (subject.Kind == Ast.NodeKind::MemberExpression and @IsProved(subject))
         dictionary<string, bool> seen = {}
         string type = ""
         number i = 1
@@ -1164,6 +1184,9 @@ export abstract def Statements:Objects.Objects {
                 if (pattern.Value == "wildcard") {
                     return true
                 }
+                if (pattern.Kind == Ast.NodeKind::LiteralExpression and pattern.Value == "null") {
+                    open = false
+                }
                 if (pattern.Kind == Ast.NodeKind::ScopeExpression) {
                     type = @ScopeType(pattern.Children[0])
                     seen[pattern.Name] = true
@@ -1173,7 +1196,7 @@ export abstract def Statements:Objects.Objects {
             i += 1
         }
         optional<Ast.Node> known = @EnumOf(type)
-        if (known == null) {
+        if (known == null or open) {
             return false
         }
         for (Ast.Node member in known.Children) {
@@ -1199,6 +1222,9 @@ export abstract def Statements:Objects.Objects {
             subject = @Make(name, Writer.P_PREFIX, subject.Type)
         }
         bool total = @IsTotal(node)
+        @Totals[node.StartToken] = total
+        << Depois do caso do null, o valor existe.
+        bool present = false
         bool started = false
         number i = 1
         while (i < len(node.Children)) {
@@ -1231,7 +1257,7 @@ export abstract def Statements:Objects.Objects {
                     }
                     if (Text.startsWith(type, "rbx$")) {
                         push(tests, subject.Code .: " == " .: @Variant(scope).Code)
-                    } else if (Types.IsOptional(subject.Type)) {
+                    } else if (Types.IsOptional(subject.Type) and not present) {
                         push(tests, subject.Code .: " and " .: subject.Code .: ".kind == \"" .: scope.Name .: "\"")
                     } else {
                         push(tests, subject.Code .: ".kind == \"" .: scope.Name .: "\"")
@@ -1250,6 +1276,7 @@ export abstract def Statements:Objects.Objects {
                     }
                 } else {
                     push(tests, subject.Code .: " == " .: @Wrap(@Expression(pattern, subject.Type), Writer.P_COMPARE + 1))
+                    present = present or (pattern.Kind == Ast.NodeKind::LiteralExpression and pattern.Value == "null")
                 }
                 p += 1
             }

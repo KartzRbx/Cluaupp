@@ -324,7 +324,8 @@ export abstract def Expressions:Splits.Splits {
         Writer.Ex owner = @Expression(node.Children[0], "")
         @CheckKey(node, owner.Type)
         if (Types.Base(Types.Strip(owner.Type)) == "array" or (Types.Base(Types.Strip(owner.Type)) != "dictionary" and Types.IsInt(@TypeOf(node.Children[1])))) {
-            return @Wrap(owner, Writer.P_PREFIX) .: "[" .: @Shifted(node.Children[1], 1) .: "]"
+            string items = @PackKind(owner.Type) == "optional" ? ".data" : ""
+            return @Wrap(owner, Writer.P_PREFIX) .: items .: "[" .: @Shifted(node.Children[1], 1) .: "]"
         }
         return @Wrap(owner, Writer.P_PREFIX) .: "[" .: @Expression(node.Children[1], "").Code .: "]"
     }
@@ -357,7 +358,7 @@ export abstract def Expressions:Splits.Splits {
             if (base == "string") {
                 return @Make(@Runtime("char") .: "(" .: target.Code .: ", " .: @Expression(key, "").Code .: ")", Writer.P_PREFIX, "string")
             }
-            if (packed != "") {
+            if (packed != "" and (packed != "optional" or @Settings.IsChecked)) {
                 string list = @Wrap(target, Writer.P_PREFIX)
                 string code = @Runtime("at") .: "(" .: list .: ", " .: @Expression(key, "number").Code .: ")"
                 if (packed != "record" and not @Settings.IsChecked) {
@@ -894,7 +895,12 @@ export abstract def Expressions:Splits.Splits {
         match (base) {
             "func" => return "uma função"
             "signal" => return "um evento"
-            "array" => return @JsonInside(Types.Arg(plain, 0), parsing)
+            "array" => {
+                if (Types.IsOptional(Types.Arg(plain, 0))) {
+                    return "uma lista com null no meio"
+                }
+                return @JsonInside(Types.Arg(plain, 0), parsing)
+            }
             "dictionary" => {
                 string key = Types.Arg(plain, 0)
                 if (key != "string" and key != "any" and key != "") {
@@ -1230,7 +1236,15 @@ export abstract def Expressions:Splits.Splits {
             if (len(codes) > 0) {
                 items = @Table(codes)
             }
-            if (@PackKind(type) != "") {
+            string kind = @PackKind(type)
+            if (kind == "optional" and len(codes) > 0 and len(codes) < 100) {
+                << Como argumentos os null contam; uma função aceita perto de 250.
+                return @Make(@Runtime("sparse") .: "(" .: Text.join(codes, ", ") .: ")", Writer.P_PREFIX, type)
+            }
+            if (kind == "optional" and len(codes) > 0) {
+                items = items .: " :: any, " .: len(codes)
+            }
+            if (kind != "") {
                 return @Make(@Packed(type, items), Writer.P_PREFIX, type)
             }
             return @Make(items, Writer.P_LITERAL, type)
