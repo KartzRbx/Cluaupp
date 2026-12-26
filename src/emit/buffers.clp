@@ -230,15 +230,25 @@ export abstract def Buffers:Resolver.Resolver {
             return @Reference(plain)
         }
         string inner = ""
+        array<string> parts = {}
         match (Types.Base(plain)) {
             "array" => inner = @Shape(Types.Arg(plain, 0))
-            "dictionary" => inner = @Shape(Types.Arg(plain, 1))
+            "dictionary" => {
+                inner = @Shape(Types.Arg(plain, 1))
+                if (Types.IsNumeric(Types.Arg(plain, 0))) {
+                    << Com chaves 1, 2, 3 ele seria escrito como uma lista.
+                    push(parts, "map = true")
+                }
+            }
             _ => {}
         }
-        if (inner == "") {
+        if (inner != "") {
+            push(parts, "of = " .: inner)
+        }
+        if (len(parts) == 0) {
             return ""
         }
-        return "{ of = " .: inner .: " }"
+        return "{ " .: Text.join(parts, ", ") .: " }"
     }
 
     << Um valor em texto do jeito da CL++. `joined`: vai para um `{...}` ou

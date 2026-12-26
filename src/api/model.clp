@@ -13,6 +13,11 @@ const array<string> NULLABLE = {
     "SoundGroup", "Team", "WalkToPart"
 }
 
+<< Métodos que podem não achar nada: o dump também não conta.
+const array<string> MAYBE = {
+    "GetActor", "GetNetworkOwner", "GetPlayerByUserId", "GetPlayerFromCharacter"
+}
+
 << O dump só diz "uma lista de Instance".
 const dictionary<string, string> LISTS = {
     ["GetPlayers"] = "Player",
@@ -144,6 +149,9 @@ export def Model {
                 if (member.Kind == "property" and found.Kind == "class" and (find(NULLABLE, member.Name) >= 0 or (name == "ObjectValue" and member.Name == "Value"))) {
                     member.Type = "optional<" .: words[2] .: ">"
                 }
+            }
+            if (member.Kind == "method" and find(MAYBE, member.Name) >= 0) {
+                member.Type = "optional<" .: words[2] .: ">"
             }
             member.Params = words[from .. len(words)]
             found.Members[member.Name] = member

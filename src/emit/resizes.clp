@@ -17,21 +17,24 @@ def Summary {
     << As listas de fora da função que ela muda de tamanho.
     dictionary<string, bool> Lists
     dictionary<string, bool> Calls
+    << Os dicionários de fora em que ela escreve: `scores[name] = 1`.
+    dictionary<string, bool> Maps
     << Muda uma lista que recebeu.
     bool TakesList
+    << Escreve num dicionário que recebeu.
+    bool TakesMap
     << `array<Enemy> All() { return enemies }`: percorrer All() é percorrer enemies.
     string Returned
 }
 
 export def Index {
     dictionary<string, Summary> Functions
-    << Campos que guardam uma função: ninguém sabe o que ela faz.
+    << Campos, parâmetros e variáveis que guardam uma função: ninguém sabe o que
+    << ela faz.
     dictionary<string, bool> Callbacks
 
     void Read(Ast.Node node) {
-        if (node.Kind == Ast.NodeKind::FieldDeclaration and (Text.startsWith(node.TypeName, "func") or Text.startsWith(node.TypeName, "optional<func"))) {
-            @Callbacks[node.Name] = true
-        }
+        @ReadCallback(node)
         if (node.Kind != Ast.NodeKind::FunctionDeclaration) {
             for (Ast.Node child in node.Children) {
                 @Read(child)
@@ -47,7 +50,24 @@ export def Index {
         @Scan(node, own, @Functions[node.Name])
     }
 
+    void ReadCallback(Ast.Node node) {
+        bool named = node.Kind == Ast.NodeKind::FieldDeclaration or node.Kind == Ast.NodeKind::Parameter or node.Kind == Ast.NodeKind::VariableDeclaration
+        if (named and (Text.startsWith(node.TypeName, "func") or Text.startsWith(node.TypeName, "optional<func"))) {
+            @Callbacks[node.Name] = true
+        }
+    }
+
     void Scan(Ast.Node node, dictionary<string, string> own, Summary summary) {
+        @ReadCallback(node)
+        optional<Ast.Node> map = Keyed(node)
+        if (map != null) {
+            string name = NameOf(map)
+            if (map.Kind != Ast.NodeKind::IdentifierExpression or not find(own, name)) {
+                summary.Maps[name] = true
+            } else if (own[name] == "parameter") {
+                summary.TakesMap = true
+            }
+        }
         if (node.Kind == Ast.NodeKind::CallExpression) {
             string list = Resized(node)
             if (list == "") {
@@ -68,16 +88,17 @@ export def Index {
         }
     }
 
-    bool Reaches(string function, string list, dictionary<string, bool> seen) {
+    << `maps`: também conta quem escreve nela com `[ ] =`.
+    bool Reaches(string function, string list, bool maps, dictionary<string, bool> seen) {
         if (find(seen, function) or not find(@Functions, function)) {
             return false
         }
         seen[function] = true
-        if (find(@Functions[function].Lists, list)) {
+        if (find(@Functions[function].Lists, list) or (maps and find(@Functions[function].Maps, list))) {
             return true
         }
         for (string call in @Functions[function].Calls) {
-            if (@Reaches(call, list, seen)) {
+            if (@Reaches(call, list, maps, seen)) {
                 return true
             }
         }
@@ -94,20 +115,39 @@ export def Index {
                 list = @Functions[function].Returned
             }
         }
-        return list != "" and @Touches(body, list, item, shared)
+        return list != "" and @Touches(body, list, item, shared, false)
     }
 
-    bool Touches(Ast.Node node, string list, string item, bool shared) {
+    << O mesmo para as chaves de um dicionário. Tirar ou trocar o valor da chave
+    << da vez não muda o resto do laço.
+    bool Rekeys(Ast.Node source, string item, Ast.Node body, bool shared) {
+        string map = NameOf(source)
+        return map != "" and @Touches(body, map, item, shared, true)
+    }
+
+    bool Touches(Ast.Node node, string list, string item, bool shared, bool maps) {
+        if (maps) {
+            optional<Ast.Node> written = Keyed(node)
+            if (written != null and NameOf(written) == list and NameOf(node.Children[0].Children[1]) != item) {
+                return true
+            }
+        }
         if (node.Kind == Ast.NodeKind::CallExpression) {
             string name = NameOf(node.Children[0])
             if (Resized(node) == list) {
+                if (not maps or len(node.Children) < 3 or NameOf(node.Children[2]) != item) {
+                    return true
+                }
+            }
+            if (shared and node.Children[0].Name == "[]") {
+                << `handlers[id](value)`: uma função que ninguém conhece.
                 return true
             }
             if (find(@Functions, name)) {
-                if (shared and @Reaches(name, list, dictionary<string, bool>())) {
+                if (shared and @Reaches(name, list, maps, dictionary<string, bool>())) {
                     return true
                 }
-                if (@Functions[name].TakesList) {
+                if (@Functions[name].TakesList or (maps and @Functions[name].TakesMap)) {
                     for (Ast.Node child in node.Children) {
                         if (NameOf(child) == list) {
                             return true
@@ -120,7 +160,7 @@ export def Index {
             }
         }
         for (Ast.Node child in node.Children) {
-            if (@Touches(child, list, item, shared)) {
+            if (@Touches(child, list, item, shared, maps)) {
                 return true
             }
         }
@@ -146,6 +186,18 @@ string Resized(Ast.Node node) {
         return NameOf(node.Children[1])
     }
     return ""
+}
+
+<< O dicionário (ou a lista) de um `d[k] = v`; null no resto.
+optional<Ast.Node> Keyed(Ast.Node node) {
+    if (node.Kind != Ast.NodeKind::Assignment or node.Name != "=") {
+        return null
+    }
+    Ast.Node place = node.Children[0]
+    if (place.Kind != Ast.NodeKind::MemberExpression or place.Name != "[]") {
+        return null
+    }
+    return place.Children[0]
 }
 
 void Declared(Ast.Node node, dictionary<string, string> names) {

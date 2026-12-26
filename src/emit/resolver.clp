@@ -34,6 +34,10 @@ export abstract def Resolver:Writer.Writer {
         report("Fit: escrito em buffers.clp")
     }
 
+    bool IsPure(Ast.Node node) {
+        report("IsPure: escrito em objects.clp")
+    }
+
     bool IsTaken(string name) {
         report("IsTaken: escrito em objects.clp")
     }
@@ -399,6 +403,28 @@ export abstract def Resolver:Writer.Writer {
         }
     }
 
+    << `Player p = Players.GetPlayerFromCharacter(model)`: a resposta pode ser null.
+    void CheckAnswer(Ast.Node value, string wanted, string given) {
+        if (value.Kind != Ast.NodeKind::CallExpression or not Types.IsOptional(given) or @RobloxName(given) == "") {
+            return
+        }
+        string name = value.Children[0].Name
+        << O FindFirstChild já deu o erro dele.
+        if (wanted == "" or wanted == "any" or Types.IsOptional(wanted) or name == "FindFirstChild" or name == "FindFirstAncestor") {
+            return
+        }
+        @Error(value, name .: " pode ser null: use optional<" .: @RobloxName(given) .: ">")
+    }
+
+    << `model.FindFirstChildOfClass("Humanoid").Health`: idem, sem uma variável.
+    void CheckMaybe(Ast.Node member, string owner) {
+        Ast.Node value = member.Children[0]
+        if (value.Kind == Ast.NodeKind::CallExpression and Types.IsOptional(owner) and @RobloxName(owner) != "") {
+            string name = @RobloxName(owner)
+            @Error(member, value.Children[0].Name .: " pode ser null: guarde numa optional<" .: name .: "> e compare com null antes de usar '" .: member.Name .: "'")
+        }
+    }
+
     void CheckWritable(Ast.Node node, string owner) {
         optional<Api.Member> member = @Api.Find(@RobloxName(owner), node.Name)
         if (member != null and (member.IsReadOnly or member.Kind == "event" or member.Kind == "method")) {
@@ -452,6 +478,7 @@ export abstract def Resolver:Writer.Writer {
         bool gap = false
         if (children != null) {
             @At = line
+            number start = len(@Lines)
             if (scoped) {
                 @Line("do")
                 @Indent += 1
@@ -465,6 +492,7 @@ export abstract def Resolver:Writer.Writer {
                 @Indent -= 1
                 @At = line
                 @Line("end")
+                @Unscope(start)
             } else {
                 gap = true
             }
@@ -485,6 +513,28 @@ export abstract def Resolver:Writer.Writer {
             @Line(name .: ".Parent = " .: parent)
         }
         @At = line
+    }
+
+    << O bloco `do` a partir da linha `start` só serve para guardar variáveis:
+    << sem nenhuma, ficam as linhas de dentro.
+    void Unscope(number start) {
+        string inner = @Tabs() .: "\t"
+        for (number i in start + 1 .. len(@Lines) - 1) {
+            if (Text.startsWith(@Lines[i], inner .: "const ")) {
+                return
+            }
+        }
+        array<string> kept = @Lines[start + 1 .. len(@Lines) - 1]
+        while (len(@Lines) > start) {
+            pop(@Lines)
+        }
+        for (string line in kept) {
+            array<string> parts = {}
+            for (string part in Text.split(line, "\n")) {
+                push(parts, Text.startsWith(part, "\t") ? part[1 .. len(part)] : part)
+            }
+            push(@Lines, Text.join(parts, "\n"))
+        }
     }
 
     bool IsEvent(string type, string name) {
@@ -795,12 +845,17 @@ export abstract def Resolver:Writer.Writer {
             if (node.Children[0].Kind == Ast.NodeKind::MemberExpression) {
                 before = { node.Children[0].Children[0] }
             }
+        } else if (node.Kind == Ast.NodeKind::ObjectConstruction and @DefOf(@ScopeType(node.Children[0])) != null) {
+            << `View { Screen = ScreenGui { ... } }`
         } else {
             return -1
         }
         number i = 1
         while (i < len(node.Children)) {
             Ast.Node value = node.Children[i]
+            if (value.Kind == Ast.NodeKind::FieldInitializer) {
+                value = value.Children[0]
+            }
             number found = @TreeIn(value)
             if (found >= 0) {
                 bool quiet = @IsQuiet(value)
@@ -822,6 +877,7 @@ export abstract def Resolver:Writer.Writer {
     bool IsSettled(Ast.Node node, bool quiet) {
         match (node.Kind) {
             Ast.NodeKind::LiteralExpression, Ast.NodeKind::ThisExpression => return true
+            Ast.NodeKind::LambdaExpression => return quiet
             Ast.NodeKind::IdentifierExpression => return quiet or not find(@ChangedNames(), node.Name)
             Ast.NodeKind::MemberExpression => {
                 for (Ast.Node child in node.Children) {
@@ -833,7 +889,7 @@ export abstract def Resolver:Writer.Writer {
             }
             _ => {}
         }
-        return false
+        return @IsPure(node)
     }
 
     << Só cria valores: nenhuma função do jogo roda enquanto a árvore é montada.

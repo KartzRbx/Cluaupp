@@ -369,18 +369,74 @@ export abstract def Objects:Calls.Calls {
         return values
     }
 
+    << A ordem dos campos na tabela: a do def, para todos terem o mesmo formato.
+    << Quando dois valores chamam funções, a ordem escrita, que é a da CL++.
+    array<number> WriteOrder(array<Writer.Field> fields, array<Ast.Node> given) {
+        array<number> written = {}
+        number last = -1
+        bool moved = false
+        for (Ast.Node field in given) {
+            for (number i in 0 .. len(fields)) {
+                if (fields[i].Name == field.Name and find(written, i) < 0) {
+                    push(written, i)
+                    if (@Acts(field.Children[0])) {
+                        moved = moved or i < last
+                        last = i
+                    }
+                }
+            }
+        }
+        if (not moved) {
+            written = {}
+        }
+        for (number i in 0 .. len(fields)) {
+            if (find(written, i) < 0) {
+                push(written, i)
+            }
+        }
+        return written
+    }
+
+    << Calcular este valor pode chamar uma função do jogo ou mudar uma variável?
+    bool Acts(Ast.Node node) {
+        match (node.Kind) {
+            Ast.NodeKind::LambdaExpression => return false
+            Ast.NodeKind::Assignment => return true
+            Ast.NodeKind::UnaryExpression => {
+                if (node.TypeName == "postfix") {
+                    return true
+                }
+            }
+            Ast.NodeKind::CallExpression => {
+                Ast.Node maker = node.Children[0]
+                if (maker.Kind == Ast.NodeKind::MemberExpression and maker.Name != "[]") {
+                    maker = maker.Children[0]
+                }
+                if (not @IsDataType(maker) and @NativeOf(maker) != "math") {
+                    return true
+                }
+            }
+            _ => {}
+        }
+        for (Ast.Node child in node.Children) {
+            if (@Acts(child)) {
+                return true
+            }
+        }
+        return false
+    }
+
     Writer.Ex Build(Ast.Node node, string type, array<Ast.Node> given) {
         if (@IsSchema(type)) {
             return @NewSchema(node, type)
         }
         array<Writer.Ex> values = @FieldValues(node, type, given)
+        array<Writer.Field> fields = @Fields(type)
         array<string> parts = {}
-        number i = 0
-        for (Writer.Field field in @Fields(type)) {
+        for (number i in @WriteOrder(fields, given)) {
             if (values[i].Code != "nil") {
-                push(parts, Names.Member(field.Name) .: " = " .: values[i].Code)
+                push(parts, Names.Member(fields[i].Name) .: " = " .: values[i].Code)
             }
-            i += 1
         }
         string table = "{}"
         if (len(parts) > 0) {
