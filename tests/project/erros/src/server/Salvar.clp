@@ -1,5 +1,5 @@
 !server
-link "pkg:cluaupp/Keep.clp" as Keep
+link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
 
 def Tree {
     optional<Tree> Left = null
@@ -8,5 +8,5 @@ def Tree {
     dictionary<bool, number> Flags
 }
 
-Keep.Store<Tree> trees = { Name = "x" }
-Keep.Store<number> numbers = { Name = "y" }
+ProfileStore.ProfileStore<Tree> trees = { Name = "x" }
+ProfileStore.ProfileStore<number> numbers = { Name = "y" }

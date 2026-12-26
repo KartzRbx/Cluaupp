@@ -38,11 +38,17 @@
  {"MemberType": "Function", "Name": "Raycast", "Security": "None", "Parameters": [{"Name": "origin", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "direction", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "params", "Type": {"Category": "DataType", "Name": "RaycastParams"}}], "ReturnType": {"Category": "DataType", "Name": "RaycastResult?"}},
  {"MemberType": "Function", "Name": "GetPartBoundsInRadius", "Security": "None", "Parameters": [{"Name": "position", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "radius", "Type": {"Category": "Primitive", "Name": "float"}}], "ReturnType": {"Category": "DataType", "Name": "Instances"}}]},
 {"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
- {"MemberType": "Function", "Name": "BindToClose", "Security": "None", "Parameters": [{"Name": "function", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
+ {"MemberType": "Function", "Name": "BindToClose", "Security": "None", "Parameters": [{"Name": "function", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Property", "Name": "JobId", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "string"}},
+ {"MemberType": "Property", "Name": "PlaceId", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "int64"}}]},
 {"Name": "GlobalDataStore", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
- {"MemberType": "Function", "Name": "UpdateAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "transformFunction", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]}]},
+ {"MemberType": "Function", "Name": "UpdateAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "transformFunction", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]},
+ {"MemberType": "Function", "Name": "GetAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]},
+ {"MemberType": "Function", "Name": "RemoveAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]}]},
 {"Name": "DataStoreKeyInfo", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": []},
-{"Name": "DataStore", "Superclass": "GlobalDataStore", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "DataStore", "Superclass": "GlobalDataStore", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Function", "Name": "GetVersionAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "version", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": [{"Category": "Group", "Name": "Variant"}, {"Category": "Class", "Name": "DataStoreKeyInfo"}]},
+ {"MemberType": "Function", "Name": "ListVersionsAsync", "Security": "None", "Parameters": [{"Name": "key", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "sortDirection", "Default": "Ascending", "Type": {"Category": "Enum", "Name": "SortDirection"}}, {"Name": "minDate", "Default": "0", "Type": {"Category": "Primitive", "Name": "int64"}}, {"Name": "maxDate", "Default": "0", "Type": {"Category": "Primitive", "Name": "int64"}}, {"Name": "pageSize", "Default": "0", "Type": {"Category": "Primitive", "Name": "int"}}], "ReturnType": {"Category": "Class", "Name": "DataStoreVersionPages"}}]},
 {"Name": "DataStoreService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Function", "Name": "GetDataStore", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "scope", "Default": "global", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Class", "Name": "DataStore"}}]},
 {"Name": "HttpService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
@@ -102,9 +108,20 @@
  {"MemberType": "Property", "Name": "BlastPressure", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "DestroyJointRadiusPercent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
 {"Name": "UserInputService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
- {"MemberType": "Event", "Name": "InputBegan", "Security": "None", "Parameters": [{"Name": "input", "Type": {"Category": "Class", "Name": "InputObject"}}, {"Name": "gameProcessedEvent", "Type": {"Category": "Primitive", "Name": "bool"}}]}]}], "Enums": [
+ {"MemberType": "Event", "Name": "InputBegan", "Security": "None", "Parameters": [{"Name": "input", "Type": {"Category": "Class", "Name": "InputObject"}}, {"Name": "gameProcessedEvent", "Type": {"Category": "Primitive", "Name": "bool"}}]}]},
+{"Name": "Pages", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "IsFinished", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Function", "Name": "AdvanceToNextPageAsync", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Function", "Name": "GetCurrentPage", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Group", "Name": "Array"}}]},
+{"Name": "DataStoreVersionPages", "Superclass": "Pages", "Tags": ["NotCreatable"], "Members": []},
+{"Name": "MessagingService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "PublishAsync", "Security": "None", "Parameters": [{"Name": "topic", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "message", "Type": {"Category": "Group", "Name": "Variant"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Function", "Name": "SubscribeAsync", "Security": "None", "Parameters": [{"Name": "topic", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "callback", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptConnection"}}]},
+{"Name": "RunService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "IsStudio", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "bool"}}]}], "Enums": [
 {"Name": "EasingStyle", "Items": [{"Name": "Linear", "Value": 0}, {"Name": "Quad", "Value": 3}]},
 {"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]},
 {"Name": "KeyCode", "Items": [{"Name": "Q", "Value": 0}, {"Name": "B", "Value": 1}]},
 {"Name": "UserInputType", "Items": [{"Name": "MouseButton1", "Value": 0}, {"Name": "Keyboard", "Value": 1}]},
-{"Name": "RaycastFilterType", "Items": [{"Name": "Exclude", "Value": 0}, {"Name": "Include", "Value": 1}]}]}
+{"Name": "RaycastFilterType", "Items": [{"Name": "Exclude", "Value": 0}, {"Name": "Include", "Value": 1}]},
+{"Name": "SortDirection", "Items": [{"Name": "Ascending", "Value": 0}, {"Name": "Descending", "Value": 1}]}]}

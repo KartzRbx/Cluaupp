@@ -3,7 +3,7 @@
 -- Gerado pelo Cluaupp a partir de src/server/Dados.clp. Não edite: edite o .clp.
 
 ----- Dependencies -----
-const Keep = require(game:GetService("ReplicatedStorage").Cluaupp.Keep)
+const ProfileStore = require(game:GetService("ReplicatedStorage").Cluaupp.ProfileStore)
 const Itens = require(game:GetService("ReplicatedStorage").Shared.Itens)
 const Clpp = require(game:GetService("ReplicatedStorage").Cluaupp.Clpp)
 
@@ -81,39 +81,34 @@ function PlayerData.default_Rank(): any
 	return Itens.Rank.Novice
 end
 
+function PlayerData.default_Home(): any
+	return Vector3.new(0, 5, 0)
+end
+
 ----- Main -----
-const PLAYERS: Keep.Store<PlayerData> = setmetatable({
-	Name = "Players",
-	Prefix = "Player_",
-	SaveEvery = 300,
-	IsMock = false,
-	KickText = "Não deu para carregar seus dados. Entre de novo em um minuto.",
-	Steps = {},
-	Loaded = Keep.Store.default_Loaded(),
-	Leaving = Keep.Store.default_Leaving(),
-	Schema = PlayerDataSchema :: any,
-	Profiles = {},
-	Writing = 0,
-	Memory = {},
-	IsStarted = false,
-}, Keep.Store) :: any
+const PLAYERS: ProfileStore.ProfileStore<PlayerData> = setmetatable({ Name = "Players", Steps = {}, Schema = PlayerDataSchema :: any, IsMock = false }, ProfileStore.ProfileStore) :: any
 
 return {
 	PLAYERS = PLAYERS,
 	PlayerData = PlayerData,
 }
 
--- out/server/Main.server.luau
+-- out/server/Entrada.luau
 --!strict
--- Gerado pelo Cluaupp a partir de src/server/Main.clp. Não edite: edite o .clp.
+-- Gerado pelo Cluaupp a partir de src/server/Entrada.clp. Não edite: edite o .clp.
+
+----- Services -----
+const Players = game:GetService("Players")
 
 ----- Dependencies -----
-const Keep = require(game:GetService("ReplicatedStorage").Cluaupp.Keep)
+const ProfileStore = require(game:GetService("ReplicatedStorage").Cluaupp.ProfileStore)
 const Itens = require(game:GetService("ReplicatedStorage").Shared.Itens)
 const Dados = require(script.Parent.Dados)
 const Clpp = require(game:GetService("ReplicatedStorage").Cluaupp.Clpp)
 
 ----- Definitions -----
+const Module = {}
+
 const function Describe(data: Dados.PlayerData): string
 	local out: string = `{data.Coins} moedas, {data.Title}, {#data.Items} itens`
 	for _, item in data.Items do
@@ -143,9 +138,26 @@ const function Describe(data: Dados.PlayerData): string
 	return `{out}, casa {Clpp.float(data.Home.Y)}`
 end
 
------ Main -----
-Dados.PLAYERS.Loaded:Connect(function(profile: Keep.Profile<Dados.PlayerData>)
-	print(`{profile.Owner.Name} abriu: {Describe(profile.Data)}`)
+const function OnPlayerAdded(player: Player)
+	local profile = Dados.PLAYERS:StartSessionAsync(`Player_{player.UserId}`, setmetatable({ Cancel = function(): boolean
+		return player.Parent ~= Players
+	end, Steal = false }, ProfileStore.SessionParams) :: any)
+	if profile == nil then
+		player:Kick("Não deu para carregar seus dados. Entre de novo em um minuto.")
+		return
+	end
+	profile:AddUserId(player.UserId)
+	profile:Reconcile()
+	profile.OnLastSave:Connect(function(reason: string)
+		print(`{player.Name} saindo com {profile.Data.Coins} ({reason})`)
+		profile.Data.Title = "visto"
+	end)
+	profile.OnSessionEnd:Connect(function()
+		Clpp.removeKey(Module.Profiles, player.UserId)
+		player:Kick("Seus dados foram abertos em outro servidor.")
+	end)
+	Module.Profiles[player.UserId] = profile
+	print(`{player.Name} abriu: {Describe(profile.Data)}`)
 	local data: Dados.PlayerData = profile.Data
 	data.Coins = Clpp.i32(data.Coins + 50)
 	table.insert(data.Items, setmetatable({ Name = "espada", Power = 300 }, Itens.Item) :: any)
@@ -156,12 +168,35 @@ Dados.PLAYERS.Loaded:Connect(function(profile: Keep.Profile<Dados.PlayerData>)
 	data.Guild = "Lobos"
 	data.Rank = Itens.Rank.Hero("Rei", 5)
 	data.Home = Vector3.new(1, 9, 2)
-end)
-Dados.PLAYERS.Leaving:Connect(function(profile: Keep.Profile<Dados.PlayerData>)
-	print(`{profile.Owner.Name} saindo com {profile.Data.Coins}`)
-	profile.Data.Title = "visto"
-end)
-Dados.PLAYERS:Start()
+end
+
+const function Start()
+	Players.PlayerAdded:Connect(OnPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		if Module.Profiles[player.UserId] ~= nil then
+			Module.Profiles[player.UserId]:EndSession()
+		end
+	end)
+	for _, player in Players:GetPlayers() do
+		task.spawn(OnPlayerAdded, player)
+	end
+end
+
+----- Main -----
+Module.Profiles = ({}) :: { [number]: ProfileStore.Profile<Dados.PlayerData> }
+
+Module.Start = Start
+return Module
+
+-- out/server/Main.server.luau
+--!strict
+-- Gerado pelo Cluaupp a partir de src/server/Main.clp. Não edite: edite o .clp.
+
+----- Dependencies -----
+const Entrada = require(script.Parent.Entrada)
+
+----- Main -----
+Entrada.Start()
 
 -- out/server/Sinais.luau
 --!strict
@@ -171,17 +206,23 @@ Dados.PLAYERS:Start()
 const Players = game:GetService("Players")
 
 ----- Dependencies -----
-const Spark = require(game:GetService("ReplicatedStorage").Cluaupp.Spark)
-const Sweep = require(game:GetService("ReplicatedStorage").Cluaupp.Sweep)
+const Signal = require(game:GetService("ReplicatedStorage").Cluaupp.Signal)
+const Janitor = require(game:GetService("ReplicatedStorage").Cluaupp.Janitor)
+const Clpp = require(game:GetService("ReplicatedStorage").Cluaupp.Clpp)
+
+----- Types -----
+type Lamp = {
+	Name: string,
+	TurnOff: (self: any) -> (),
+}
 
 ----- Definitions -----
-const function TestSpark()
-	local coins: Spark.Signal<number> = setmetatable({
-		Count = 0,
-		IsDestroyed = false,
-		Made = 0,
-		Waiting = {},
-	}, Spark.Signal) :: any
+const Lamp = {}
+Lamp.__index = Lamp
+Lamp.__name = "Lamp"
+
+const function TestSignal()
+	local coins: Signal.Signal<number> = setmetatable({ IsDestroyed = false, Made = 0, Waiting = {} }, Signal.Signal) :: any
 	local first = coins:Connect(function(n: number)
 		print(`primeiro {n}`)
 	end)
@@ -201,7 +242,6 @@ const function TestSpark()
 		print(`esperou {coins:Wait()}`)
 	end)
 	coins:Fire(1)
-	print(`conectados {coins.Count}`)
 	coins:Fire(2)
 	coins:Connect(function(n: number)
 		error("um defeito", 0)
@@ -215,62 +255,109 @@ const function TestSpark()
 	local dead = coins:Connect(function(n: number)
 		print("nunca")
 	end)
-	print(`depois do Destroy: {coins.Count} {tostring(dead.Connected)}`)
-	local opened: Spark.Event = setmetatable({ Inner = Spark.Event.default_Inner() }, Spark.Event) :: any
+	print(`depois do Destroy: {tostring(dead.Connected)}`)
+	local opened: Signal.Event = setmetatable({ Inner = Signal.Event.default_Inner() }, Signal.Event) :: any
 	opened:Once(function()
 		print("evento")
 	end)
 	opened:Fire()
 	opened:Fire()
+	print(`é sinal: {tostring(Signal.Is(coins))} {tostring(Signal.Is(opened))} {tostring(Signal.Is(3))}`)
+	local late: Signal.Signal<number> = setmetatable({ IsDestroyed = false, Made = 0, Waiting = {} }, Signal.Signal) :: any
+	late:Connect(function(n: number)
+		print(`adiado {n}`)
+	end)
+	late:Once(function(n: number)
+		print(`adiado uma vez {n}`)
+	end)
+	late:FireDeferred(1)
+	late:FireDeferred(2)
+	print("antes do adiado")
+	local alone: Signal.Signal<number> = setmetatable({ IsDestroyed = false, Made = 0, Waiting = {} }, Signal.Signal) :: any
+	task.spawn(function()
+		alone:Wait()
+		print("nunca")
+	end)
+	alone:DisconnectAll()
+	alone:Fire(1)
 end
 
-const function TestSweep()
-	local sweep: Sweep.Sweep = setmetatable({ Items = {}, Named = {}, IsDestroyed = false }, Sweep.Sweep) :: any
-	local chat: Spark.Signal<string> = setmetatable({
-		Count = 0,
-		IsDestroyed = false,
-		Made = 0,
-		Waiting = {},
-	}, Spark.Signal) :: any
-	sweep:Add(function()
+const function TestWrap()
+	local joined: Signal.Signal<Player> = Signal.Wrap(Players.PlayerAdded)
+	joined:Connect(function(player: Player)
+		print(`sinal: entrou {player.Name}`)
+		joined:Destroy()
+	end)
+end
+
+function Lamp.TurnOff(self: Lamp)
+	print(`apagou {self.Name}`)
+end
+
+const function TestJanitor(part: Instance, other: Instance)
+	local janitor: Janitor.Janitor = setmetatable({ CurrentlyCleaning = false, Items = {}, Named = {}, IsDestroyed = false }, Janitor.Janitor) :: any
+	local chat: Signal.Signal<string> = setmetatable({ IsDestroyed = false, Made = 0, Waiting = {} }, Signal.Signal) :: any
+	janitor:Add(function()
 		print("limpou 1")
-	end)
-	sweep:Add(function()
+	end, true, nil)
+	janitor:Add(function()
 		error("defeito na limpeza", 0)
-	end)
-	sweep:Add(chat:Connect(function(text: string)
+	end, nil, nil)
+	janitor:Add(chat:Connect(function(text: string)
 		print(`chat {text}`)
-	end))
-	sweep:Add(Players.PlayerAdded:Connect(function(p: Player)
+	end), "Disconnect", nil)
+	janitor:Add(Players.PlayerAdded:Connect(function(p: Player)
 		print("nunca")
-	end))
-	sweep:Add(task.delay(5.0, function()
+	end), nil, nil)
+	janitor:Add(task.delay(5.0, function()
 		print("nunca")
-	end))
-	sweep:Set("alvo", function()
+	end), true, nil)
+	local lamp: Lamp = janitor:Add(setmetatable({ Name = "sala" }, Lamp) :: any, "TurnOff", nil)
+	print(`devolveu {lamp.Name}`)
+	janitor:Add(function()
 		print("alvo antigo")
-	end)
-	sweep:Set("alvo", function()
+	end, true, "alvo")
+	janitor:Add(function()
 		print("alvo novo")
-	end)
+	end, true, "alvo")
+	janitor:Add(setmetatable({ Name = "rua" }, Lamp) :: any, "TurnOff", 1)
+	local street: Lamp = janitor:Get(1)
+	print(`no índice 1: {street.Name}, no 2: {tostring(janitor:Get(2) == nil)}, todos: {Clpp.len(janitor:GetAll())}`)
+	janitor:RemoveNoClean(1):Remove("não existe")
+	janitor:Add(setmetatable({ Name = "a" }, Lamp) :: any, "TurnOff", "a")
+	janitor:Add(setmetatable({ Name = "b" }, Lamp) :: any, "TurnOff", "b")
+	janitor:Add(setmetatable({ Name = "c" }, Lamp) :: any, "TurnOff", "c")
+	janitor:RemoveList({ "a", "b" }):RemoveListNoClean({ "c" })
 	chat:Fire("oi")
-	sweep:Clean()
+	janitor:Cleanup()
 	chat:Fire("ninguém")
-	print(`sobrou {#sweep.Items} {chat.Count}`)
-	local inner: Sweep.Sweep = setmetatable({ Items = {}, Named = {}, IsDestroyed = false }, Sweep.Sweep) :: any
+	print(`limpando: {tostring(janitor.CurrentlyCleaning)}, é janitor: {tostring(Janitor.Is(janitor))} {tostring(Janitor.Is(chat))}`)
+	janitor:LinkToInstance(other, false)
+	janitor:LinkToInstance(part, false)
+	janitor:Add(function()
+		print("a instância foi destruída")
+	end, true, nil)
+	other:Destroy()
+	print("a ligação trocada não limpa")
+	part:Destroy()
+	local links: Janitor.Janitor = janitor:LinkToInstances({ part, other })
+	links:Cleanup()
+	part:Destroy()
+	local inner: Janitor.Janitor = setmetatable({ CurrentlyCleaning = false, Items = {}, Named = {}, IsDestroyed = false }, Janitor.Janitor) :: any
 	inner:Add(function()
 		print("o de dentro")
-	end)
-	sweep:Add(inner)
-	sweep:Destroy()
-	sweep:Add(function()
+	end, true, nil)
+	janitor:Add(inner, "Destroy", nil)
+	janitor:Destroy()
+	janitor:Add(function()
 		print("atrasado, limpo na hora")
-	end)
+	end, true, nil)
 end
 
 return {
-	TestSpark = TestSpark,
-	TestSweep = TestSweep,
+	TestJanitor = TestJanitor,
+	TestSignal = TestSignal,
+	TestWrap = TestWrap,
 }
 
 -- out/shared/Itens.luau
