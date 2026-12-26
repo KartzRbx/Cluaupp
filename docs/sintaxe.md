@@ -168,7 +168,7 @@ fica para as variáveis e para o que precisa ser declarado antes de ter valor.
 | `for (number i in a .. b)` com expressões | `for i = a, b - 1 do` |
 | `for (T v in lista)` | `for _, v in lista do` |
 | `for (T v in lista)`, quando o corpo (ou uma função que ele chama) muda o tamanho da lista | `for _, v in table.clone(lista) do`: a CL++ percorre a lista como ela era no começo |
-| `for (K k in dicionario)` | `for k in dicionario do` (sem ordem garantida: decisão S9) |
+| `for (K k in dicionario)` | `for k in dicionario do` (sem ordem garantida: decisão S9); com `table.clone(dicionario)` quando o corpo põe ou tira chaves |
 | o mesmo laço começando com `V v = dicionario[k]` | `for k, v in dicionario do` |
 | `break`, `continue` | `break`, `continue` |
 | `match` | cadeia de `if` (seção 10) |
@@ -303,6 +303,7 @@ do Studio entende e estreita o tipo dentro de cada `if`.
 | --- | --- | --- |
 | `a[i]` | `a[i + 1]` | a CL++ começa em 0; com constante, `a[0]` vira `a[1]` |
 | `len(a)` | `#a` | |
+| `len(d)`, dicionário | `Clpp.size(d)` | conta as chaves: o `#` erra com a chave 0 ou com um buraco |
 | `push(a, v)` | `table.insert(a, v)` | `push(a, x, y)` vira um `table.insert` para cada valor |
 | `pop(a)` | `table.remove(a)` | |
 | `insert(a, i, v)` | `table.insert(a, i + 1, v)` | |
@@ -439,6 +440,7 @@ chaves não é a escrita, e um dicionário vazio sai `[]`.
 | `obj:WaitForChild("Door")` | `Part door = obj.WaitForChild("Door")` |
 | `obj:WaitForChild("Door", 5)` | `optional<Part> door = obj.WaitForChild("Door", 5)` |
 | `obj:FindFirstChildOfClass("Humanoid")` | `optional<Humanoid> h = obj.FindFirstChildOfClass("Humanoid")` (o tipo vem do texto) |
+| `Workspace:Raycast(...)`, `Players:GetPlayerFromCharacter(m)`... podem devolver nil | só numa `optional<...>`, comparada com `null` antes de usar; sem isso, um erro |
 | `obj:GetChildren()` | `array<Instance> filhos = obj.GetChildren()` |
 | `obj:GetAttribute("Hp")` | `optional<number> hp = obj.GetAttribute("Hp")` (gera a conferência do tipo) |
 | `obj:SetAttribute("Hp", 10)` | `obj.SetAttribute("Hp", 10)` |

@@ -12,6 +12,7 @@ link "pkg:clpp/checker/typing.clp" as Typing
 link "pkg:clpp/checker/linked.clp" as Linked
 link "pkg:clpp/checker/names.clp" as Names
 link "../clpp/frontend.clp" as Frontend
+link "../api/model.clp" as Api
 
 << "12: mensagem" -> "arquivo:12: mensagem".
 string Place(Frontend.Unit unit, string line) {
@@ -30,7 +31,55 @@ Ast.Module WrittenLinks(Frontend.Unit unit) {
     return module
 }
 
-export array<string> Check(Frontend.Unit unit) {
+<< As classes e os tipos da Roblox que o arquivo guarda em `optional<...>`.
+void Optionals(Ast.Node node, Api.Model api, dictionary<string, bool> found) {
+    string rest = node.TypeName
+    number at = Text.indexOf(rest, "optional<")
+    while (at >= 0) {
+        rest = rest[at + 9 .. len(rest)]
+        string name = Text.split(rest, ">")[0]
+        if (api.Has(name)) {
+            found[name] = true
+        }
+        at = Text.indexOf(rest, "optional<")
+    }
+    for (Ast.Node child in node.Children) {
+        Optionals(child, api, found)
+    }
+}
+
+<< `optional<Frame> f`: o checker da CL++ não conhece Frame, e deixa passar um
+<< `f.Name` sem comparar com null. Aqui ele roda de novo com um def vazio no
+<< lugar de cada classe, e só os erros de null contam.
+array<string> MissingChecks(Frontend.Unit unit, Api.Model api, array<Linked.LinkedModule> linked) {
+    dictionary<string, bool> names = {}
+    for (Ast.Node node in unit.Module.Declarations) {
+        Optionals(node, api, names)
+    }
+    array<string> errors = {}
+    if (len(names) == 0) {
+        return errors
+    }
+    Ast.Module classes = Ast.Module { Name = "Roblox" }
+    for (string name in names) {
+        if (not find(unit.Defs, name) and not find(unit.Enums, name)) {
+            push(classes.Declarations, Ast.Node { Kind = Ast.NodeKind::DefDeclaration, Name = name })
+        }
+    }
+    array<Linked.LinkedModule> known = { Linked.LinkedModule { Alias = "", Module = classes } }
+    for (Linked.LinkedModule other in linked) {
+        push(known, other)
+    }
+    for (string line in Typing.Check(unit.Module, unit.Tokens, known, Linked.LoadNatives(unit.Module))) {
+        number mark = Text.indexOf(line, "that may be null (optional<")
+        if (mark >= 0 and find(names, Text.split(line[mark + 27 .. len(line)], ">")[0])) {
+            push(errors, line)
+        }
+    }
+    return errors
+}
+
+export array<string> Check(Frontend.Unit unit, Api.Model api) {
     array<string> errors = {}
     if (unit.Contract != null or unit.IsLuau) {
         << O src/flare já conferiu, e um módulo Luau não é CL++.
@@ -42,7 +91,13 @@ export array<string> Check(Frontend.Unit unit) {
     for (string line in Structure.Check(unit.Module, unit.Tokens)) {
         push(errors, Place(unit, line))
     }
-    for (string line in Typing.Check(unit.Module, unit.Tokens, Linked.Load(WrittenLinks(unit), unit.Path), Linked.LoadNatives(unit.Module))) {
+    array<Linked.LinkedModule> linked = Linked.Load(WrittenLinks(unit), unit.Path)
+    for (string line in Typing.Check(unit.Module, unit.Tokens, linked, Linked.LoadNatives(unit.Module))) {
+        << `string s = "a" .. b`: o .. do Luau.
+        string help = Text.contains(line, "expected string, got range") ? " (para juntar textos, use .:)" : ""
+        push(errors, Place(unit, line) .: help)
+    }
+    for (string line in MissingChecks(unit, api, linked)) {
         push(errors, Place(unit, line))
     }
     for (string line in Names.Check(unit.Module, unit.Tokens)) {

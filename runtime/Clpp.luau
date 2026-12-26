@@ -7,7 +7,8 @@
 const Clpp = {}
 
 -- Descreve como escrever um valor: "float", a tabela de um enum, ou
--- { of = Shape } para o que está dentro de uma coleção.
+-- { of = Shape } para o que está dentro de uma coleção. `map = true`: um
+-- dicionário com chave numérica, que o Luau não separa de uma lista.
 export type Shape = any
 
 ----- Numbers -----
@@ -178,6 +179,24 @@ const function isPacked(value: any): boolean
 	return type(value) == "table" and getmetatable(value) == Packed
 end
 
+-- Só números seguidos a partir de 1? Um dicionário { [0] = a, [1] = b } também
+-- tem um `#`, mas com chaves a mais.
+const function isList(value: any): boolean
+	const length = #value
+	if length == 0 then
+		return next(value) == nil
+	elseif next(value, length) == nil and value[1] ~= nil then
+		return true
+	end
+	local count = 0
+	for _ in value do
+		count += 1
+	end
+	return count == length
+end
+
+const ESCAPES = table.freeze({ ["\\"] = "\\\\", ['"'] = '\\"', ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" })
+
 -- `above`: as tabelas que estão sendo escritas agora. Uma classe do Luau tem a si
 -- mesma em `__index`, e escrevê-la de novo não teria fim.
 const function write(value: any, shape: Shape, nested: boolean, above: { [any]: boolean }): string
@@ -185,7 +204,7 @@ const function write(value: any, shape: Shape, nested: boolean, above: { [any]: 
 	if value == nil then
 		return "null"
 	elseif kind == "string" then
-		return if nested then `"{value}"` else value
+		return if nested then `"{string.gsub(value, '[\\"\n\r\t]', ESCAPES)}"` else value
 	elseif kind == "number" then
 		return if type(shape) == "string" then Clpp.float(value, shape) else plain(value)
 	elseif kind == "function" then
@@ -218,7 +237,8 @@ const function write(value: any, shape: Shape, nested: boolean, above: { [any]: 
 		return `{text}({table.concat(parts, ", ")})`
 	end
 	const inner = if type(shape) == "table" then shape.of else nil
-	if #value > 0 or next(value) == nil then
+	const isMap = type(shape) == "table" and shape.map
+	if meta == Packed or next(value) == nil or (not isMap and isList(value)) then
 		const parts = table.create(#value)
 		for _, item in value do
 			table.insert(parts, write(item, inner, true, above))
@@ -257,11 +277,16 @@ end
 function Clpp.len(value: any): number
 	if type(value) == "string" then
 		return utf8.len(value) or #value
-	elseif #value > 0 then
+	elseif isPacked(value) or isList(value) then
 		return #value
 	end
+	return Clpp.size(value)
+end
+
+-- Quantas chaves um dicionário tem. O `#` não serve: ele conta só 1, 2, 3...
+function Clpp.size(map: { [any]: any }): number
 	local count = 0
-	for _ in value do
+	for _ in map do
 		count += 1
 	end
 	return count

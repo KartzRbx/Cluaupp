@@ -295,6 +295,7 @@ export abstract def Calls:Expressions.Expressions {
                 Writer.Ex owner = @Present(@Expression(callee.Children[0], ""))
                 Writer.Found found = @Member(owner.Type, callee.Name)
                 @CheckMember(callee, owner.Type, found)
+                @CheckMaybe(callee, owner.Type)
                 if (found.Kind == "") {
                     found.Kind = @GuessKind(callee.Name)
                     if (@IsLuauPath(callee.Children[0])) {
@@ -583,6 +584,8 @@ export abstract def Calls:Expressions.Expressions {
                 if (base == "array") {
                     code = "#" .: @Wrap(first, Writer.P_UNARY)
                     prec = Writer.P_UNARY
+                } else if (base == "dictionary") {
+                    code = @Runtime("size") .: "(" .: first.Code .: ")"
                 }
                 return Writer.Ex { Code = code, Prec = prec, Type = "number", Positive = true }
             }

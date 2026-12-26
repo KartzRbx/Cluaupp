@@ -702,10 +702,18 @@ def Emitter:Statements.Statements {
                     @Line("end")
                     continue
                 }
+                if (type != "" and not find(@Live, node.Name) and @TreeFor(node) >= 0) {
+                    if (not find(declared, node.Name)) {
+                        @Line("local " .: @GlobalName(node.Name) .: ": " .: @TypeText(type))
+                    }
+                    @AfterTree(node, @GlobalName(node.Name), type)
+                    continue
+                }
                 string code = @ZeroValue(type)
                 if (len(node.Children) > 0) {
                     Writer.Ex value = @Expression(node.Children[0], type)
                     @CheckAssigned(node, "'" .: node.Name .: "'", type, value.Type)
+                    @CheckAnswer(node.Children[0], type, value.Type)
                     code = @Convert(value, type).Code
                 }
                 string name = @GlobalName(node.Name)

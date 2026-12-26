@@ -99,7 +99,7 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
         if (unit.IsLuau) {
             continue
         }
-        for (string error in Rules.Check(unit)) {
+        for (string error in Rules.Check(unit, api)) {
             push(errors, error)
         }
         for (string error in Rules.CheckLinks(program, unit)) {

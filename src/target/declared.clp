@@ -8,6 +8,7 @@ link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "pkg:clpp/lexer/token.clp" as TokenModule
 link "../clpp/frontend.clp" as Frontend
+link "../clpp/hints.clp" as Hints
 link "../api/model.clp" as Api
 link "../emit/types.clp" as Types
 
@@ -184,7 +185,8 @@ def Walker {
             return
         }
         if (not HasType(@Unit, name) and not @Api.Has(name)) {
-            @Error(node, "o tipo '" .: name .: "' não existe")
+            string help = find(Hints.TYPES, name) ? ": " .: Hints.TYPES[name] : ""
+            @Error(node, "o tipo '" .: name .: "' não existe" .: help)
         }
     }
 

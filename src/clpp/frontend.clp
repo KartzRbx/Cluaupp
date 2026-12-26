@@ -13,6 +13,7 @@ link "pkg:clpp/lexer/token.clp" as TokenModule
 link "pkg:clpp/lexer/lexer.clp" as Lexing
 link "pkg:clpp/parser/parser.clp" as Parsing
 link "../flare/parse.clp" as Flare
+link "./hints.clp" as Hints
 link "../emit/names.clp" as Names
 
 const string WORD = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
@@ -267,10 +268,10 @@ def Loader {
             tokens = Lexing.Lex(head.Source)
             module = Parsing.ParseAllFile(path, head.Source, tokens)
         } catch (problem) {
-            push(@Result.Errors, @Place(path, problem))
+            push(@Result.Errors, @Hinted(path, problem, text))
         }
         for (string message in module.Errors) {
-            push(@Result.Errors, @Place(path, message))
+            push(@Result.Errors, @Hinted(path, message, text))
         }
         Unit unit = Unit {
             Id = id, Path = path, Name = head.Name, Mode = head.Mode, IsNative = head.IsNative,
@@ -336,6 +337,23 @@ def Loader {
         }
         push(@Result.Units, unit)
         return id
+    }
+
+    << O erro do parser e, quando a linha parece Luau, como se escreve em CL++.
+    string Hinted(string path, string message, string text) {
+        string placed = @Place(path, message)
+        string rest = placed[len(path) + 1 .. len(placed)]
+        string line = Text.split(rest, ":")[0]
+        array<string> lines = Text.split(text, "\n")
+        if (Text.endsWith(path, ".flare") or not Text.isNumber(line)) {
+            return placed
+        }
+        number at = Text.toNumber(line)
+        if (at < 1 or at > len(lines)) {
+            return placed
+        }
+        string help = Hints.For(lines[at - 1])
+        return help == "" ? placed : placed .: " (" .: help .: ")"
     }
 
     << "mensagem at 3:5" -> "arquivo:3: mensagem".

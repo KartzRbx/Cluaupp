@@ -318,7 +318,8 @@ end
 - O nome vem do `Name`, quando ele dá uma variável (`"Buy Button"` vira
   `buyButton`), ou da classe (`uiCorner`). Repetido, ganha um número:
   `textButton2`. Nunca esconde um nome do arquivo.
-- O bloco `do` guarda essas variáveis; numa declaração ele tem só os filhos. No
+- O bloco `do` guarda essas variáveis; numa declaração ele tem só os filhos,
+  e some quando os filhos já existem. No
   `return` e no último comando de um bloco ele não é preciso.
 - Num argumento, a árvore é criada nas linhas de cima e a chamada recebe a
   variável: `table.insert(cards, frame)`. Quando isso mudaria a ordem do

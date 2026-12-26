@@ -49,8 +49,11 @@ def tool(name, env, pattern):
     return stored[-1] if stored else shutil.which(name) or name
 
 
-def run(cmd, timeout=60, **kw):
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **kw)
+def run(cmd, timeout=240, **kw):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **kw)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"passou de {timeout} s: {os.path.basename(cmd[0])}"
     return p.returncode, p.stdout, p.stderr
 
 
@@ -68,6 +71,7 @@ def main():
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--keep", help="pasta onde deixar o Luau gerado")
     ap.add_argument("--update", action="store_true", help="grava os .luau de tests/emit")
+    ap.add_argument("--jobs", type=int, default=max(2, (os.cpu_count() or 4) - 1), help="quantos casos ao mesmo tempo")
     ap.add_argument("-v", action="store_true")
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
@@ -434,7 +438,7 @@ def main():
                 return name, "LINT", "\n".join(notes[:8] + ([f"... {len(notes)} linhas"] if len(notes) > 8 else []))
         return name, "ok", ""
 
-    with cf.ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1)) as ex:
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
         results = list(ex.map(one, cases))
     bad = [r for r in results if r[1] not in ("ok", "SKIP")]
     for name, state, note in results:

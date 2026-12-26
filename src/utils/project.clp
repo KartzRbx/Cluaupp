@@ -186,7 +186,7 @@ void Circles(Game game, Frontend.Unit unit, dictionary<number, number> state, ar
 
 void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
     for (Frontend.Unit unit in game.Program.Units) {
-        for (string error in Rules.Check(unit)) {
+        for (string error in Rules.Check(unit, api)) {
             push(game.Errors, error)
         }
         for (string error in Rules.CheckLinks(game.Program, unit)) {

@@ -5,6 +5,7 @@ link @clpp.math as Math
 link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "../clpp/frontend.clp" as Frontend
+link "../clpp/hints.clp" as Hints
 link "../api/model.clp" as Api
 link "./types.clp" as Types
 link "./names.clp" as Names
@@ -405,6 +406,7 @@ export abstract def Expressions:Splits.Splits {
         Writer.Ex target = @Expression(owner, "")
         Writer.Found found = @Member(target.Type, node.Name)
         @CheckMember(node, target.Type, found)
+        @CheckMaybe(node, target.Type)
         if (found.Kind == "method") {
             @Error(node, "o método '" .: node.Name .: "' só pode ser chamado, não guardado")
         }
@@ -844,7 +846,8 @@ export abstract def Expressions:Splits.Splits {
             }
             return name .: " é um tipo, não um valor"
         }
-        return "'" .: name .: "' não foi declarado"
+        string help = find(Hints.VALUES, name) ? ": " .: Hints.VALUES[name] : ""
+        return "'" .: name .: "' não foi declarado" .: help
     }
 
     << O nome do HttpService no arquivo: o do link, quando ele já existe.
@@ -1012,6 +1015,13 @@ export abstract def Expressions:Splits.Splits {
                 return @Logical(op, first, second)
             }
             ".." => {
+                for (Ast.Node side in node.Children) {
+                    string kind = @TypeOf(side)
+                    if (kind != "" and kind != "any" and not Types.IsNumeric(kind)) {
+                        @Error(node, "'..' é um intervalo de números, e veio " .: @Shown(kind) .: ": para juntar textos, use .:")
+                        return @Make("nil", Writer.P_LITERAL, "")
+                    }
+                }
                 return @Make(@Runtime("range") .: "(" .: @Expression(node.Children[0], "").Code .: ", " .: @Expression(node.Children[1], "").Code .: ")", Writer.P_PREFIX, "array<number>")
             }
             _ => {}

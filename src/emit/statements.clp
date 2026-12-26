@@ -464,7 +464,13 @@ export abstract def Statements:Objects.Objects {
             } else if (@RobloxName(plain) != "" or @DefOf(plain) != null or @EnumOf(plain) != null) {
                 @Error(node, "não dá para percorrer um " .: @Shown(plain))
             }
+            bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
             if (Types.Base(plain) == "dictionary") {
+                if (Resizes.Of(@Program).Rekeys(source, item.Name, node.Children[2], shared)) {
+                    << As chaves do começo: no Luau, uma chave nova no meio do laço
+                    << pode aparecer, sumir ou fazer outra se repetir.
+                    list = @Make("table.clone(" .: list.Code .: ")", Writer.P_PREFIX, list.Type)
+                }
                 if (@ForPair(node, type, list)) {
                     return
                 }
@@ -475,7 +481,6 @@ export abstract def Statements:Objects.Objects {
                 string code = list.Code
                 string kind = @PackKind(plain)
                 << A CL++ percorre a lista como ela era no começo.
-                bool shared = source.Kind != Ast.NodeKind::IdentifierExpression or not @IsLocal(source.Name)
                 bool changes = @Resizes(node.Children[2], source) or Resizes.Of(@Program).Changes(source, item.Name, node.Children[2], shared)
                 bool simple = source.Kind == Ast.NodeKind::IdentifierExpression and not changes
                 if (kind == "optional" and simple) {
@@ -617,9 +622,16 @@ export abstract def Statements:Objects.Objects {
             @Declare(node.Name, made)
             return
         }
+        if (type != "" and @TreeFor(node) >= 0) {
+            @Declare(node.Name, type)
+            @Line("local " .: Names.Local(node.Name) .: ": " .: @TypeText(type))
+            @AfterTree(node, Names.Local(node.Name), type)
+            return
+        }
         if (len(node.Children) > 0) {
             Writer.Ex raw = @Expression(node.Children[0], type)
             @CheckAssigned(node, "'" .: node.Name .: "'", type, raw.Type)
+            @CheckAnswer(node.Children[0], type, raw.Type)
             Writer.Ex value = @Convert(raw, type)
             code = value.Code
             << Quem nasce sem sinal e nunca muda segue assim.
@@ -646,6 +658,38 @@ export abstract def Statements:Objects.Objects {
             }
         }
         @Line(annotated .: " = " .: code)
+    }
+
+    << `View view = View { Screen = ScreenGui { ... } }`: a árvore que dá para
+    << criar antes do valor (o token dela), ou -1.
+    number TreeFor(Ast.Node node) {
+        if (len(node.Children) == 0 or node.IsConst) {
+            return -1
+        }
+        dictionary<string, bool> used = {}
+        @CollectNames(node.Children[0], used)
+        if (find(used, node.Name)) {
+            << `x = F(x)`: o `x` de dentro é outro, de fora do bloco.
+            return -1
+        }
+        return @TreeIn(node.Children[0])
+    }
+
+    << O valor de uma variável já declarada, com a árvore dele num bloco só dela.
+    void AfterTree(Ast.Node node, string name, string type) {
+        number hoist = @Hoist
+        string hoisted = @Hoisted
+        @Hoist = @TreeFor(node)
+        @Hoisted = ""
+        @Line("do")
+        @Indent += 1
+        Writer.Ex value = @Expression(node.Children[0], type)
+        @CheckAssigned(node, "'" .: node.Name .: "'", type, value.Type)
+        @Line(name .: " = " .: @Convert(value, type).Code)
+        @Indent -= 1
+        @Line("end")
+        @Hoist = hoist
+        @Hoisted = hoisted
     }
 
     bool IsNewInstance(Ast.Node node) {
@@ -846,6 +890,7 @@ export abstract def Statements:Objects.Objects {
             } else {
                 @CheckAssigned(place, "'" .: place.Name .: "'", type, raw.Type)
             }
+            @CheckAnswer(node.Children[1], type, raw.Type)
             string code = @Convert(raw, type).Code
             @Line(@Store(place, code))
             return
@@ -922,6 +967,7 @@ export abstract def Statements:Objects.Objects {
             @Hoist = hoist
             @Hoisted = hoisted
             @CheckAssigned(node, "a resposta", @ReturnType, value.Type)
+            @CheckAnswer(node.Children[0], @ReturnType, value.Type)
             code = value.Code
             @SeenReturn = value.Type
         } else if (@ReturnType != "" and not Types.IsOptional(@ReturnType) and find(array<string>("void", "any", "auto", "null"), @ReturnType) < 0) {
