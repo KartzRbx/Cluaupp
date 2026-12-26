@@ -67,7 +67,7 @@ ERRO: um defeito
    vai salvar
    vai salvar
    ainda não: 12345
-[um 339s] ProfileStore: Players/Player_1: 502: API Services rejected request
+[um 339s] DataServiceV2: Players/Player_1: 502: API Services rejected request
    salvou 600 é uma cópia: true
    depois: 600 600
 
@@ -108,72 +108,72 @@ ERRO: um defeito
 [um 442s] Bia expulso: Seus dados foram abertos em outro servidor.
 
 == DataStore instável: tenta de novo
-[um 443s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 445s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 443s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 445s] DataServiceV2: Players/Player_3: 502: API Services rejected request
 [um 449s] Caio abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
 [um 453s] Caio saindo com 150 (Manual)
 [um 453s] Caio expulso: Seus dados foram abertos em outro servidor.
-[um 453s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 454s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 453s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 454s] DataServiceV2: Players/Player_3: 502: API Services rejected request
    estado crítico: true true
    salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
 == DataStore fora do ar: não escreve nada, e desiste quando o jogador sai
-[um 463s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 465s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 469s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 475s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 483s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 494s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 504s] ProfileStore: Players/Player_3: 502: API Services rejected request
-[um 514s] ProfileStore: Players/Player_3: 502: API Services rejected request
+[um 463s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 465s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 469s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 475s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 483s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 494s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 504s] DataServiceV2: Players/Player_3: 502: API Services rejected request
+[um 514s] DataServiceV2: Players/Player_3: 502: API Services rejected request
    esperando: true
 [um 524s] Caio expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
    parou de tentar: true
-[um 598s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 598s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 600s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 600s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 604s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 604s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 610s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 610s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 619s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 619s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 629s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 629s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 639s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 639s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 649s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 649s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 659s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 659s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 670s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 670s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 680s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 680s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 690s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 690s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 700s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 700s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 710s] ProfileStore: Players/sem Cancel: 502: API Services rejected request
+[um 710s] DataServiceV2: Players/sem Cancel: 502: API Services rejected request
    OnError: Players 502: API Services rejected request
-[um 720s] ProfileStore: Players/sem Cancel: a sessão não abriu a tempo
+[um 720s] DataServiceV2: Players/sem Cancel: a sessão não abriu a tempo
    OnError: Players a sessão não abriu a tempo
    sem Cancel desiste: nil
    intacto: true
    estado crítico: false false
 
 == dado de outro tipo: não abre, e fica como estava
-[um 888s] ProfileStore: Players/Player_4: PlayerData.Coins: esperava um número, veio string
+[um 888s] DataServiceV2: Players/Player_4: PlayerData.Coins: esperava um número, veio string
 [um 888s] Duda expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
    salvo: {Coins=muitas Title=x} (sem sessão)
 
-== dado que não é do ProfileStore
-[um 893s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
+== dado que não é do DataServiceV2
+[um 893s] DataServiceV2: Players/Player_5: não foi salvo pelo DataServiceV2 do Cluaupp
 [um 893s] Edu expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
-[um 898s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
-[um 898s] ProfileStore: Players/Player_5: não foi salvo pelo ProfileStore do Cluaupp
+[um 898s] DataServiceV2: Players/Player_5: não foi salvo pelo DataServiceV2 do Cluaupp
+[um 898s] DataServiceV2: Players/Player_5: não foi salvo pelo DataServiceV2 do Cluaupp
    MessageAsync e GetAsync também não: false nil
    intacto: {coins=3}
 
@@ -181,7 +181,7 @@ ERRO: um defeito
 [um 900s] Fabi abriu: 2147483647 moedas, novo, 2 itens a:0 b:1, pontos {32767, 1}, caminho 0, novato, casa 5.0
 [um 901s] Fabi saindo com -2147483599 (Manual)
 [um 901s] Fabi expulso: Seus dados foram abertos em outro servidor.
-[um 901s] ProfileStore: Players/Player_7: PlayerData.Rank: Rank não tem Deus
+[um 901s] DataServiceV2: Players/Player_7: PlayerData.Rank: Rank não tem Deus
 [um 901s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
 == NaN não é salvo: fica o último que deu certo
@@ -190,7 +190,7 @@ ERRO: um defeito
 [um 903s] Hugo expulso: Seus dados foram abertos em outro servidor.
 [um 904s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
 [um 905s] Hugo saindo com 200 (Manual)
-[um 905s] ProfileStore: Players/Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
+[um 905s] DataServiceV2: Players/Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
 [um 905s] Hugo expulso: Seus dados foram abertos em outro servidor.
    salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
@@ -202,7 +202,7 @@ ERRO: um defeito
 [quatro 909s] Íris saindo com 170 (Manual)
 [quatro 909s] Íris expulso: Seus dados foram abertos em outro servidor.
    versão 2
-[um 910s] ProfileStore: Players/Player_9: foi salvo por uma versão mais nova do jogo
+[um 910s] DataServiceV2: Players/Player_9: foi salvo por uma versão mais nova do jogo
 [um 910s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
 == sai antes de os dados chegarem: não deixa sessão
@@ -233,7 +233,7 @@ ERRO: um defeito
    versão com 180
    versão com 160
 [um 943s] Noa abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-   SetAsync numa sessão: false ProfileStore: SetAsync é só para o profile de um GetAsync ou de um VersionQuery
+   SetAsync numa sessão: false DataServiceV2: SetAsync é só para o profile de um GetAsync ou de um VersionQuery
    RemoveAsync: true nil
 
 == Steal toma a sessão sem esperar
@@ -246,13 +246,13 @@ ERRO: um defeito
    salvo no Mock: 42 chamadas: 0 true
 
 == Studio sem acesso ao DataStore: funciona, só na memória
-[studio 951s] ProfileStore: sem acesso ao DataStore (NoAccess): nada do que mudar neste teste fica salvo
+[studio 951s] DataServiceV2: sem acesso ao DataStore (NoAccess): nada do que mudar neste teste fica salvo
 [studio 951s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
 [studio 952s] Rui saindo com 150 (Manual)
 [studio 952s] Rui expulso: Seus dados foram abertos em outro servidor.
 [studio 953s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
    NoAccess chamadas: 0
-[studio 954s] ProfileStore: sem acesso ao DataStore (NoInternet): nada do que mudar neste teste fica salvo
+[studio 954s] DataServiceV2: sem acesso ao DataStore (NoInternet): nada do que mudar neste teste fica salvo
 [studio 954s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
 [studio 955s] Rui saindo com 150 (Manual)
 [studio 955s] Rui expulso: Seus dados foram abertos em outro servidor.
@@ -260,7 +260,7 @@ ERRO: um defeito
    NoInternet chamadas: 0
 
 == SetConstant
-   nome errado: false ProfileStore: não existe a constante AUTO
+   nome errado: false DataServiceV2: não existe a constante AUTO
 
 == o servidor fecha: todos salvos antes de terminar
 [quatro 957s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
@@ -278,9 +278,9 @@ ERRO: um defeito
 [quatro 958s] P22 expulso: Seus dados foram abertos em outro servidor.
 [quatro 958s] P21 saindo com 150 (Shutdown)
 [quatro 958s] P21 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] ProfileStore: Players/Player_24: 502: API Services rejected request
-[quatro 958s] ProfileStore: Players/Player_23: 502: API Services rejected request
-[quatro 958s] ProfileStore: Players/Player_20: 502: API Services rejected request
+[quatro 958s] DataServiceV2: Players/Player_24: 502: API Services rejected request
+[quatro 958s] DataServiceV2: Players/Player_23: 502: API Services rejected request
+[quatro 958s] DataServiceV2: Players/Player_20: 502: API Services rejected request
    quatro fechou em 1.5s, faltando 0
    os 5 estão salvos e sem sessão
    depois de fechar não abre: true nil

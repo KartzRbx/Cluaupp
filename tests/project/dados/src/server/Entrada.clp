@@ -1,6 +1,6 @@
 !server
 link @roblox.Players as Players
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
 link "../shared/Itens.clp" as Itens
 link "./Dados.clp" as Dados
 
@@ -28,7 +28,7 @@ string Describe(Dados.PlayerData data) {
 }
 
 << O jeito de usar do tutorial do ProfileStore.
-export dictionary<number, ProfileStore.Profile<Dados.PlayerData>> Profiles = {}
+export dictionary<number, DataServiceV2.Profile<Dados.PlayerData>> Profiles = {}
 
 void OnPlayerAdded(Player player) {
     auto profile = Dados.PLAYERS.StartSessionAsync("Player_" .: player.UserId, {

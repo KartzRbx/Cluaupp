@@ -1,0 +1,128 @@
+
+== Resolucao
+[0.0s] a função roda na hora
+[0.0s] Resolved
+[0.0s] valor 7
+[0.0s] true
+[0.0s] Started
+[1.0s] a
+[1.0s] Resolved
+[1.0s] Ana
+[1.5s] resolver com promise: Started de dentro
+[1.5s] true
+[1.5s] false
+[3.5s] esperou 2.0
+
+== Rejeicao
+[0.5s] false
+[0.5s] Rejected
+[0.5s] sem sinal
+[0.5s] ExecutionError quebrou
+[0.5s] tratou x
+[0.6s] erro: do expect
+[0.6s] 4
+[0.6s] ExecutionError no try_
+[0.6s] limpou
+[0.6s] def: Bia 3
+[0.6s] true
+
+== Encadeamento
+[2.0s] n=20
+[2.0s] ExecutionError no meio
+[2.0s] recuperou
+[2.0s] ExecutionError em success
+[2.0s] failure y
+[2.0s] tap 3
+[2.2s] 3
+
+== Finalmente
+[0.0s] Resolved
+[0.0s] segue com 1
+[0.0s] Rejected
+[0.0s] segue com ruim
+[0.0s] b cancelada
+[0.0s] Cancelled
+[0.0s] Cancelled
+[0.0s] Started
+[1.0s] 2
+[1.1s] a limpeza falhou
+[1.1s] c cancelada
+[1.1s] finally do c
+[1.1s] Cancelled
+
+== Cancelamento
+[0.0s] Started
+[0.0s] fonte cancelada
+[0.0s] Cancelled
+[0.0s] cima cancelada
+[0.0s] Cancelled
+[0.0s] Cancelled
+[0.2s] esperada cancelada
+[0.2s] false Cancelled
+[0.2s] AlreadyCancelled a promise foi cancelada
+[0.2s] começou
+[0.2s] a devolvida cancelada
+[0.3s] o hook tardio roda na hora
+[0.3s] já cancelada: true
+[2.2s] Cancelled
+[3.2s] Resolved
+
+== Tempo
+[1.0s] lenta cancelada
+[1.0s] TimedOut a promise passou do tempo (timeout de 1.0 segundos)
+[2.0s] Cancelled
+[2.5s] rápida
+[3.5s] outra cancelada
+[3.5s] cansei
+[4.5s] parada cancelada
+[4.5s] AlreadyCancelled a promise foi cancelada
+[6.5s] Cancelled
+[6.5s] 9
+[6.5s] NotResolvedInTime a promise ainda não resolveu
+[6.5s] ainda não
+
+== Varias
+[1.0s] {"x", "y", "z"}
+[1.0s] 0
+[1.5s] perdedora cancelada
+[1.5s] uma falhou
+[1.8s] primeira
+[2.5s] ainda chega: dividida
+[2.8s] tarde cancelada
+[2.8s] rejeitou antes
+[3.3s] sobra cancelada
+[3.3s] salvou
+[3.8s] e2
+[4.3s] s1 cancelada
+[4.3s] {"s2", "s3"}
+[4.3s] morta cancelada
+[4.8s] {"Resolved", "Rejected", "Cancelled"}
+[4.8s] espera cancelada
+[4.8s] AlreadyCancelled a promise foi cancelada
+[4.8s] p cancelada
+[4.8s] q cancelada
+[4.8s] r cancelada
+
+== Tentativas
+[0.2s] na 3a vez
+[3.6s] tentativa 4 em 4 chamadas
+[4.0s] sempre em 4 chamadas
+[4.1s] sempre em 1 chamada
+[4.1s] tentativa cancelada
+
+== Evento
+[1.0s] primeiro 3
+[1.0s] maior que 5: 9
+conexões que sobraram: 0
+
+== SemTratar
+[0.0s] tratado
+[0.0s] tratado depois
+[0.0s] finally
+[0.0s] AVISO Promise: rejeição sem catch_: ninguém viu
+[0.0s] avisado: Rejected ninguém viu
+[0.0s] AVISO Promise: rejeição sem catch_: nem este
+[0.0s] avisado: Rejected ExecutionError nem este
+[0.0s] AVISO Promise: rejeição sem catch_: passou pelo finally
+[0.0s] avisado: Rejected passou pelo finally
+[0.5s] AVISO Promise: rejeição sem catch_: só o aviso

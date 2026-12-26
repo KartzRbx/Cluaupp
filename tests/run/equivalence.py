@@ -18,7 +18,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "tests", "flare"))
 import mundo
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "libs"))
-import dados
+import dados, promise
 EXE = ".exe" if os.name == "nt" else ""
 
 # Programas que nao fazem sentido no Roblox, com o motivo.
@@ -49,8 +49,8 @@ def tool(name, env, pattern):
     return stored[-1] if stored else shutil.which(name) or name
 
 
-def run(cmd, **kw):
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, **kw)
+def run(cmd, timeout=60, **kw):
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **kw)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -59,7 +59,7 @@ def build(sources, output, cmd, cwd):
     files = glob.glob(os.path.join(sources, "**", "*.clp"), recursive=True)
     if os.path.exists(output) and all(os.path.getmtime(f) < os.path.getmtime(output) for f in files):
         return 0, "", ""
-    return run(cmd, cwd=cwd)
+    return run(cmd, timeout=400, cwd=cwd)
 
 
 def main():
@@ -243,7 +243,7 @@ def main():
             state = text_of(name, got, name + ".esperado.luau")
             if state[1] != "ok":
                 return state
-            if name in ("rede", "dados"):
+            if name in ("rede", "dados", "promessas"):
                 state = simulate(name, folder)
                 if state[1] != "ok":
                     return state
@@ -272,8 +272,9 @@ def main():
     def simulate(name, folder):
         """rede: os dois lados do contrato, com clientes que mentem.
         dados: as libs, com servidores que brigam pelos mesmos dados.
-        arena: uma partida do jogo de examples/arena."""
-        place, module = {"rede": ("flare", mundo), "dados": ("libs", dados), "arena": ("arena", mundo)}[name]
+        arena: uma partida do jogo de examples/arena.
+        promessas: a Promise, num agendador de mentira."""
+        place, module = {"rede": ("flare", mundo), "dados": ("libs", dados), "arena": ("arena", mundo), "promessas": ("libs", promise)}[name]
         world = os.path.join(folder, "mundo.luau")
         text = mundo.assemble(folder, os.path.join(ROOT, "tests", "arena", "arena.luau")) if name == "arena" else module.assemble(folder)
         open(world, "w", encoding="utf-8", newline="\n").write(text)
@@ -364,7 +365,7 @@ def main():
         diff = list(difflib.unified_diff(want.split("\n"), got.split("\n"), "esperado", "gerado", lineterm="", n=0))[2:20]
         return name, "DIFF", "\n".join(diff)
 
-    for name in ("loja", "modulos", "rede", "dados", "erros", "init", *sorted(examples)):
+    for name in ("loja", "modulos", "rede", "dados", "promessas", "erros", "init", *sorted(examples)):
         if not a.names or name in a.names:
             cases.append((name, "", "project"))
 

@@ -2,7 +2,7 @@
 /out/
 # A lista de classes que o editor lê: o cluaupp build refaz
 /.cluaupp/
-# As libs do Cluaupp (Signal, Janitor, ProfileStore): o cluaupp build refaz
+# As libs do Cluaupp (Signal, Janitor, DataServiceV2, Promise): o cluaupp build refaz
 /clpp_packages/cluaupp/
 /sourcemap.json
 *.rbxl

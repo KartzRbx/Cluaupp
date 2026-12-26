@@ -39,7 +39,7 @@ trabalho começa pela primeira sem marca.
 | F31 | Editor: autocomplete e erros do Roblox | 5 | testes do LSP | sim |
 | F32 | Contrato de remotes | 6 | os dois lados gerados | sim |
 | F33 | Validação e limite de chamadas no servidor | 6 | dados errados recusados | sim |
-| F34 | Libs: Signal, Janitor, ProfileStore | 7 | testes em Luau | sim |
+| F34 | Libs: Signal, Janitor, DataServiceV2, Promise | 7 | testes em Luau | sim |
 | F35 | Exemplos e documentação | 8 | `rojo build` nos exemplos | sim |
 | F36 | Release 2.0.0 e merge | 8 | CI verde | |
 

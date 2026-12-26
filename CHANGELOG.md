@@ -28,6 +28,7 @@ O que ele faz:
 - Remotes tipados em `.flare`, com validação e limite de chamadas no servidor.
 - Interface declarativa: `Children = { ... }` e eventos dentro das chaves.
 - `link` em módulos Luau que já existem.
-- Libs em CL++ para sinais, limpeza e dados salvos ([docs/libs.md](docs/libs.md)).
+- Libs em CL++: Signal, Janitor e DataServiceV2, com a API do ProfileStore
+  ([docs/libs.md](docs/libs.md)), e Promise ([docs/promise.md](docs/promise.md)).
 - `trace`: um erro do Output do Roblox vira a linha do `.clp`.
 - Autocomplete e erros da Roblox na extensão CL++ do VS Code.

@@ -379,7 +379,7 @@ local function call(seconds, fn)
 end
 
 local one = newServer("um")
-local states = one.module("include/ProfileStore")
+local states = one.module("include/DataServiceV2")
 states.OnCriticalToggle:Connect(function(isCritical)
 	print("   estado crítico:", isCritical, states.IsCriticalState)
 end)
@@ -526,7 +526,7 @@ one.join("Duda", 4)
 advance(5)
 record(4)
 
-title("dado que não é do ProfileStore")
+title("dado que não é do DataServiceV2")
 saved.Player_5 = { coins = 3 }
 one.join("Edu", 5)
 advance(5)
@@ -683,7 +683,7 @@ for _, problem in { "403: Studio access to APIs is not allowed", "ConnectFail" }
 	advance(1)
 	studio.join("Rui", 1)
 	advance(1)
-	print("  ", studio.module("include/ProfileStore").DataStoreState, "chamadas:", store.calls - calls)
+	print("  ", studio.module("include/DataServiceV2").DataStoreState, "chamadas:", store.calls - calls)
 end
 
 title("SetConstant")
@@ -701,6 +701,6 @@ for id = 20, 24 do
 	assert(saved["Player_" .. id].Session == nil and saved["Player_" .. id].Data.Coins == 150)
 end
 print("   os 5 estão salvos e sem sessão")
-print("   depois de fechar não abre:", four.module("include/ProfileStore").IsClosing, call(1, function()
+print("   depois de fechar não abre:", four.module("include/DataServiceV2").IsClosing, call(1, function()
 	return four.store:StartSessionAsync("Player_20", nil)
 end))

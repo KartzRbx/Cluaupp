@@ -1,4 +1,4 @@
-# As libs: Signal, Janitor e ProfileStore
+# As libs: Signal, Janitor, DataServiceV2 e Promise
 
 Vêm com o Cluaupp, escritas em CL++, com o nome e a API das libs que a
 comunidade do Roblox já usa. O código é do Cluaupp; as ideias e as APIs são de:
@@ -7,7 +7,8 @@ comunidade do Roblox já usa. O código é do Cluaupp; as ideias e as APIs são 
 | --- | --- |
 | Signal | [Signal, de sleitnick](https://sleitnick.github.io/RbxUtil/api/Signal/), que segue o [GoodSignal, de stravant](https://github.com/stravant/goodsignal) |
 | Janitor | [Janitor, de howmanysmall](https://howmanysmall.github.io/Janitor/) |
-| ProfileStore | [ProfileStore, de loleris (MAD STUDIO)](https://madstudioroblox.github.io/ProfileStore/) |
+| DataServiceV2 | [ProfileStore, de loleris (MAD STUDIO)](https://madstudioroblox.github.io/ProfileStore/) |
+| Promise | [roblox-lua-promise, de evaera](https://eryn.io/roblox-lua-promise): tem [página própria](promise.md) |
 
 O `cluaupp build` copia as libs para `clpp_packages/cluaupp/`, e só as que o
 jogo liga viram Luau.
@@ -15,7 +16,8 @@ jogo liga viram Luau.
 ```clpp
 link "pkg:cluaupp/Signal.clp" as Signal
 link "pkg:cluaupp/Janitor.clp" as Janitor
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
+link "pkg:cluaupp/Promise.clp" as Promise
 ```
 
 O jogo precisa de um `clpp.toml` na raiz. O `init` já cria um, e o `build` cria
@@ -116,7 +118,10 @@ defeito não impede os outros: o erro vira um aviso.
   do método que cancela), `janitor()` como função, `instanceof` nem
   `UnsafeThreadCleanup`.
 
-## ProfileStore: dados salvos
+## DataServiceV2: dados salvos
+
+A API é a do ProfileStore, e os tipos têm os nomes dele: `DataServiceV2.ProfileStore`
+é onde os dados ficam, e `DataServiceV2.Profile` são os de um jogador.
 
 Só no servidor. O que é salvo é um `def` comum, e os valores dele são o
 `template` do original: os de um jogador novo. Num arquivo, `Dados.clp`, fica o
@@ -124,7 +129,7 @@ que é salvo:
 
 ```clpp
 !server
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
 
 export def Item {
     string Name
@@ -137,7 +142,7 @@ export def PlayerData {
     optional<string> Guild = null
 }
 
-export const ProfileStore.ProfileStore<PlayerData> PlayerStore = { Name = "PlayerStore" }
+export const DataServiceV2.ProfileStore<PlayerData> PlayerStore = { Name = "PlayerStore" }
 ```
 
 E em outro, quem abre e fecha as sessões:
@@ -145,10 +150,10 @@ E em outro, quem abre e fecha as sessões:
 ```clpp
 !server
 link @roblox.Players as Players
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
 link "./Dados.clp" as Dados
 
-dictionary<number, ProfileStore.Profile<Dados.PlayerData>> Profiles = {}
+dictionary<number, DataServiceV2.Profile<Dados.PlayerData>> Profiles = {}
 
 void OnPlayerAdded(Player player) {
     auto profile = Dados.PlayerStore.StartSessionAsync("" .: player.UserId, {
@@ -263,7 +268,7 @@ Defina o `Steps` antes de chamar qualquer método, inclusive o `Mock()`.
 ### O que muda do original
 
 - `ProfileStore.New(nome, template)` vira
-  `ProfileStore.ProfileStore<PlayerData> PlayerStore = { Name = nome }`.
+  `DataServiceV2.ProfileStore<PlayerData> PlayerStore = { Name = nome }`.
 - `PlayerStore.Mock` vira `PlayerStore.Mock()`: um campo da CL++ não pode ser
   criado só quando alguém lê.
 - `Reconcile()` existe, mas não faz nada: um campo que falta já chega com o valor

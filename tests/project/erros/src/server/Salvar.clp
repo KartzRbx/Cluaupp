@@ -1,5 +1,5 @@
 !server
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
 
 def Tree {
     optional<Tree> Left = null
@@ -8,5 +8,5 @@ def Tree {
     dictionary<bool, number> Flags
 }
 
-ProfileStore.ProfileStore<Tree> trees = { Name = "x" }
-ProfileStore.ProfileStore<number> numbers = { Name = "y" }
+DataServiceV2.ProfileStore<Tree> trees = { Name = "x" }
+DataServiceV2.ProfileStore<number> numbers = { Name = "y" }

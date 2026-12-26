@@ -8,7 +8,7 @@
     Nada que não foi lido direito é escrito por cima do que estava salvo.
 ]>>
 !server
-!as ProfileStore
+!as DataServiceV2
 
 link @clpp.text as Text
 link @clpp.time as Time
@@ -268,7 +268,7 @@ export def Profile<T> {
     << que outro servidor esteja com a sessão, e acaba com ela.
     void SetAsync() {
         if (@Id != "") {
-            report("ProfileStore: SetAsync é só para o profile de um GetAsync ou de um VersionQuery")
+            report("DataServiceV2: SetAsync é só para o profile de um GetAsync ou de um VersionQuery")
         }
         @ProfileStore.Overwrite(@this)
     }
@@ -351,7 +351,7 @@ export def ProfileStore<T> {
     << salve e solte. null quando não deu: o normal é tirar o jogador do jogo.
     optional<Profile<T>> StartSessionAsync(string profileKey, optional<SessionParams> params) {
         if (@Name == "" or profileKey == "") {
-            report("ProfileStore: falta o Name do ProfileStore ou a chave do profile")
+            report("DataServiceV2: falta o Name do ProfileStore ou a chave do profile")
         }
         optional<func<bool>> cancel = null
         bool isSteal = false
@@ -537,10 +537,10 @@ export def ProfileStore<T> {
             return ""
         }
         if (not record:is<dictionary>) {
-            return "não foi salvo pelo ProfileStore do Cluaupp"
+            return "não foi salvo pelo DataServiceV2 do Cluaupp"
         }
         if (record["Version"] == null or record["Loads"] == null) {
-            return "não foi salvo pelo ProfileStore do Cluaupp"
+            return "não foi salvo pelo DataServiceV2 do Cluaupp"
         }
         if (record["Version"] > len(@Steps)) {
             return "foi salvo por uma versão mais nova do jogo"
@@ -849,14 +849,14 @@ export def ProfileStore<T> {
 << Troca um dos valores internos, com os nomes do original.
 export void SetConstant(string name, number value) {
     if (not find(Constants, name)) {
-        report("ProfileStore: não existe a constante " .: name)
+        report("DataServiceV2: não existe a constante " .: name)
     }
     Constants[name] = value
 }
 
 << Um problema com uma chave: vai para o Output e para o OnError.
 void Report(string storeName, string key, string message) {
-    warn("ProfileStore: " .: storeName .: "/" .: key .: ": " .: message)
+    warn("DataServiceV2: " .: storeName .: "/" .: key .: ": " .: message)
     OnError.Fire({ Message = message, StoreName = storeName, ProfileKey = key })
 }
 
@@ -919,7 +919,7 @@ void CheckAccess() {
     DataStoreState = state
     IsChecking = false
     if (state != "Access") {
-        warn("ProfileStore: sem acesso ao DataStore (" .: state .: "): nada do que mudar neste teste fica salvo")
+        warn("DataServiceV2: sem acesso ao DataStore (" .: state .: "): nada do que mudar neste teste fica salvo")
     }
 }
 
@@ -1018,7 +1018,7 @@ bool Holds(any record, string id) {
 
 any Millis(any date) {
     if (date:is<DateTime>) {
-        return date["UnixTimestampMillis"]
+        return date.UnixTimestampMillis
     }
     return date
 }

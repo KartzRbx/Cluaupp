@@ -1,6 +1,6 @@
 << O que é salvo de cada jogador.
 !server
-link "pkg:cluaupp/ProfileStore.clp" as ProfileStore
+link "pkg:cluaupp/DataServiceV2.clp" as DataServiceV2
 link "../shared/Itens.clp" as Itens
 
 export def PlayerData {
@@ -16,4 +16,4 @@ export def PlayerData {
     Vector3 Home = Vector3(0, 5, 0)
 }
 
-export const ProfileStore.ProfileStore<PlayerData> PLAYERS = { Name = "Players" }
+export const DataServiceV2.ProfileStore<PlayerData> PLAYERS = { Name = "Players" }

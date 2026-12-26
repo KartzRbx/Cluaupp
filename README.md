@@ -25,7 +25,8 @@ Players.PlayerAdded.Connect(func(Player player) {
 | [`docs/arquitetura.md`](docs/arquitetura.md) | o caminho de um arquivo `.clp` até o Studio |
 | [`docs/decisoes.md`](docs/decisoes.md) | as decisões de sintaxe e as que ainda estão em aberto |
 | [`docs/sintaxe.md`](docs/sintaxe.md) | cada recurso da CL++ e do Roblox, e o Luau que ele gera |
-| [`docs/libs.md`](docs/libs.md) | Signal (sinais), Janitor (limpeza) e ProfileStore (dados salvos) |
+| [`docs/libs.md`](docs/libs.md) | Signal (sinais), Janitor (limpeza) e DataServiceV2 (dados salvos) |
+| [`docs/promise.md`](docs/promise.md) | Promise (valores que ainda vão chegar) |
 | [`docs/saida-luau.md`](docs/saida-luau.md) | como o Luau gerado é organizado e formatado |
 | [`src/`](src/README.md) | o Cluaupp, em CL++ |
 | [`libs/`](libs/README.md) | as libs que vão com ele, em CL++ |

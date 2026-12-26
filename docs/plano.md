@@ -17,7 +17,7 @@ CL++ self-hosted (KartzRbx/CLpp) e escrito na própria CL++.
 | 4 | Projeto e Rojo: `init`, `build`, `serve` | feita |
 | 5 | Editor: o servidor de linguagem conhece o Roblox | feita |
 | 6 | Remotes tipados: contratos `.flare` | feita |
-| 7 | Libs: Signal, Janitor e ProfileStore | feita |
+| 7 | Libs: Signal, Janitor, DataServiceV2 e Promise | feita |
 | 8 | Exemplos, documentação, release e merge na `main` | |
 
 ---
@@ -134,7 +134,7 @@ de chamadas por jogador).
 
 ## Etapa 7: libs
 
-**Entrega**: Signal (sinais), Janitor (limpeza) e ProfileStore (dados), em CL++ em `libs/`,
+**Entrega**: Signal (sinais), Janitor (limpeza), DataServiceV2 (dados) e Promise, em CL++ em `libs/`,
 com a API das originais do Roblox. Guia: `libs.md`. As outras libs do Cluaupp
 antigo entram depois, uma por vez.
 
