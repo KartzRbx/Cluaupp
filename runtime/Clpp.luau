@@ -793,9 +793,21 @@ function Clpp.set<T>(list: List<T>, index: number, value: T)
 	target[index + 1] = value
 end
 
+-- Um código genérico só descobre que a lista tem nil quando ele chega: a
+-- tabela vira um Sparse ali mesmo.
+const function widen(list: any)
+	const items = table.clone(list)
+	table.clear(list)
+	list.data, list.count, list.layout = items, #items, SPARSE
+	setmetatable(list, Packed)
+end
+
 @native
 function Clpp.push<T>(list: List<T>, value: T)
 	const target: any = list
+	if value == nil and not isPacked(target) then
+		widen(target)
+	end
 	if getmetatable(target) ~= Packed then
 		table.insert(target, value)
 		return
@@ -832,6 +844,9 @@ end
 @native
 function Clpp.insert<T>(list: List<T>, index: number, value: T)
 	const target: any = list
+	if value == nil and not isPacked(target) then
+		widen(target)
+	end
 	if not isPacked(target) then
 		table.insert(target, index + 1, value)
 		return

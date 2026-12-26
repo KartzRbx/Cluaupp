@@ -48,6 +48,8 @@ export def Field {
 }
 
 export def Found {
+    << O que o método devolve como foi escrito: `array<T>`, sem trocar o T.
+    string Written
     << "field", "method" ou "".
     string Kind
     string Type

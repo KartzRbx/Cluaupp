@@ -1158,7 +1158,7 @@ export abstract def Resolver:Writer.Writer {
                         push(params, Types.Substitute(@Qualify(param.TypeName, unit), values))
                     }
                 }
-                return Writer.Found { Kind = "method", Type = written, Params = params }
+                return Writer.Found { Kind = "method", Type = written, Written = @Qualify(child.TypeName, unit), Params = params }
             }
             type = @BaseDef(type)
             steps += 1

@@ -78,6 +78,15 @@ export abstract def Calls:Expressions.Expressions {
         }
     }
 
+    << Uma função genérica monta `array<T>` numa tabela comum: para quem chama
+    << com u8 ou optional, ele precisa ser compacto. O que já é não muda.
+    Writer.Ex Repacked(Writer.Ex call, string written) {
+        if (@PackKind(call.Type) == "" or @PackKind(written) != "" or Types.IsOptional(call.Type) or not @IsOpen(written)) {
+            return call
+        }
+        return @Make(@Packed(call.Type, call.Code), Writer.P_PREFIX, call.Type)
+    }
+
     << O tipo que uma função devolve com esses argumentos.
     string ResultType(string function, array<Writer.Ex> values) {
         array<string> parts = Types.Args(function)
@@ -330,7 +339,8 @@ export abstract def Calls:Expressions.Expressions {
                         return child
                     }
                 }
-                return @Make(@Wrap(owner, Writer.P_PREFIX) .: mark .: Names.Member(callee.Name) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, result)
+                Writer.Ex made = @Make(@Wrap(owner, Writer.P_PREFIX) .: mark .: Names.Member(callee.Name) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, result)
+                return found.Written != "" ? @Repacked(made, found.Written) : made
             }
         }
         Writer.Ex function = @Expression(callee, "")
@@ -347,7 +357,10 @@ export abstract def Calls:Expressions.Expressions {
         if (Writer.IsAny(function.Type)) {
             return @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, "any")
         }
-        return @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, @ResultType(function.Type, values))
+        array<string> parts = Types.Args(function.Type)
+        string written = len(parts) > 0 ? parts[len(parts) - 1] : ""
+        Writer.Ex made = @Make(@Wrap(function, Writer.P_PREFIX) .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, @ResultType(function.Type, values))
+        return written != "" ? @Repacked(made, written) : made
     }
 
     << Sem o tipo do dono: é método se algum def do programa tem um com esse nome.
