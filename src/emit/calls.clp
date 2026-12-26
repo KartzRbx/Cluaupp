@@ -458,7 +458,7 @@ export abstract def Calls:Expressions.Expressions {
             prec = Writer.P_CAST
         } else if (Text.contains(entry, " ~= ") or Text.contains(entry, " == ") or Text.contains(entry, " < ") or Text.contains(entry, " >= ")) {
             prec = Writer.P_COMPARE
-        } else if (Text.contains(entry, " - 1|")) {
+        } else if (Text.contains(entry, " - 1|") or Text.contains(entry, " + 0|")) {
             prec = Writer.P_ADD
         } else if (name == "tau" or name == "nan") {
             prec = Writer.P_MUL

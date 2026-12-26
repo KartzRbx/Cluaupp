@@ -1026,7 +1026,7 @@ export abstract def Expressions:Splits.Splits {
             left = @Make(@Wrap(left, Writer.P_LITERAL) .: " :: any", Writer.P_CAST, left.Type)
         }
         if ((op == "==" or op == "!=") and (@NeedsSame(left.Type) or @NeedsSame(right.Type)) and left.Type != "null" and right.Type != "null") {
-            string same = @Runtime("same") .: "(" .: left.Code .: ", " .: right.Code .: ")"
+            string same = @Runtime("equal") .: "(" .: left.Code .: ", " .: right.Code .: ")"
             if (op == "!=") {
                 return @Make("not " .: same, Writer.P_UNARY, "bool")
             }

@@ -1,6 +1,7 @@
 <<[ A biblioteca padrão da CL++ em Luau: "módulo.função" -> "molde|tipo".
     No molde, $1, $2... são os argumentos. No tipo: T1 é o tipo do argumento
     1; E1 o do elemento do array 1; K1 e V1, chave e valor do dicionário 1.
+    O `+ 0` troca o -0 do Luau por 0: o jogador leria "-0".
 ]>>
 !as Natives
 
@@ -16,8 +17,8 @@ const dictionary<string, string> TABLE = {
     ["math.abs"] = "math.abs($1)|T1",
     ["math.sign"] = "math.sign($1)|number",
     ["math.floor"] = "math.floor($1)|number",
-    ["math.ceil"] = "math.ceil($1)|number",
-    ["math.round"] = "math.round($1)|number",
+    ["math.ceil"] = "math.ceil($1) + 0|number",
+    ["math.round"] = "math.round($1) + 0|number",
     ["math.trunc"] = "Clpp.trunc($1)|number",
     ["math.fract"] = "math.fmod($1, 1)|float",
     ["math.sqrt"] = "math.sqrt($1)|float",

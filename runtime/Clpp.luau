@@ -661,6 +661,27 @@ const function isVariant(value: any): boolean
 	return type(value) == "table" and getmetatable(value) == nil and type(value.kind) == "string"
 end
 
+-- O `==` de um enum: a mesma variante com os mesmos valores. Uma lista ou um
+-- dicionário lá dentro só é igual a si mesmo, como no `==` de fora.
+function Clpp.equal(a: any, b: any): boolean
+	if a == b then
+		return true
+	elseif not isVariant(a) or not isVariant(b) then
+		return false
+	end
+	for key, value in a do
+		if not Clpp.equal(value, b[key]) then
+			return false
+		end
+	end
+	for key in b do
+		if a[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
 function Clpp.assertEqual(actual: any, expected: any, _message: string?)
 	if not Clpp.same(actual, expected) then
 		if type(actual) == "string" and type(expected) == "string" and string.find(expected, "\n") then
@@ -798,7 +819,7 @@ function Clpp.find<T>(list: List<T>, value: T): number
 			return (at or 0) - 1
 		end
 		for i, item in source do
-			if Clpp.same(item, value) then
+			if Clpp.equal(item, value) then
 				return i - 1
 			end
 		end
@@ -946,7 +967,7 @@ end
 function Clpp.count<T>(list: { T }, wanted: T): number
 	local count = 0
 	for _, item in list do
-		if item == wanted or (isVariant(wanted) and Clpp.same(item, wanted)) then
+		if item == wanted or (isVariant(wanted) and Clpp.equal(item, wanted)) then
 			count += 1
 		end
 	end
