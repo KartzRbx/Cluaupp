@@ -166,6 +166,8 @@ export abstract def Writer {
     array<dictionary<string, string>> Scopes
     << Variáveis reatribuídas na função atual: uma lambda leva uma cópia.
     dictionary<string, bool> Mutated
+    << Os match já escritos, pelo começo: true quando cobre todos os casos.
+    dictionary<number, bool> Totals
     << `nome:token` das lambdas que são as únicas a usar a variável: sem cópia.
     dictionary<string, bool> Owned
     << Nomes criados para instâncias soltas no código do arquivo.

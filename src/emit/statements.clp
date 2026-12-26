@@ -1165,6 +1165,11 @@ export abstract def Statements:Objects.Objects {
                     return true
                 }
                 if (pattern.Kind == Ast.NodeKind::ScopeExpression) {
+        if (find(@Totals, node.StartToken)) {
+            return @Totals[node.StartToken]
+        }
+        Ast.Node subject = node.Children[0]
+        bool open = Types.IsOptional(@TypeOf(subject)) and not (subject.Kind == Ast.NodeKind::MemberExpression and @IsProved(subject))
                     type = @ScopeType(pattern.Children[0])
                     seen[pattern.Name] = true
                 }
@@ -1173,12 +1178,15 @@ export abstract def Statements:Objects.Objects {
             i += 1
         }
         optional<Ast.Node> known = @EnumOf(type)
-        if (known == null) {
+        if (known == null or open) {
             return false
         }
         for (Ast.Node member in known.Children) {
             if (not find(seen, member.Name)) {
                 return false
+                if (pattern.Kind == Ast.NodeKind::LiteralExpression and pattern.Value == "null") {
+                    open = false
+                }
             }
         }
         return true
@@ -1214,6 +1222,9 @@ export abstract def Statements:Objects.Objects {
             }
             number p = 0
             while (p < len(arm.Children) - 1) {
+        @Totals[node.StartToken] = total
+        << Depois do caso do null, o valor existe.
+        bool present = false
                 Ast.Node pattern = arm.Children[p]
                 Ast.Node scope = pattern
                 if (pattern.Kind == Ast.NodeKind::CallExpression) {
@@ -1231,7 +1242,7 @@ export abstract def Statements:Objects.Objects {
                     }
                     if (Text.startsWith(type, "rbx$")) {
                         push(tests, subject.Code .: " == " .: @Variant(scope).Code)
-                    } else if (Types.IsOptional(subject.Type)) {
+                    } else if (Types.IsOptional(subject.Type) and not present) {
                         push(tests, subject.Code .: " and " .: subject.Code .: ".kind == \"" .: scope.Name .: "\"")
                     } else {
                         push(tests, subject.Code .: ".kind == \"" .: scope.Name .: "\"")
@@ -1265,6 +1276,7 @@ export abstract def Statements:Objects.Objects {
             } else if (last) {
                 @Line("do")
             } else if (started) {
+                    present = present or (pattern.Kind == Ast.NodeKind::LiteralExpression and pattern.Value == "null")
                 @Line("elseif " .: Text.join(tests, " or ") .: " then")
             } else {
                 @Line("if " .: Text.join(tests, " or ") .: " then")
