@@ -21,7 +21,7 @@ ERRO: um defeito
 == Janitor
 [um 1s] devolveu sala
 [um 1s] alvo antigo
-[um 1s] no índice 1: rua, no 2: true, todos: 1
+[um 1s] no índice 1: rua, no 2: true, todos: 2
 [um 1s] apagou a
 [um 1s] apagou b
 [um 1s] chat oi
