@@ -6,7 +6,7 @@ O caminho de um arquivo, de cima para baixo:
 | --- | --- |
 | `cluaupp.clp` | a linha de comando: `init`, `build`, `serve`, `check`, `emit`, `trace`, `api` |
 | `cli/` | `init` e leitura e gravação de arquivos |
-| `clpp/` | chama o lexer, o parser e o checker da CL++, e resolve os `link` |
+| `clpp/` | chama o lexer, o parser e o checker da CL++, resolve os `link` e, no `hints.clp`, diz como se escreve em CL++ uma linha que parece Luau |
 | `api/` | lê o dump da Roblox e responde sobre classes, membros, serviços e enums |
 | `target/` | o que o Roblox proíbe (`rules.clp`) e o `trace` de um erro (`trace.clp`) |
 | `flare/` | lê os contratos `.flare` e gera os dois lados |

@@ -93,7 +93,9 @@ export array<string> Check(Frontend.Unit unit, Api.Model api) {
     }
     array<Linked.LinkedModule> linked = Linked.Load(WrittenLinks(unit), unit.Path)
     for (string line in Typing.Check(unit.Module, unit.Tokens, linked, Linked.LoadNatives(unit.Module))) {
-        push(errors, Place(unit, line))
+        << `string s = "a" .. b`: o .. do Luau.
+        string help = Text.contains(line, "expected string, got range") ? " (para juntar textos, use .:)" : ""
+        push(errors, Place(unit, line) .: help)
     }
     for (string line in MissingChecks(unit, api, linked)) {
         push(errors, Place(unit, line))

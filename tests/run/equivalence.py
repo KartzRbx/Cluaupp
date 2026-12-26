@@ -49,8 +49,8 @@ def tool(name, env, pattern):
     return stored[-1] if stored else shutil.which(name) or name
 
 
-def run(cmd, **kw):
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, **kw)
+def run(cmd, timeout=60, **kw):
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **kw)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -59,7 +59,7 @@ def build(sources, output, cmd, cwd):
     files = glob.glob(os.path.join(sources, "**", "*.clp"), recursive=True)
     if os.path.exists(output) and all(os.path.getmtime(f) < os.path.getmtime(output) for f in files):
         return 0, "", ""
-    return run(cmd, cwd=cwd)
+    return run(cmd, timeout=400, cwd=cwd)
 
 
 def main():

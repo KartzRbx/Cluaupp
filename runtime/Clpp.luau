@@ -238,7 +238,7 @@ const function write(value: any, shape: Shape, nested: boolean, above: { [any]: 
 	end
 	const inner = if type(shape) == "table" then shape.of else nil
 	const isMap = type(shape) == "table" and shape.map
-	if next(value) == nil or (not isMap and isList(value)) then
+	if meta == Packed or next(value) == nil or (not isMap and isList(value)) then
 		const parts = table.create(#value)
 		for _, item in value do
 			table.insert(parts, write(item, inner, true, above))

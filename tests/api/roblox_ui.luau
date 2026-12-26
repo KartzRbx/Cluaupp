@@ -111,17 +111,15 @@ do
 end
 local hud = Instance.new("ScreenGui")
 hud.Name = "HUD"
-do
-	for _, child in cards do
-		child.Parent = hud
-	end
+for _, child in cards do
+	child.Parent = hud
+end
 
-	if isVip then
-		Card("vip", true).Parent = hud
-	else
-		Title("a").Parent = hud
-		Title("b").Parent = hud
-	end
+if isVip then
+	Card("vip", true).Parent = hud
+else
+	Title("a").Parent = hud
+	Title("b").Parent = hud
 end
 hud.ChildAdded:Connect(function(child: Instance)
 	print(child.Name)
