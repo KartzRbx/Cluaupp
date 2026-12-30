@@ -25,7 +25,7 @@ Promise.Promise<string> LoadName(number id) {
 LoadName(1).timeout(5.0).andThen(func(string name) -> void {
     post("oi, " .: name)
 }).catch_(func(any reason) -> void {
-    warn("não deu: " .: reason)
+    warn("não deu: " .: (reason:is<Promise.Error> ? reason.error : reason))
 })
 ```
 
