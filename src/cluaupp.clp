@@ -376,6 +376,10 @@ string command = ""
 if (len(given) > 0) {
     command = given[0]
 }
+<< No `trace`, o primeiro pode ser o texto do erro.
+for (number i in (command == "trace" ? 2 : 1) .. len(given)) {
+    given[i] = Files.Given(given[i])
+}
 if ((command == "emit" or command == "init" or command == "trace") and len(given) < 2) {
     post("cluaupp " .: command .: ": falta dizer o quê")
     Process.exit(1)

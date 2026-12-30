@@ -4,6 +4,7 @@
 
 link @clpp.env as Env
 link @clpp.fs as Fs
+link @clpp.path as Path
 link @clpp.process as Process
 link @clpp.text as Text
 
@@ -29,6 +30,29 @@ export string FromHere(string path) {
         return path[len(here) .. len(path)]
     }
     return path
+}
+
+<< Um caminho escrito no terminal. O Fs da CL++ não aceita `..`, então
+<< `../jogo` vira o caminho inteiro.
+export string Given(string path) {
+    string clean = Text.replace(path, "\\", "/")
+    if (find(Text.split(clean, "/"), "..") < 0) {
+        return path
+    }
+    if (not Path.isAbsolute(clean)) {
+        clean = Process.cwd() .: "/" .: clean
+    }
+    return FromHere(Path.normalize(clean))
+}
+
+<< A pasta de um projeto, com a barra no fim, como a Listing escreve os arquivos
+<< dela: "" é a pasta atual, e o que está fora dela fica com o caminho inteiro.
+export string Root(string folder) {
+    string path = Text.replace(folder, "\\", "/")
+    if (not Path.isAbsolute(path)) {
+        path = Process.cwd() .: "/" .: path
+    }
+    return FromHere(Path.normalize(path) .: "/")
 }
 
 << Os arquivos de uma pasta e das pastas dentro dela com um desses finais, em ordem.

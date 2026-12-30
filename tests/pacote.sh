@@ -25,6 +25,9 @@ unset CLPP_STD CLUAUPP_HOME
 "$cluaupp" build jogo
 "$cluaupp" check jogo/src
 (cd jogo && "$cluaupp" check)
+# De outra pasta: com o caminho inteiro e com `..`.
+mkdir outra
+(cd outra && "$cluaupp" check "$(cd ../jogo && (pwd -W 2>/dev/null || pwd))" && "$cluaupp" check ../jogo)
 test -f jogo/out/server/Main.server.luau
 if "$cluaupp" check nada.clp; then
     echo "um arquivo que não existe devia dar erro"

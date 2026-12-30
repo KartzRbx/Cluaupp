@@ -247,10 +247,7 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
 }
 
 export Game Open(string folder, Api.Model api, bool isChecked) {
-    string root = Frontend.Normalize(folder)
-    if (root != "") {
-        root = root .: "/"
-    }
+    string root = Files.Root(folder)
     Game game = Game { Root = root, Program = Frontend.Program {} }
     dictionary<string, any> config = Encoding.toml(Fs.read(root .: CONFIG))
     game.Source = Setting(config, "source", "src")
