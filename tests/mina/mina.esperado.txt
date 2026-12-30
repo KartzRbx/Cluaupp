@@ -2,8 +2,8 @@
 
 == Ana entra: os dados novos chegam à tela
    $ 25 | Corrida do ouro em 10 s | PLACAR / 1. Ana · 0
-   mochila: 🪵 Picareta de madeira <Na mão>
-   loja: 💪 Força <$ 20>, 🍀 Sorte <$ 35>, 🏠 Canil <$ 200>, 🪵 Picareta de madeira <Comprado>, ⛏️ Picareta de ferro <$ 60>, 💎 Picareta de rubi <$ 900>, 🐹 Toupeira <$ 100>, 🦇 Morcego <$ 450>, 🐉 Dragão <$ 4000>, 🍵 Chá do mineiro <$ 40>
+   mochila: 🔨 Picareta de madeira <Na mão>
+   loja: 💪 Força <$ 20>, 🍀 Sorte <$ 35>, 🏠 Canil <$ 200>, 🔨 Picareta de madeira <Comprado>, ⛏️ Picareta de ferro <$ 60>, 💎 Picareta de rubi <$ 900>, 🐹 Toupeira <$ 100>, 🦇 Morcego <$ 450>, 🐉 Dragão <$ 4000>, 🍵 Chá do mineiro <$ 40>
    uma janela por vez: true false
 
 == comprar sem moedas não muda nada
@@ -44,13 +44,13 @@ Nível 1 de 30
    nada mudou: true
 
 == mascotes: o canil limita quantos ajudam
-   mochila: 🪵 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Levar> | bônus 1.25
+   mochila: 🔨 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Levar> | bônus 1.25
    Não cabe mais um mascote; Toupeira por 100 moedas; Toupeira por 100 moedas; Não cabe mais um mascote
-   mochila: 🪵 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Guardar> | bônus 1.5
+   mochila: 🔨 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Guardar> | bônus 1.5
    bônus sem o primeiro: 1.25
 
 == poção: dobra por 30 s, e outra recomeça a conta
-   multiplicador: 2 🪵 Picareta de madeira <Na mão>, 🍵 Chá do mineiro x1 <Beber>, 🐹 Toupeira nv. 1 <Levar>, 🐹 Toupeira nv. 1 <Guardar>
+   multiplicador: 2 🔨 Picareta de madeira <Na mão>, 🍵 Chá do mineiro x1 <Beber>, 🐹 Toupeira nv. 1 <Levar>, 🐹 Toupeira nv. 1 <Guardar>
    40 s depois: 2
    acabou: 1 | O efeito da poção acabou
 

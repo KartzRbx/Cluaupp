@@ -116,7 +116,8 @@ export Window CreateWindow(string name, string title, func<array<Frame>> rows) {
     Frame root = Frame {
         Name = name,
         AnchorPoint = Vector2(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
+        << Um pouco para baixo: em cima ficam as moedas e a corrida.
+        Position = UDim2(0.5, 0, 0.5, 30),
         Size = UDim2.fromOffset(440, 420),
         BackgroundColor3 = INK,
         Visible = false,

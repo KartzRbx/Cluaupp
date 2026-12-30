@@ -28,7 +28,7 @@ TextLabel coins = TextLabel {
     Children = Kit.Round(14)
 }
 
-TextLabel round = Kit.Label("Corrida", "", UDim2.fromOffset(320, 28), 18)
+TextLabel round = Kit.Label("Corrida", "", UDim2.fromOffset(480, 28), 18)
 
 TextLabel ranking = TextLabel {
     Name = "Placar",
@@ -115,9 +115,12 @@ void ShowRanking(array<Remotes.Row> rows) {
 export void Start(PlayerGui gui) {
     round.AnchorPoint = Vector2(0.5, 0)
     round.Position = UDim2(0.5, 0, 0, 64)
+    round.TextStrokeTransparency = 0.4
     ScreenGui {
         Name = "Hud",
         ResetOnSpawn = false,
+        << Os avisos aparecem por cima da loja.
+        DisplayOrder = 1,
         Parent = gui,
         Children = { coins, round, ranking, notices }
     }

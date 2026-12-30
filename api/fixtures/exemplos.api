@@ -68,6 +68,7 @@ p Text string
 p TextColor3 Color3
 p TextScaled bool
 p TextSize float
+p TextStrokeTransparency float
 p TextTransparency float
 p TextWrapped bool
 p TextXAlignment Enum.TextXAlignment
@@ -80,6 +81,7 @@ p Text string
 p TextColor3 Color3
 p TextScaled bool
 p TextSize float
+p TextStrokeTransparency float
 p TextTransparency float
 p TextWrapped bool
 p TextXAlignment Enum.TextXAlignment
@@ -95,6 +97,7 @@ p AlwaysOnTop bool
 p Size UDim2
 p StudsOffset Vector3
 class ScreenGui LayerCollector
+p DisplayOrder number
 class Highlight Instance
 p FillColor Color3
 p FillTransparency float

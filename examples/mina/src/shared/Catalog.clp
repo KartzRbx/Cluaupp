@@ -53,7 +53,7 @@ export const number MAX_PETS = 40
 
 << Na ordem em que a loja mostra.
 export const array<ItemInfo> ITEMS = {
-    ItemInfo { Id = "wood", Name = "Picareta de madeira", Icon = "🪵", Price = 0, Kind = ItemKind::Pickaxe(1, 0.6) },
+    ItemInfo { Id = "wood", Name = "Picareta de madeira", Icon = "🔨", Price = 0, Kind = ItemKind::Pickaxe(1, 0.6) },
     ItemInfo { Id = "iron", Name = "Picareta de ferro", Icon = "⛏️", Price = 60, Kind = ItemKind::Pickaxe(3, 0.5) },
     ItemInfo { Id = "ruby", Name = "Picareta de rubi", Icon = "💎", Price = 900, Kind = ItemKind::Pickaxe(12, 0.35) },
     ItemInfo { Id = "mole", Name = "Toupeira", Icon = "🐹", Price = 100, Kind = ItemKind::Pet(0.25, Rarity::Common) },
