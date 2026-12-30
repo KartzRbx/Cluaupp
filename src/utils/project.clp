@@ -15,6 +15,7 @@ link "../emit/emitter.clp" as Emitter
 link "../emit/writer.clp" as Writer
 link "../target/captures.clp" as Captures
 link "../target/rules.clp" as Rules
+link "../target/uses.clp" as Uses
 link "./rojo.clp" as Rojo
 link "../target/trace.clp" as Trace
 
@@ -192,6 +193,9 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
         for (string warning in Captures.Check(unit)) {
             push(game.Warnings, warning)
         }
+        for (string warning in Uses.Check(unit, api)) {
+            push(game.Warnings, warning)
+        }
         for (string error in Rules.Check(unit, api)) {
             push(game.Errors, error)
         }
@@ -233,6 +237,9 @@ void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
         Emitter.Output output = Emitter.Emit(game.Program, unit.Id, api, settings)
         for (string error in Rules.Fresh(game.Errors, output.Errors)) {
             push(game.Errors, error)
+        }
+        for (string warning in output.Warnings) {
+            push(game.Warnings, warning)
         }
         game.Code[unit.Id] = output.Code
         push(game.Maps, Trace.File { Place = game.Spots[unit.Id].Place, Source = shown, Lines = output.Map })

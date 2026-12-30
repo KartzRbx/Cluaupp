@@ -8,7 +8,7 @@ O caminho de um arquivo, de cima para baixo:
 | `cli/` | `init` e leitura e gravação de arquivos |
 | `clpp/` | chama o lexer, o parser e o checker da CL++, resolve os `link` e, no `hints.clp`, diz como se escreve em CL++ uma linha que parece Luau |
 | `api/` | lê o dump da Roblox e responde sobre classes, membros, serviços e enums |
-| `target/` | o que o Roblox proíbe (`rules.clp`), o aviso da lambda que muda só uma cópia (`captures.clp`) e o `trace` de um erro (`trace.clp`) |
+| `target/` | o que o Roblox proíbe (`rules.clp`), o aviso da lambda que muda só uma cópia (`captures.clp`), o que está obsoleto (`uses.clp`) e o `trace` de um erro (`trace.clp`) |
 | `flare/` | lê os contratos `.flare` e gera os dois lados |
 | `emit/` | a árvore vira Luau |
 | `utils/` | `cluaupp.toml`, a árvore do Rojo e onde cada arquivo fica no jogo |

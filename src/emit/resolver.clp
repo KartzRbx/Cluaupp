@@ -5,6 +5,7 @@ link @clpp.text as Text
 link "pkg:clpp/ast/ast.clp" as Ast
 link "../clpp/frontend.clp" as Frontend
 link "../api/model.clp" as Api
+link "../target/uses.clp" as Uses
 link "./types.clp" as Types
 link "./names.clp" as Names
 link "./writer.clp" as Writer
@@ -262,10 +263,22 @@ export abstract def Resolver:Writer.Writer {
         return Writer.Found { Kind = "" }
     }
 
+    << O membro existe, mas pode estar obsoleto.
+    void CheckUse(Ast.Node node, string owner) {
+        optional<Api.Member> member = @Api.Find(owner, node.Name)
+        if (member == null) {
+            return
+        }
+        if (member.IsOld) {
+            @Warn(node, Uses.Old(owner .: "." .: node.Name, @Api.NewerOf(owner, member)))
+        }
+    }
+
     << Confere se o membro existe antes de escrever o acesso.
     void CheckMember(Ast.Node node, string owner, Writer.Found found) {
         string name = @RobloxName(owner)
         if (found.Kind != "") {
+            @CheckUse(node, name)
             return
         }
         string help = ""
@@ -554,6 +567,7 @@ export abstract def Resolver:Writer.Writer {
 
     << `Activated = func() { ... }`: a função, com os tipos que o Connect espera.
     string Handler(Ast.Node field, string type) {
+        @CheckUse(field, @RobloxName(type))
         string event = @ApiMember(type, field.Name).Type
         Writer.Found connect = @SignalMember(event, "Connect")
         Writer.Ex handler = @Fit(field.Children[0], connect.Params[0])

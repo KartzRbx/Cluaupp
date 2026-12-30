@@ -21,6 +21,7 @@ link "./emit/writer.clp" as Writer
 link "./target/captures.clp" as Captures
 link "./target/rules.clp" as Rules
 link "./target/trace.clp" as Trace
+link "./target/uses.clp" as Uses
 link "./cli/init.clp" as Init
 link "./utils/project.clp" as Project
 
@@ -90,8 +91,8 @@ Api.Model LoadApi() {
     return api
 }
 
-<< Os erros de um arquivo e dos que ele liga.
-array<string> Problems(Frontend.Program program, Api.Model api) {
+<< Os erros de um arquivo e dos que ele liga; os avisos vão para `warnings`.
+array<string> Problems(Frontend.Program program, Api.Model api, array<string> warnings) {
     array<string> errors = program.Errors
     if (len(errors) > 0) {
         return errors
@@ -99,6 +100,12 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
     for (Frontend.Unit unit in program.Units) {
         if (unit.IsLuau) {
             continue
+        }
+        for (string warning in Captures.Check(unit)) {
+            push(warnings, warning)
+        }
+        for (string warning in Uses.Check(unit, api)) {
+            push(warnings, warning)
         }
         for (string error in Rules.Check(unit, api)) {
             push(errors, error)
@@ -109,6 +116,9 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
         Emitter.Output output = Emitter.Emit(program, unit.Id, api, Writer.Options { RuntimePath = "script.Parent.Clpp" })
         for (string error in Rules.Fresh(errors, output.Errors)) {
             push(errors, error)
+        }
+        for (string warning in output.Warnings) {
+            push(warnings, warning)
         }
     }
     return errors
@@ -287,15 +297,15 @@ void Check(string path) {
     number total = 0
     for (string file in files) {
         Frontend.Program program = Frontend.Load(file)
-        for (Frontend.Unit unit in program.Units) {
-            for (string warning in Captures.Check(unit)) {
-                if (not find(seen, warning)) {
-                    seen[warning] = true
-                    post("warning: " .: warning)
-                }
+        array<string> warnings = {}
+        array<string> errors = Problems(program, api, warnings)
+        for (string warning in warnings) {
+            if (not find(seen, warning)) {
+                seen[warning] = true
+                post("warning: " .: warning)
             }
         }
-        for (string error in Problems(program, api)) {
+        for (string error in errors) {
             << O mesmo arquivo pode ser ligado por vários.
             if (not find(seen, error)) {
                 seen[error] = true
@@ -330,7 +340,7 @@ void EmitFile(array<string> given) {
     }
     Api.Model api = LoadApi()
     Frontend.Program program = Frontend.Load(given[1])
-    array<string> errors = Problems(program, api)
+    array<string> errors = Problems(program, api, array<string>())
     if (len(errors) > 0) {
         for (string error in errors) {
             post("error: " .: error)

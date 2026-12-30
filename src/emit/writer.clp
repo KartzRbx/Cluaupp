@@ -162,6 +162,7 @@ export abstract def Writer {
     Options Settings
     Api.Model Api
     array<string> Errors
+    array<string> Warnings
     array<string> Lines
     number Indent
     << Variáveis locais e seus tipos, a mais interna por último.
@@ -233,6 +234,13 @@ export abstract def Writer {
         string entry = @Unit.Path .: ":" .: Frontend.LineOf(@Unit, node) .: ": " .: message
         if (find(@Errors, entry) < 0) {
             push(@Errors, entry)
+        }
+    }
+
+    void Warn(Ast.Node node, string message) {
+        string entry = @Unit.Path .: ":" .: Frontend.LineOf(@Unit, node) .: ": " .: message
+        if (find(@Warnings, entry) < 0) {
+            push(@Warnings, entry)
         }
     }
 

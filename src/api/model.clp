@@ -34,6 +34,9 @@ const dictionary<string, string> LISTS = {
     ["GetAllTags"] = "string"
 }
 
+<< As linhas que falam de um membro que outra linha já descreveu.
+const array<string> EXTRAS = { "d", "x" }
+
 export def Member {
     << "property", "method", "event", "callback", "static", "function".
     string Kind
@@ -43,6 +46,10 @@ export def Member {
     << "string any...": cada jeito de chamar, quando os Params não contam tudo.
     array<string> Forms
     bool IsReadOnly
+    << Obsoleto: ainda funciona, mas a Roblox pede outro no lugar. O outro é
+    << "PivotTo", "Animator.LoadAnimation" ou "" (não se sabe).
+    bool IsOld
+    string Newer
 }
 
 export def Class {
@@ -58,6 +65,9 @@ export def Class {
     array<string> Forms
     << "+ Vector3 Vector3": operador, o outro lado e a resposta.
     array<string> Operators
+    << Como em Member, para a classe inteira.
+    bool IsOld
+    string Newer
 }
 
 export def Model {
@@ -108,6 +118,7 @@ export def Model {
             found.Base = head[2]
             found.IsCreatable = find(head, "NotCreatable") < 0
             found.IsService = find(head, "Service") >= 0
+            found.IsOld = find(head, "Deprecated") >= 0
         }
         number i = 1
         while (i < len(lines)) {
@@ -124,8 +135,8 @@ export def Model {
             if (len(words) < 2) {
                 continue
             }
-            if (words[0] == "x") {
-                @AddForm(found, words)
+            if (find(EXTRAS, words[0]) >= 0) {
+                @AddExtra(found, words)
                 continue
             }
             Member member = Member { Name = words[1] }
@@ -164,13 +175,60 @@ export def Model {
         if (find(@Blocks, "forms " .: name)) {
             for (string line in Text.split(@Blocks["forms " .: name], "\n")) {
                 array<string> words = Text.split(line, " ")
-                if (words[0] == "x") {
-                    @AddForm(found, words)
+                if (len(words) > 1 and find(EXTRAS, words[0]) >= 0) {
+                    @AddExtra(found, words)
                 }
             }
         }
         @Opened[name] = found
         return found
+    }
+
+    << O que uma linha diz a mais sobre um membro que já está em `owner`:
+    <<
+    <<     x SetAttribute string any    mais um jeito de chamar
+    <<     d Velocity AssemblyLinearVelocity    obsoleto, e o que usar no lugar
+    <<
+    << Em `d`, `*` é a própria classe.
+    void AddExtra(Class owner, array<string> words) {
+        if (words[0] == "x") {
+            @AddForm(owner, words)
+            return
+        }
+        string newer = len(words) > 2 ? words[2] : ""
+        if (words[1] == "*") {
+            owner.IsOld = true
+            owner.Newer = newer
+        } else if (find(owner.Members, words[1])) {
+            Member member = owner.Members[words[1]]
+            member.IsOld = true
+            member.Newer = newer
+        }
+    }
+
+    << O que usar no lugar de um membro obsoleto de `type`, ou "". O próprio
+    << substituto pode estar obsoleto: GetModelCFrame -> GetPrimaryPartCFrame ->
+    << GetPivot.
+    string NewerOf(string type, Member old) {
+        string place = type
+        Member member = old
+        string newer = ""
+        for (number step in 0 .. 5) {
+            newer = member.Newer
+            if (newer == "") {
+                return ""
+            }
+            array<string> path = Text.split(newer, ".")
+            if (len(path) == 2) {
+                place = path[0]
+            }
+            optional<Member> next = @Find(place, path[len(path) - 1])
+            if (next == null or not next.IsOld) {
+                return newer
+            }
+            member = next
+        }
+        return ""
     }
 
     << "x SetAttribute string any": mais um jeito de chamar o membro.

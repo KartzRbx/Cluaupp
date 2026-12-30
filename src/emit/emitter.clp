@@ -26,6 +26,7 @@ export def Output {
     << Para cada linha do Luau, a do .clp (0: nenhuma).
     array<number> Map
     array<string> Errors
+    array<string> Warnings
 }
 
 def Emitter:Statements.Statements {
@@ -956,5 +957,5 @@ export Output Emit(Frontend.Program program, number id, Api.Model api, Writer.Op
     Emitter emitter = Emitter { Program = program, Api = api, Unit = program.Units[id], Settings = settings }
     emitter.Errors = Declared.Check(program, program.Units[id], api)
     string code = emitter.File()
-    return Output { Code = code, Map = emitter.Map, Errors = emitter.Errors }
+    return Output { Code = code, Map = emitter.Map, Errors = emitter.Errors, Warnings = emitter.Warnings }
 }

@@ -5,6 +5,8 @@
     m GetMass float           método: resposta e parâmetros
     e Touched BasePart        evento: o que ele entrega
     c OnInvoke any            callback: uma função que o jogo define
+    d Velocity AssemblyLinearVelocity    obsoleto, e o que usar no lugar, quando
+                              o dump diz; `d *` é a própria classe
 
     enum Material Plastic Neon
 ]>>
@@ -97,6 +99,36 @@ bool IsUsable(dictionary<string, any> member) {
     return IsOpen(member["Security"]) and not IsGated(member, "Read") and not HasTag(member, "NotScriptable") and not Text.contains(name, " ")
 }
 
+<< O substituto que o dump põe junto da marca Deprecated, ou "".
+string Preferred(dictionary<string, any> entry) {
+    for (auto other in entry["Tags"]) {
+        if (not other:is<string>) {
+            if (find(other, "PreferredDescriptorName")) {
+                return other["PreferredDescriptorName"]
+            }
+        }
+    }
+    return ""
+}
+
+<< O substituto como quem está em `owner` escreve: `PivotTo` quando é dela ou de
+<< uma classe de cima, `BasePart.CollisionGroup` quando só uma outra o tem. O
+<< dump dá só o nome: com várias, não dá para saber qual, e fica "".
+string Newer(string owner, string name, dictionary<string, string> bases, dictionary<string, array<string>> owners) {
+    if (name == "" or not find(owners, name)) {
+        return ""
+    }
+    array<string> places = owners[name]
+    string current = owner
+    while (find(bases, current)) {
+        if (find(places, current) >= 0) {
+            return name
+        }
+        current = bases[current]
+    }
+    return len(places) == 1 ? places[0] .: "." .: name : ""
+}
+
 string MemberLine(dictionary<string, any> member) {
     string name = member["Name"]
     string kind = member["MemberType"]
@@ -137,6 +169,22 @@ string MemberLine(dictionary<string, any> member) {
 export string FromDump(string text) {
     dictionary<string, any> dump = Json.parse(text)
     array<string> lines = {}
+    << Classe -> a de cima, e membro -> as classes que o têm.
+    dictionary<string, string> bases = {}
+    dictionary<string, array<string>> owners = {}
+    for (auto entry in dump["Classes"]) {
+        string name = entry["Name"]
+        bases[name] = entry["Superclass"]
+        for (auto member in entry["Members"]) {
+            string has = member["Name"]
+            if (IsUsable(member)) {
+                if (not find(owners, has)) {
+                    owners[has] = {}
+                }
+                push(owners[has], name)
+            }
+        }
+    }
     for (auto entry in dump["Classes"]) {
         string head = "class " .: entry["Name"] .: " " .: entry["Superclass"]
         for (string tag in array<string>("NotCreatable", "Service", "Deprecated")) {
@@ -145,10 +193,19 @@ export string FromDump(string text) {
             }
         }
         push(lines, head)
+        if (HasTag(entry, "Deprecated")) {
+            string newer = Preferred(entry)
+            if (find(bases, newer)) {
+                push(lines, "d * " .: newer)
+            }
+        }
         for (auto member in entry["Members"]) {
             string line = MemberLine(member)
             if (line != "") {
                 push(lines, line)
+                if (HasTag(member, "Deprecated")) {
+                    push(lines, Text.trimEnd("d " .: member["Name"] .: " " .: Newer(entry["Name"], Preferred(member), bases, owners)))
+                }
             }
         }
     }

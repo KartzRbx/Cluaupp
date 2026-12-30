@@ -396,9 +396,57 @@ x SetAttribute string any
 x WaitForChild string optional<float>
 forms StarterGui
 x SetCore string any
+d ResetPlayerGuiOnSpawn LayerCollector.ResetOnSpawn
 forms GlobalDataStore
 x SetAsync string any optional<array<any>> optional<DataStoreSetOptions>
 forms HttpService
 x JSONEncode any
 forms MessagingService
 x PublishAsync string any
+forms Hat
+d * Accessory
+forms SelectionPartLasso
+d * Beam
+forms AnalyticsService
+d FireCustomEvent LogCustomEvent
+d FireInGameEconomyEvent LogEconomyEvent
+d FirePlayerProgressionEvent LogProgressionEvent
+forms AnimationController
+d LoadAnimation Animator.LoadAnimation
+forms BadgeService
+d UserHasBadge UserHasBadgeAsync
+forms BasePart
+d Elasticity CustomPhysicalProperties
+d Friction CustomPhysicalProperties
+d LocalSimulationTouched Touched
+forms Camera
+d Interpolate TweenService
+forms GuiObject
+d BackgroundColor BackgroundColor3
+d BorderColor BorderColor3
+d DragBegin UIDragDetector
+d DragStopped UIDragDetector
+d Draggable UIDragDetector
+d TweenPosition TweenService
+d TweenSize TweenService
+d TweenSizeAndPosition TweenService
+forms Humanoid
+d LoadAnimation Animator.LoadAnimation
+forms InputAction
+d Fire InputBinding.Fire
+forms InsertService
+d Insert LoadAsset
+forms Mouse
+d KeyDown UserInputService.InputBegan
+d KeyUp UserInputService.InputEnded
+forms Player
+d IsBestFriendsWith IsFriendsWithAsync
+forms TextBox
+d TextColor TextColor3
+forms TextButton
+d TextColor TextColor3
+forms TextLabel
+d TextColor TextColor3
+forms UserInputService
+d GetUserCFrame VRService.GetUserCFrame
+d UserCFrameChanged VRService.UserCFrameChanged

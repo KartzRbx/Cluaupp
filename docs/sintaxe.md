@@ -585,7 +585,10 @@ o valor novo se lê na propriedade.
 
 | Situação | O que o `check` diz |
 | --- | --- |
+| classe, membro ou evento obsoleto | aviso, com o substituto quando se sabe: `Part.Velocity está obsoleto na Roblox: use AssemblyLinearVelocity` |
 | propriedade que um script não muda (só leitura, ou só pelo Studio) | erro: `Workspace.StreamingEnabled não pode ser mudado` |
+
+O que é obsoleto sai do dump da Roblox.
 
 ## 17. Esperar e rodar em paralelo
 
