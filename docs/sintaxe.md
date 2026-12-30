@@ -371,6 +371,17 @@ Chave de dicionário: `string`, número, `bool`, instância ou enum sem dados. U
 `value def` ou um enum com dados é erro no check: a CL++ compara pelo conteúdo,
 o Luau pela tabela, e dois iguais seriam chaves diferentes.
 
+Um dicionário não guarda `null` no Roblox: na CL++ a chave continua lá, com
+`null`; no Luau, guardar `nil` tira a chave. O check recusa
+`dictionary<K, optional<V>>` ao criar e ao guardar um `null`. Use
+`dictionary<K, V>` e deixe de fora o que não tem valor:
+
+| Em vez de | Escreva |
+| --- | --- |
+| `dictionary<string, optional<number>> best = {}` | `dictionary<string, number> best = {}` |
+| `best["ana"] = null` | `remove(best, "ana")` |
+| `best["ana"] != null` | `find(best, "ana")` |
+
 *(medido)* Ler uma chave que não existe, ou um índice fora do array, é erro na
 CL++. O Luau devolve `nil` em silêncio. Proposta: `cluaupp build` gera o
 acesso direto (rápido), `cluaupp build --debug` e os testes geram o acesso

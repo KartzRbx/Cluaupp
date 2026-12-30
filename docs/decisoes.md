@@ -54,6 +54,13 @@ CL++ de hoje deixa um `array<u8>` guardar 300 e um parâmetro `i16` receber
 **S11. O módulo `Clpp` é o centro.** Tudo que a CL++ tem e o Luau não mora
 nele; o resto da saída usa as formas mais novas do Luau.
 
+**S12. Um dicionário não guarda `null`.** Guardar os `null` pediria um valor
+especial em cada leitura e escrita (`if v == Clpp.null then nil else v`) ou uma
+segunda tabela, e o `d[k]` deixaria de ser um acesso direto. O `check` recusa e
+manda usar `remove` e `find`, que dizem a mesma coisa. Uma lista
+(`array<optional<T>>`) é diferente: um lugar vazio no meio dela não tem outro
+jeito de ser escrito, e por isso ela tem o `Clpp.Sparse`.
+
 **A1. O Cluaupp é escrito em CL++** e usa o front-end da CL++.
 
 **A2. Só CL++ no repositório.** O código antigo em TypeScript foi apagado; quem

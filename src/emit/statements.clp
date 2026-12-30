@@ -927,6 +927,9 @@ export abstract def Statements:Objects.Objects {
             } else {
                 @CheckAssigned(place, "'" .: place.Name .: "'", type, raw.Type)
             }
+            if (place.Name == "[]" and Types.Base(Types.Strip(@TypeOf(place.Children[0]))) == "dictionary") {
+                @CheckHeld(place, @TypeOf(place.Children[0]), raw.Type)
+            }
             @CheckAnswer(node.Children[1], type, raw.Type)
             string code = @Convert(raw, type).Code
             @Line(@Store(place, code))

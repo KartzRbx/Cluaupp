@@ -37,6 +37,7 @@ O que ele faz:
 - `enum class` sem dados como chave de um `dictionary` salvo no DataServiceV2.
 - O `check` recusa criar um def sem um campo que ficaria `null`: um def, um enum,
   uma instância ou uma `func`.
+- O `check` recusa guardar `null` num dicionário, que no Luau perderia a chave.
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
 - Aviso em classe, membro ou evento obsoleto da Roblox, com o substituto quando
   se sabe. Precisa de um `cluaupp api` novo.

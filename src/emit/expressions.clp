@@ -320,6 +320,17 @@ export abstract def Expressions:Splits.Splits {
         }
     }
 
+    << Guardar nil numa tabela do Luau tira a chave; na CL++ ela fica, com null.
+    void CheckHeld(Ast.Node node, string type, string given) {
+        string plain = Types.Strip(type)
+        string held = Types.Base(plain) == "dictionary" ? Types.Arg(plain, 1) : ""
+        if (Types.IsOptional(held) and (given == "" or given == "null" or Types.IsOptional(given))) {
+            @Error(node, "um dictionary não guarda null no Roblox: a chave sumiria. Use dictionary<" .: @Shown(Types.Arg(plain, 0)) .: ", " .: @Shown(Types.Strip(held)) .: "> e deixe sem a chave o que não tem valor: remove(d, k) tira, find(d, k) diz se existe")
+        } else if (given == "null" and (held != "" or plain == "")) {
+            @Error(node, "um dictionary não guarda null no Roblox: a chave sumiria. Para tirar a chave, use remove(d, k)")
+        }
+    }
+
     << `lista[i]` como lugar (para ler ou guardar).
     string Place(Ast.Node node) {
         Writer.Ex owner = @Expression(node.Children[0], "")
@@ -1269,6 +1280,7 @@ export abstract def Expressions:Splits.Splits {
         string valueType = ""
         if (Types.Base(target) == "dictionary") {
             valueType = Types.Arg(target, 1)
+            @CheckHeld(node, target, "")
         }
         array<string> codes = {}
         string key = ""
@@ -1276,6 +1288,9 @@ export abstract def Expressions:Splits.Splits {
         for (Ast.Node entry in node.Children) {
             Ast.Node name = entry.Children[0]
             Writer.Ex item = @Fit(entry.Children[1], valueType)
+            if (not Types.IsOptional(valueType)) {
+                @CheckHeld(entry, target, item.Type)
+            }
             string written = ""
             key = "string"
             if (name.Kind == Ast.NodeKind::IdentifierExpression and name.Value == "bare") {
