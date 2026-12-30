@@ -367,6 +367,16 @@ export abstract def Objects:Calls.Calls {
         return @Make(@SchemaOf(node, saved) .: " :: any", Writer.P_CAST, type)
     }
 
+    << O checker da CL++ não vê os campos de um contrato, nem os de um
+    << `{ X = 1 }` que é argumento ou item de uma lista. Dois defs ficam com ele,
+    << que conhece a herança. Na dúvida, sim.
+    bool FitsField(string wanted, string actual) {
+        if (@EnumOf(wanted) != null) {
+            return actual == "" or not Types.IsBuiltIn(actual) or actual == "any" or actual == "null" or actual == "auto"
+        }
+        return (@DefOf(wanted) != null and @DefOf(actual) != null) or @Matches(wanted, actual)
+    }
+
     << O valor de cada campo, na ordem do def: o escrito, ou o padrão.
     array<Writer.Ex> FieldValues(Ast.Node node, string type, array<Ast.Node> given) {
         dictionary<string, Writer.Ex> written = {}
@@ -378,7 +388,15 @@ export abstract def Objects:Calls.Calls {
                     wanted = known.Type
                 }
             }
-            written[field.Name] = @Fit(field.Children[0], wanted)
+            if (wanted == "" and @DefOf(type) != null) {
+                @Error(node, @NameOf(type) .: " não tem o campo '" .: field.Name .: "'")
+                continue
+            }
+            Writer.Ex value = @Expression(field.Children[0], wanted)
+            if (not @FitsField(Types.Strip(wanted), Types.Strip(value.Type))) {
+                @Error(field.Children[0], "o campo " .: field.Name .: " de " .: @NameOf(type) .: " é " .: @Shown(wanted) .: ", veio " .: @Shown(value.Type))
+            }
+            written[field.Name] = @Convert(value, wanted)
         }
         array<Writer.Ex> values = {}
         for (Writer.Field field in fields) {

@@ -58,6 +58,9 @@ Remotes.BuyItem.Fire(Remotes.BuyItem { item = "espada", amount = 2 })
 optional<Remotes.Item> sword = Remotes.Price.Invoke(Remotes.Price { item = "espada" })
 ```
 
+O tipo da mensagem pode ficar de fora: `Remotes.BuyItem.Fire({ item = "espada",
+amount = 2 })` é o mesmo, e os campos são conferidos do mesmo jeito.
+
 ## Blocos
 
 | Bloco | O que é | Opções |
