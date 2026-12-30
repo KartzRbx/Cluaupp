@@ -4,6 +4,8 @@ export enum class Rank {
     Hero(string title, u8 stars)
 }
 
+export enum class Element { Fire, Ice }
+
 export def Item {
     string Name
     u16 Power = 1

@@ -238,6 +238,20 @@ export abstract def Objects:Calls.Calls {
             or find(@Unit.Enums, name) or find(@Unit.Links, name) or find(@Unit.Aliases, name)
     }
 
+    << Um enum em que nenhuma opção leva dados: é salvo só com o nome.
+    bool IsPlainEnum(string type) {
+        optional<Ast.Node> choice = @EnumOf(type)
+        guard (choice) else {
+            return false
+        }
+        for (Ast.Node member in choice.Children) {
+            if (len(@VariantFields(type, member.Name)) > 0) {
+                return false
+            }
+        }
+        return true
+    }
+
     << Como um campo é salvo; `place` é o nome dele nas mensagens.
     string SavedAs(Ast.Node node, string place, string type) {
         if (Types.IsNumeric(type) or type == "string" or type == "bool" or type == "any") {
@@ -266,11 +280,14 @@ export abstract def Objects:Calls.Calls {
             }
             "dictionary" => {
                 string key = Types.Arg(type, 0)
-                if (key != "string" and not Types.IsInt(key)) {
-                    @Error(node, place .: ": só dá para salvar um dicionário com chave string ou número inteiro")
+                string keyShape = Names.Quote(key)
+                if (@IsPlainEnum(key)) {
+                    keyShape = @SavedAs(node, place, key)
+                } else if (key != "string" and not Types.IsInt(key)) {
+                    @Error(node, place .: ": só dá para salvar um dicionário com chave string, número inteiro ou enum sem dados")
                     return "nil"
                 }
-                return "{ kind = \"dictionary\", key = " .: Names.Quote(key) .: ", of = " .: @SavedAs(node, place, Types.Arg(type, 1)) .: " }"
+                return "{ kind = \"dictionary\", key = " .: keyShape .: ", of = " .: @SavedAs(node, place, Types.Arg(type, 1)) .: " }"
             }
             _ => {}
         }
@@ -291,7 +308,8 @@ export abstract def Objects:Calls.Calls {
             }
             string enumName = @Reference(type)
             if (enumName == "") {
-                @Error(node, place .: ": este arquivo precisa do link de onde está o enum " .: @NameOf(type))
+                optional<Frontend.Unit> unit = @UnitOf(type)
+                @Error(node, place .: ": para salvar um " .: @NameOf(type) .: ", este arquivo precisa do link de " .: (unit != null ? unit.Path : "onde ele está"))
                 return "nil"
             }
             if (len(variants) == 0) {

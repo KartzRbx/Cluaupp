@@ -32,6 +32,7 @@ O que ele faz:
   regra. Quem empata não troca de lugar.
 - Libs em CL++: Signal, Janitor e DataServiceV2, com a API do ProfileStore
   ([docs/libs.md](docs/libs.md)), e Promise ([docs/promise.md](docs/promise.md)).
+- `enum class` sem dados como chave de um `dictionary` salvo no DataServiceV2.
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
 - `trace`: um erro do Output do Roblox vira a linha do `.clp`.
 - Autocomplete e erros da Roblox na extensão CL++ do VS Code.

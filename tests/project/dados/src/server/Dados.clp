@@ -11,6 +11,7 @@ export def PlayerData {
     array<Itens.Spot> Path
     dictionary<number, bool> Levels
     dictionary<string, float> Speeds
+    dictionary<Itens.Element, u8> Runes
     optional<string> Guild = null
     Itens.Rank Rank = Itens.Rank::Novice
     Vector3 Home = Vector3(0, 5, 0)

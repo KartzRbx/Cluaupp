@@ -41,27 +41,27 @@ ERRO: um defeito
    salvo: nil (com sessão)
 [um 12s] Ana saindo com 150 (Manual)
 [um 12s] Ana expulso: Seus dados foram abertos em outro servidor.
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
    usuários: {1}
 
 == volta em outro servidor com tudo no lugar
-[dois 13s] Ana abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[dois 13s] Ana abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    sessões: 2 servidor: job-dois
 
 == troca rápida: espera o outro servidor salvar
 [dois 14s] Ana saindo com 200 (Manual)
 [dois 14s] Ana expulso: Seus dados foram abertos em outro servidor.
-[um 15s] Ana abriu: 200 moedas, visto, 2 itens espada:300 espada:300, pontos {-7, -7}, caminho 2 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 15s] Ana abriu: 200 moedas, visto, 2 itens espada:300 espada:300, pontos {-7, -7}, caminho 2 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
 
 == sai e volta para o mesmo servidor antes de salvar
 [um 24s] Ana saindo com 250 (Manual)
 [um 24s] Ana expulso: Seus dados foram abertos em outro servidor.
-[um 24s] Ana abriu: 250 moedas, visto, 3 itens espada:300 espada:300 espada:300, pontos {-7, -7, -7}, caminho 3 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 24s] Ana abriu: 250 moedas, visto, 3 itens espada:300 espada:300 espada:300, pontos {-7, -7, -7}, caminho 3 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
 
 == salva sozinho a cada 300 segundos
    vai salvar
    salvou 12345 é uma cópia: true
-   salvo: {Coins=12345 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7} Speeds={run=1.5} Title=visto} (com sessão)
+   salvo: {Coins=12345 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7 -7 -7 -7} Speeds={run=1.5} Title=visto} (com sessão)
 
 == Save e LastSavedData; um salvamento atrasado não passa por cima do novo
    vai salvar
@@ -78,25 +78,25 @@ ERRO: um defeito
 [um 345s] Ana saindo com 777 (External)
 [um 345s] Ana expulso: Seus dados foram abertos em outro servidor.
    salvou 777 é uma cópia: true
-[dois 349s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[dois 349s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    o antigo está ativo: false
 
 == o servidor some com a sessão; o novo assume depois de insistir
    ainda esperando: true
-[três 400s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[três 400s] Ana abriu: 777 moedas, visto, 4 itens espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7}, caminho 4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    o novo tem: true
    o antigo tenta salvar por cima:
 [dois 414s] Ana expulso: Seus dados foram abertos em outro servidor.
    o antigo está ativo: false
 [três 415s] Ana saindo com 827 (Manual)
 [três 415s] Ana expulso: Seus dados foram abertos em outro servidor.
-   salvo: {Coins=827 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7 -7 -7 -7 -7} Speeds={run=1.5} Title=visto} (sem sessão)
+   salvo: {Coins=827 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300} {Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4} {X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7 -7 -7 -7 -7} Speeds={run=1.5} Title=visto} (sem sessão)
 
 == dois servidores pedem a mesma sessão: o último pedido vale
-[um 417s] Ana abriu: 827 moedas, visto, 5 itens espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7}, caminho 5 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 417s] Ana abriu: 827 moedas, visto, 5 itens espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7}, caminho 5 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
 [um 419s] Ana saindo com 877 (External)
 [um 419s] Ana expulso: Seus dados foram abertos em outro servidor.
-[três 419s] Ana abriu: 877 moedas, visto, 6 itens espada:300 espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7, -7}, caminho 6 3/-4 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[três 419s] Ana abriu: 877 moedas, visto, 6 itens espada:300 espada:300 espada:300 espada:300 espada:300 espada:300, pontos {-7, -7, -7, -7, -7, -7}, caminho 6 3/-4 3/-4 3/-4 3/-4 3/-4 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
 [dois 423s] Ana expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
    dois: false três: true
 [três 439s] Ana saindo com 927 (Manual)
@@ -116,7 +116,7 @@ ERRO: um defeito
 [um 453s] DataServiceV2: Players/Player_3: 502: API Services rejected request
 [um 454s] DataServiceV2: Players/Player_3: 502: API Services rejected request
    estado crítico: true true
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
 == DataStore fora do ar: não escreve nada, e desiste quando o jogador sai
 [um 463s] DataServiceV2: Players/Player_3: 502: API Services rejected request
@@ -183,62 +183,64 @@ ERRO: um defeito
 [um 901s] Fabi expulso: Seus dados foram abertos em outro servidor.
 [um 901s] DataServiceV2: Players/Player_7: PlayerData.Rank: Rank não tem Deus
 [um 901s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 902s] DataServiceV2: Players/Player_7: PlayerData.Runes: Element não tem Lava
+[um 902s] Gui expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
 == NaN não é salvo: fica o último que deu certo
-[um 902s] Hugo abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[um 903s] Hugo saindo com 150 (Manual)
-[um 903s] Hugo expulso: Seus dados foram abertos em outro servidor.
-[um 904s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
-[um 905s] Hugo saindo com 200 (Manual)
-[um 905s] DataServiceV2: Players/Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
-[um 905s] Hugo expulso: Seus dados foram abertos em outro servidor.
-   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+[um 903s] Hugo abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 904s] Hugo saindo com 150 (Manual)
+[um 904s] Hugo expulso: Seus dados foram abertos em outro servidor.
+[um 905s] Hugo abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
+[um 906s] Hugo saindo com 200 (Manual)
+[um 906s] DataServiceV2: Players/Player_8: PlayerData.Speeds[run]: NaN e infinito não podem ser salvos
+[um 906s] Hugo expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=150 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
 
 == formato novo: os passos rodam uma vez, e a versão velha não abre
-[quatro 906s] Íris abriu: 70 moedas, passo 2, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 907s] Íris saindo com 120 (Manual)
-[quatro 907s] Íris expulso: Seus dados foram abertos em outro servidor.
-[quatro 908s] Íris abriu: 120 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
-[quatro 909s] Íris saindo com 170 (Manual)
-[quatro 909s] Íris expulso: Seus dados foram abertos em outro servidor.
+[quatro 907s] Íris abriu: 70 moedas, passo 2, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 908s] Íris saindo com 120 (Manual)
+[quatro 908s] Íris expulso: Seus dados foram abertos em outro servidor.
+[quatro 909s] Íris abriu: 120 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
+[quatro 910s] Íris saindo com 170 (Manual)
+[quatro 910s] Íris expulso: Seus dados foram abertos em outro servidor.
    versão 2
-[um 910s] DataServiceV2: Players/Player_9: foi salvo por uma versão mais nova do jogo
-[um 910s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 911s] DataServiceV2: Players/Player_9: foi salvo por uma versão mais nova do jogo
+[um 911s] Íris expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
 
 == sai antes de os dados chegarem: não deixa sessão
-[um 919s] Joca expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
+[um 920s] Joca expulso: Não deu para carregar seus dados. Entre de novo em um minuto.
    salvo: nil (sem sessão)
 
 == mensagens: chegam com o profile aberto ou fechado, até alguém cuidar
    fechado: true
-[um 927s] Lia abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 928s] Lia abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
    viu e não cuidou: 10
    recebeu: 10 160
    viu e não cuidou: 20
    recebeu: 20 180
    aberto em outro servidor: true
-[um 931s] Lia saindo com 180 (Manual)
-[um 931s] Lia expulso: Seus dados foram abertos em outro servidor.
+[um 932s] Lia saindo com 180 (Manual)
+[um 932s] Lia expulso: Seus dados foram abertos em outro servidor.
    sobrou: 0 180
 
 == ler sem abrir, SetAsync e versões antigas
-[um 932s] Lia abriu: 180 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[um 933s] Lia abriu: 180 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    nada salvo: nil
    leu: 180 false job-um
-[um 936s] Lia expulso: Seus dados foram abertos em outro servidor.
-   salvo: {Coins=5000 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
+[um 937s] Lia expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=5000 Guild=Lobos Home={1 9 2} Items={{Name=espada Power=300}} Levels={7=true} Path={{X=3 Y=-4}} Rank={kind=Hero stars=5 title=Rei} Runes={Fire=2} Scores={-7} Speeds={run=1.5} Title=visto} (sem sessão)
    sessão do outro: true
    versão com 5000
    versão com 180
    versão com 180
    versão com 160
-[um 943s] Noa abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[um 944s] Noa abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
    SetAsync numa sessão: false DataServiceV2: SetAsync é só para o profile de um GetAsync ou de um VersionQuery
    RemoveAsync: true nil
 
 == Steal toma a sessão sem esperar
    no dois: true no um: true
-[um 946s] Noa expulso: Seus dados foram abertos em outro servidor.
+[um 947s] Noa expulso: Seus dados foram abertos em outro servidor.
    no um, avisado: true
    depois do EndSession: false nil
 
@@ -246,41 +248,41 @@ ERRO: um defeito
    salvo no Mock: 42 chamadas: 0 true
 
 == Studio sem acesso ao DataStore: funciona, só na memória
-[studio 951s] DataServiceV2: sem acesso ao DataStore (NoAccess): nada do que mudar neste teste fica salvo
-[studio 951s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[studio 952s] Rui saindo com 150 (Manual)
-[studio 952s] Rui expulso: Seus dados foram abertos em outro servidor.
-[studio 953s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[studio 952s] DataServiceV2: sem acesso ao DataStore (NoAccess): nada do que mudar neste teste fica salvo
+[studio 952s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[studio 953s] Rui saindo com 150 (Manual)
+[studio 953s] Rui expulso: Seus dados foram abertos em outro servidor.
+[studio 954s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    NoAccess chamadas: 0
-[studio 954s] DataServiceV2: sem acesso ao DataStore (NoInternet): nada do que mudar neste teste fica salvo
-[studio 954s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[studio 955s] Rui saindo com 150 (Manual)
-[studio 955s] Rui expulso: Seus dados foram abertos em outro servidor.
-[studio 956s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, casa 9.0
+[studio 955s] DataServiceV2: sem acesso ao DataStore (NoInternet): nada do que mudar neste teste fica salvo
+[studio 955s] Rui abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[studio 956s] Rui saindo com 150 (Manual)
+[studio 956s] Rui expulso: Seus dados foram abertos em outro servidor.
+[studio 957s] Rui abriu: 150 moedas, visto, 1 itens espada:300, pontos {-7}, caminho 1 3/-4, Rei 5, guilda Lobos, fase 7, runas de fogo 2, casa 9.0
    NoInternet chamadas: 0
 
 == SetConstant
    nome errado: false DataServiceV2: não existe a constante AUTO
 
 == o servidor fecha: todos salvos antes de terminar
-[quatro 957s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 957s] P21 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 957s] P22 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 957s] P23 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 957s] P24 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
-[quatro 958s] P24 saindo com 150 (Shutdown)
-[quatro 958s] P24 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] P23 saindo com 150 (Shutdown)
-[quatro 958s] P23 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] P20 saindo com 150 (Shutdown)
-[quatro 958s] P20 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] P22 saindo com 150 (Shutdown)
-[quatro 958s] P22 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] P21 saindo com 150 (Shutdown)
-[quatro 958s] P21 expulso: Seus dados foram abertos em outro servidor.
-[quatro 958s] DataServiceV2: Players/Player_24: 502: API Services rejected request
-[quatro 958s] DataServiceV2: Players/Player_23: 502: API Services rejected request
-[quatro 958s] DataServiceV2: Players/Player_20: 502: API Services rejected request
+[quatro 958s] P20 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 958s] P21 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 958s] P22 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 958s] P23 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 958s] P24 abriu: 100 moedas, novo, 0 itens, pontos {}, caminho 0, novato, casa 5.0
+[quatro 959s] P23 saindo com 150 (Shutdown)
+[quatro 959s] P23 expulso: Seus dados foram abertos em outro servidor.
+[quatro 959s] P22 saindo com 150 (Shutdown)
+[quatro 959s] P22 expulso: Seus dados foram abertos em outro servidor.
+[quatro 959s] P24 saindo com 150 (Shutdown)
+[quatro 959s] P24 expulso: Seus dados foram abertos em outro servidor.
+[quatro 959s] P21 saindo com 150 (Shutdown)
+[quatro 959s] P21 expulso: Seus dados foram abertos em outro servidor.
+[quatro 959s] P20 saindo com 150 (Shutdown)
+[quatro 959s] P20 expulso: Seus dados foram abertos em outro servidor.
+[quatro 959s] DataServiceV2: Players/Player_23: 502: API Services rejected request
+[quatro 959s] DataServiceV2: Players/Player_22: 502: API Services rejected request
+[quatro 959s] DataServiceV2: Players/Player_24: 502: API Services rejected request
    quatro fechou em 1.5s, faltando 0
    os 5 estão salvos e sem sessão
    depois de fechar não abre: true nil

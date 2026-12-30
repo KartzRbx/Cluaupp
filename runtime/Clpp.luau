@@ -1374,7 +1374,8 @@ const function save(value: any, shape: any, place: string): any
 		-- Só texto como chave: com números o DataStore perderia os buracos.
 		const items = {}
 		for key, item in value do
-			items[tostring(key)] = save(item, shape.of, `{place}[{key}]`)
+			const text = tostring(if type(shape.key) == "table" then key.kind else key)
+			items[text] = save(item, shape.of, `{place}[{text}]`)
 		end
 		return items
 	elseif kind == "enum" then
@@ -1429,7 +1430,12 @@ const function load(saved: any, shape: any, place: string): any
 	elseif kind == "dictionary" then
 		const items = {}
 		for text, item in expectTable(saved, place) do
-			const key = if shape.key == "string" then text else tonumber(text)
+			local key: any = text
+			if type(shape.key) == "table" then
+				key = load(text, shape.key, place)
+			elseif shape.key ~= "string" then
+				key = tonumber(text)
+			end
 			if key == nil then
 				error(`{place}: a chave {text} não é um número`, 0)
 			end

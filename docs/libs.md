@@ -241,8 +241,8 @@ avisa.
 
 ### O que dá para salvar
 
-Números, `string`, `bool`, `array`, `dictionary` (chave `string` ou inteira),
-`optional`, `enum class`, outro `def`, `Vector3`, `Vector2`, `CFrame`, `Color3`
+Números, `string`, `bool`, `array`, `dictionary` (chave `string`, inteira ou de
+um `enum class` sem dados), `optional`, `enum class`, outro `def`, `Vector3`, `Vector2`, `CFrame`, `Color3`
 e `UDim2`. O resto (`Part`, funções) é erro no `build`, com o nome do campo. Um
 campo `any` não é conferido.
 

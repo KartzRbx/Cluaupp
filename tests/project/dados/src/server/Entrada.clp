@@ -24,6 +24,9 @@ string Describe(Dados.PlayerData data) {
     if (find(data.Levels, 7)) {
         out = out .: ", fase 7"
     }
+    if (find(data.Runes, Itens.Element::Fire)) {
+        out = out .: ", runas de fogo " .: data.Runes[Itens.Element::Fire]
+    }
     return out .: ", casa " .: data.Home.Y
 }
 
@@ -59,6 +62,7 @@ void OnPlayerAdded(Player player) {
     push(data.Path, Itens.Spot { X = 3, Y = -4 })
     data.Levels[7] = true
     data.Speeds["run"] = 1.5
+    data.Runes[Itens.Element::Fire] = 2
     data.Guild = "Lobos"
     data.Rank = Itens.Rank::Hero("Rei", 5)
     data.Home = Vector3(1, 9, 2)

@@ -10,7 +10,7 @@ error: erros/src/client/Salvos.clp:1: erros/clpp_packages/cluaupp/DataServiceV2.
 error: erros/src/client/Trocado.clp: um !server não pode ficar em StarterPlayer
 error: erros/src/server/Salvar.clp:11: Tree.Act (func<void>) não pode ser salvo
 error: erros/src/server/Salvar.clp:11: Tree.Body (Part) não pode ser salvo
-error: erros/src/server/Salvar.clp:11: Tree.Flags: só dá para salvar um dicionário com chave string ou número inteiro
+error: erros/src/server/Salvar.clp:11: Tree.Flags: só dá para salvar um dicionário com chave string, número inteiro ou enum sem dados
 error: erros/src/server/Salvar.clp:11: não dá para salvar um Tree dentro dele mesmo
 error: erros/src/server/Salvar.clp:12: só um def pode ser salvo, não number: escreva o def entre < >
 error: erros/src/server/Sobra.clp: @roblox.task não é um serviço: Task já pode ser usado sem link
