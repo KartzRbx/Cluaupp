@@ -80,7 +80,7 @@ O que mudou em relação ao Luau:
 ## 5. Quando algo dá errado
 
 ```
-cluaupp check src            os erros, sem gerar nada
+cluaupp check                os erros, sem gerar nada
 cluaupp emit src/server/Lava.clp    o Luau de um arquivo
 cluaupp trace "ServerScriptService.Server.Lava:21: attempt to index nil"
 ```

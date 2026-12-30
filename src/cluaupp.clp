@@ -34,7 +34,7 @@ void Usage() {
     post("  build [pasta] [--checked]           gera o Luau do jogo, para o Rojo")
     post("  serve [pasta]                       build, rojo serve, e de novo a cada arquivo salvo")
     post("  trace <erro | arquivo | -> [pasta]  troca as linhas do Luau pelas do .clp")
-    post("  check <arquivo ou pasta>            confere o código com as regras do Roblox")
+    post("  check [arquivo ou pasta]            confere o código com as regras do Roblox")
     post("  emit <arquivo> [-o saida.luau]      mostra o Luau de um arquivo")
     post("       [--checked]                    com índices e chaves conferidos")
     post("  api [dump.json]                     baixa a lista de classes da Roblox")
@@ -366,7 +366,7 @@ string command = ""
 if (len(given) > 0) {
     command = given[0]
 }
-if ((command == "check" or command == "emit" or command == "init" or command == "trace") and len(given) < 2) {
+if ((command == "emit" or command == "init" or command == "trace") and len(given) < 2) {
     post("cluaupp " .: command .: ": falta dizer o quê")
     Process.exit(1)
 }
@@ -379,7 +379,7 @@ match (command) {
     "build" => Build(given)
     "serve" => Serve(given)
     "trace" => ShowTrace(given)
-    "check" => Check(given[1])
+    "check" => Check(len(given) > 1 ? given[1] : ".")
     "emit" => EmitFile(given)
     "api" => UpdateApi(given)
     "", "help", "--help" => Usage()

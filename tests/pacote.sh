@@ -24,6 +24,7 @@ unset CLPP_STD CLUAUPP_HOME
 "$cluaupp" init jogo
 "$cluaupp" build jogo
 "$cluaupp" check jogo/src
+(cd jogo && "$cluaupp" check)
 test -f jogo/out/server/Main.server.luau
 if "$cluaupp" check nada.clp; then
     echo "um arquivo que não existe devia dar erro"
