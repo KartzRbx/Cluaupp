@@ -203,7 +203,7 @@ def main():
         """Gera um projeto inteiro e monta com o Rojo."""
         base = os.path.join(work, "projetos-" + name)
         shutil.rmtree(base, ignore_errors=True)
-        os.makedirs(base)
+        os.makedirs(base, exist_ok=True)
         cluaupp = [vm, command]
         env = env_examples if name in examples else env_mini
         if name in examples:
@@ -395,6 +395,13 @@ def main():
         return (name, "LINT", "\n".join(notes)) if notes else (name, "ok", "")
 
     def one(case):
+        # Uma falha do proprio teste (um arquivo que falta) nao para os outros.
+        try:
+            return run_case(case)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return case[0], "ERRO", str(e)
+
+    def run_case(case):
         if case[2] == "project":
             return project(*case[:2])
         if case[2] == "folder":

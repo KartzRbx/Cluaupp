@@ -345,6 +345,7 @@ do Studio entende e estreita o tipo dentro de cada `if`.
 | `find(a, v)` | `(table.find(a, v) or 0) - 1` | *(medido)* a CL++ devolve o índice ou `-1` |
 | `find(d, k)` (dicionário) | `d[k] ~= nil` | devolve `bool` |
 | `sort(a)` | `table.sort(a)` | |
+| `sort(a, func(T x, T y) -> bool { ... })` | `Clpp.sortBy(a, function(x, y) ... end)` | a função diz se `x` vem antes de `y`; quem empata continua na ordem em que estava, o que o `table.sort` não garante |
 | `freeze(x)`, `unfreeze`, `isfreeze` | `table.freeze(x)`, `table.clone(x)`, `table.isfrozen(x)` | |
 | `d[k]` (leitura) | `d[k]`; no build de depuração `Clpp.get(d, k)` | ver abaixo |
 

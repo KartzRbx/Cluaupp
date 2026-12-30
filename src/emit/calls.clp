@@ -544,11 +544,14 @@ export abstract def Calls:Expressions.Expressions {
         Writer.Ex first = values[0]
         string type = Types.Strip(first.Type)
         string base = Types.Base(type)
+        if (name == "sort" and len(values) > 1) {
+            return @SortBy(node, type, values)
+        }
         if (name == "sort" and base == "array") {
             string held = Types.Arg(type, 0)
             bool ordered = Types.IsNumeric(held) or find(array<string>("", "any", "string"), held) >= 0 or not (Types.IsBuiltIn(Types.Base(held)) or Text.contains(held, "$"))
             if (not ordered and @Member(held, "__lt").Kind == "") {
-                string help = @DefOf(held) != null ? ": falta o operator < em " .: @Shown(held) : ""
+                string help = @DefOf(held) != null ? ": falta o operator < em " .: @Shown(held) .: ", ou diga quem vem primeiro: sort(lista, func(" .: @Shown(held) .: " a, " .: @Shown(held) .: " b) -> bool { ... })" : ""
                 @Error(node, "sort põe em ordem números e textos, não " .: @Shown(held) .: help)
             }
         }
@@ -653,6 +656,22 @@ export abstract def Calls:Expressions.Expressions {
             _ => {}
         }
         return @Make("nil", Writer.P_LITERAL, "")
+    }
+
+    << `sort(lista, func(T a, T b) -> bool { ... })`. O table.sort do Luau troca de
+    << lugar quem empata e dá erro com `>=`; o Clpp.sortBy faz como a CL++.
+    Writer.Ex SortBy(Ast.Node node, string type, array<Writer.Ex> values) {
+        string held = Types.Arg(type, 0)
+        if (len(values) > 2) {
+            @Error(node, "sort recebe a lista e uma função, veio " .: len(values) .: " valores")
+        } else if (type != "" and type != "any" and Types.Base(type) != "array") {
+            @Error(node, "sort precisa de uma lista, não " .: @Shown(type))
+        } else if (@PackKind(type) == "optional") {
+            @Error(node, "sort não funciona com uma lista que pode ter null")
+        } else if (values[1].Type != "" and values[1].Type != "any" and Types.Base(Types.Strip(values[1].Type)) != "func") {
+            @Error(node, "sort precisa de uma função que diz quem vem primeiro: func(" .: @Shown(held) .: " a, " .: @Shown(held) .: " b) -> bool { ... }")
+        }
+        return @Make(@Runtime("sortBy") .: "(" .: @Join(values) .: ")", Writer.P_PREFIX, "void")
     }
 
     << push, pop, len... sobre um array que mora num buffer.

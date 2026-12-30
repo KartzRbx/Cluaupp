@@ -978,6 +978,47 @@ function Clpp.sort<T>(list: List<T>)
 	end
 end
 
+-- Em ordem por uma função que diz se `a` vem antes de `b`. Quem empata continua
+-- na ordem em que estava, e uma função que se contradiz não dá erro.
+@native
+function Clpp.sortBy<T>(list: List<T>, before: (a: T, b: T) -> boolean)
+	const target: any = list
+	const packed = isPacked(target)
+	if packed then
+		checkWritable(target)
+	end
+	const total = if packed then target.count else #target
+	local from: { T } = if packed then toTable(target) else table.clone(target)
+	local to: { T } = table.create(total)
+	local width = 1
+	while width < total do
+		for first = 1, total, width * 2 do
+			const middle = math.min(first + width, total + 1)
+			const last = math.min(first + width * 2, total + 1)
+			local left, right = first, middle
+			for at = first, last - 1 do
+				if left < middle and (right >= last or not before(from[right], from[left])) then
+					to[at] = from[left]
+					left += 1
+				else
+					to[at] = from[right]
+					right += 1
+				end
+			end
+		end
+		from, to = to, from
+		width *= 2
+	end
+	if not packed then
+		table.move(from, 1, total, 1, target)
+		return
+	end
+	const data, size, writeItem = target.data, target.layout.size, target.layout.write
+	for at, item in from do
+		writeItem(data, (at - 1) * size, item)
+	end
+end
+
 function Clpp.get<K, V>(map: { [K]: V }, key: K): V
 	const value = map[key]
 	if value == nil then

@@ -104,7 +104,7 @@ outro. Quando não precisa dele, não tem o `require`.
 | Números | `idiv`, `imod`, `whole`, `u8`..`f16` (dão a volta) | `/` e `%` por um divisor que pode ser 0, `u8 x = ...` |
 | Texto | `text`, `float`, `char`, `sub`, `lower`, `upper`, ... | `.:`, `post`, `s[i]`, `@clpp.text` |
 | Tipos | `isDef`, `isEnum`, `isArray`, `same` | `:is<T>`, `catch` com tipo, `==` de enums com dados |
-| Coleções | `slice`, `range`, `sort`, `remove`, `keys`, ... | `a[1 .. 3]`, `@clpp.table` |
+| Coleções | `slice`, `range`, `sort`, `sortBy`, `remove`, `keys`, ... | `a[1 .. 3]`, `@clpp.table` |
 | Erros | `message`, `fail`, `at`, `get`, `set` | `catch (e)`; os três últimos só com `--checked` |
 
 Do Luau moderno, direto na saída: `if a then b else c`, `` `{x}` ``, `for _, x

@@ -22,6 +22,9 @@ array<Ordenada> certas = {}
 sort(certas)
 array<optional<number>> vagas = { 1, null }
 sort(vagas)                                   << expect: sort põe em ordem números e textos
+sort(linhas, func(Linha a, Linha b) -> bool { return a.Pontos > b.Pontos })
+sort(linhas, 1)                               << expect: sort precisa de uma função que diz quem vem primeiro
+sort(vagas, func(optional<number> a, optional<number> b) -> bool { return a == null })   << expect: sort não funciona com uma lista que pode ter null
 post(Table.sum(vagas))                        << expect: @clpp.table.sum não funciona com uma lista que pode ter null
 post(Table.contains(vagas, null))
 post(Json.stringify(vagas))                   << expect: uma lista com null no meio

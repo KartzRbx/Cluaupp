@@ -28,6 +28,8 @@ O que ele faz:
 - Remotes tipados em `.flare`, com validação e limite de chamadas no servidor.
 - Interface declarativa: `Children = { ... }` e eventos dentro das chaves.
 - `link` em módulos Luau que já existem.
+- `sort(lista, func(T a, T b) -> bool { ... })`: qualquer lista, por qualquer
+  regra. Quem empata não troca de lugar.
 - Libs em CL++: Signal, Janitor e DataServiceV2, com a API do ProfileStore
   ([docs/libs.md](docs/libs.md)), e Promise ([docs/promise.md](docs/promise.md)).
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
