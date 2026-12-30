@@ -67,15 +67,45 @@ bool HasTag(dictionary<string, any> entry, string tag) {
     return false
 }
 
+<< Capacidades que um script do jogo não tem: o dump diz Security None, mas usar
+<< o membro dá "lacking capability PluginOrOpenCloud".
+const array<string> CLOSED = { "InternalTest", "PluginOrOpenCloud" }
+
+<< `side` é "Read" ou "Write". O dump escreve uma lista, ou uma para cada lado.
+bool IsGated(dictionary<string, any> member, string side) {
+    if (not find(member, "Capabilities")) {
+        return false
+    }
+    any needed = member["Capabilities"]
+    if (not needed:is<array>) {
+        if (not find(needed, side)) {
+            return false
+        }
+        needed = needed[side]
+    }
+    for (string name in needed) {
+        if (find(CLOSED, name) >= 0) {
+            return true
+        }
+    }
+    return false
+}
+
+<< Um script do jogo enxerga o membro?
+bool IsUsable(dictionary<string, any> member) {
+    string name = member["Name"]
+    return IsOpen(member["Security"]) and not IsGated(member, "Read") and not HasTag(member, "NotScriptable") and not Text.contains(name, " ")
+}
+
 string MemberLine(dictionary<string, any> member) {
     string name = member["Name"]
     string kind = member["MemberType"]
-    if (not IsOpen(member["Security"]) or HasTag(member, "NotScriptable") or Text.contains(name, " ")) {
+    if (not IsUsable(member)) {
         return ""
     }
     if (kind == "Property") {
         string mark = "p "
-        if (HasTag(member, "ReadOnly") or member["Security"]["Write"] != "None") {
+        if (HasTag(member, "ReadOnly") or member["Security"]["Write"] != "None" or IsGated(member, "Write")) {
             mark = "r "
         }
         return mark .: name .: " " .: TypeName(member["ValueType"])

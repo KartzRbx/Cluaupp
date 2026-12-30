@@ -22,6 +22,13 @@
  {"MemberType": "Function", "Name": "GetPropertyChangedSignal", "Security": "None", "Parameters": [{"Name": "property", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptSignal"}},
  {"MemberType": "Function", "Name": "IsDescendantOf", "Security": "None", "Parameters": [{"Name": "ancestor", "Type": {"Category": "Class", "Name": "Instance"}}], "ReturnType": {"Category": "Primitive", "Name": "bool"}}]},
 {"Name": "BasePart", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Property", "Name": "Velocity", "Security": {"Read": "None", "Write": "None"}, "Tags": ["Deprecated", {"PreferredDescriptorName": "AssemblyLinearVelocity", "ThreadSafety": "Unsafe"}], "ValueType": {"Category": "DataType", "Name": "Vector3"}},
+ {"MemberType": "Property", "Name": "AssemblyLinearVelocity", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
+ {"MemberType": "Property", "Name": "CollisionGroup", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "string"}},
+ {"MemberType": "Property", "Name": "Friction", "Security": {"Read": "None", "Write": "None"}, "Tags": ["Deprecated"], "ValueType": {"Category": "Primitive", "Name": "float"}},
+ {"MemberType": "Property", "Name": "CustomPhysicalProperties", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "PhysicalProperties"}},
+ {"MemberType": "Event", "Name": "StoppedTouching", "Security": "None", "Tags": ["Deprecated", {"PreferredDescriptorName": "TouchEnded", "ThreadSafety": "Unsafe"}], "Parameters": [{"Name": "otherPart", "Type": {"Category": "Class", "Name": "BasePart"}}]},
+ {"MemberType": "Event", "Name": "TouchEnded", "Security": "None", "Parameters": [{"Name": "otherPart", "Type": {"Category": "Class", "Name": "BasePart"}}]},
  {"MemberType": "Property", "Name": "Anchored", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
  {"MemberType": "Property", "Name": "Size", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
  {"MemberType": "Property", "Name": "Position", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Vector3"}},
@@ -32,9 +39,15 @@
  {"MemberType": "Property", "Name": "Color", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "DataType", "Name": "Color3"}}]},
 {"Name": "Part", "Superclass": "BasePart", "Members": []},
 {"Name": "Model", "Superclass": "Instance", "Members": [
+ {"MemberType": "Function", "Name": "GetModelCFrame", "Security": "None", "Tags": ["Deprecated", {"PreferredDescriptorName": "GetPrimaryPartCFrame", "ThreadSafety": "Unsafe"}], "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "CFrame"}},
+ {"MemberType": "Function", "Name": "GetPrimaryPartCFrame", "Security": "None", "Tags": ["Deprecated", {"PreferredDescriptorName": "GetPivot", "ThreadSafety": "Unsafe"}], "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "CFrame"}},
+ {"MemberType": "Function", "Name": "BreakJoints", "Security": "None", "Tags": ["Deprecated"], "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Function", "Name": "GetPivot", "Security": "None", "Parameters": [], "ReturnType": {"Category": "DataType", "Name": "CFrame"}},
  {"MemberType": "Property", "Name": "PrimaryPart", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Class", "Name": "BasePart"}}]},
 {"Name": "Workspace", "Superclass": "Model", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Property", "Name": "StreamingEnabled", "Security": {"Read": "None", "Write": "None"}, "Capabilities": {"Read": ["Basic"], "Write": ["PluginOrOpenCloud"]}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Property", "Name": "LuauTypeCheckMode", "Security": {"Read": "None", "Write": "None"}, "Capabilities": {"Read": ["PluginOrOpenCloud"], "Write": ["PluginOrOpenCloud"]}, "ValueType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Property", "Name": "Gravity", "Security": {"Read": "None", "Write": "None"}, "Capabilities": {"Read": ["Basic"], "Write": ["Physics"]}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Function", "Name": "Raycast", "Security": "None", "Parameters": [{"Name": "origin", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "direction", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "params", "Type": {"Category": "DataType", "Name": "RaycastParams"}}], "ReturnType": {"Category": "DataType", "Name": "RaycastResult?"}},
  {"MemberType": "Function", "Name": "GetPartBoundsInRadius", "Security": "None", "Parameters": [{"Name": "position", "Type": {"Category": "DataType", "Name": "Vector3"}}, {"Name": "radius", "Type": {"Category": "Primitive", "Name": "float"}}], "ReturnType": {"Category": "DataType", "Name": "Instances"}}]},
 {"Name": "DataModel", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
@@ -54,6 +67,9 @@
 {"Name": "HttpService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Function", "Name": "GenerateGUID", "Security": "None", "Parameters": [{"Name": "wrapInCurlyBraces", "Default": "true", "Type": {"Category": "Primitive", "Name": "bool"}}], "ReturnType": {"Category": "Primitive", "Name": "string"}}]},
 {"Name": "RemoteEvent", "Superclass": "Instance", "Members": [
+ {"MemberType": "Function", "Name": "FireAllClients", "Security": "None", "Parameters": [{"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Function", "Name": "FireServer", "Security": "None", "Parameters": [{"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
+ {"MemberType": "Event", "Name": "OnClientEvent", "Security": "None", "Parameters": [{"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}]},
  {"MemberType": "Event", "Name": "OnServerEvent", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}, {"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}]},
  {"MemberType": "Function", "Name": "FireClient", "Security": "None", "Parameters": [{"Name": "player", "Type": {"Category": "Class", "Name": "Player"}}, {"Name": "arguments", "Type": {"Category": "Group", "Name": "Tuple"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
 {"Name": "Tween", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
@@ -61,6 +77,7 @@
 {"Name": "TweenService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Function", "Name": "Create", "Security": "None", "Parameters": [{"Name": "instance", "Type": {"Category": "Class", "Name": "Instance"}}, {"Name": "tweenInfo", "Type": {"Category": "DataType", "Name": "TweenInfo"}}, {"Name": "propertyTable", "Type": {"Category": "Group", "Name": "Dictionary"}}], "ReturnType": {"Category": "Class", "Name": "Tween"}}]},
 {"Name": "Humanoid", "Superclass": "Instance", "Members": [
+ {"MemberType": "Function", "Name": "LoadAnimation", "Security": "None", "Tags": ["Deprecated"], "Parameters": [{"Name": "animation", "Type": {"Category": "Class", "Name": "Animation"}}], "ReturnType": {"Category": "Class", "Name": "AnimationTrack"}},
  {"MemberType": "Property", "Name": "Health", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "MaxHealth", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
  {"MemberType": "Property", "Name": "WalkSpeed", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}},
@@ -109,6 +126,18 @@
  {"MemberType": "Property", "Name": "DestroyJointRadiusPercent", "Security": {"Read": "None", "Write": "None"}, "ValueType": {"Category": "Primitive", "Name": "float"}}]},
 {"Name": "UserInputService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
  {"MemberType": "Event", "Name": "InputBegan", "Security": "None", "Parameters": [{"Name": "input", "Type": {"Category": "Class", "Name": "InputObject"}}, {"Name": "gameProcessedEvent", "Type": {"Category": "Primitive", "Name": "bool"}}]}]},
+{"Name": "Animation", "Superclass": "Instance", "Members": []},
+{"Name": "AnimationTrack", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
+ {"MemberType": "Function", "Name": "GetMarkerReachedSignal", "Security": "None", "Parameters": [{"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptSignal"}}]},
+{"Name": "Animator", "Superclass": "Instance", "Members": [
+ {"MemberType": "Function", "Name": "LoadAnimation", "Security": "None", "Parameters": [{"Name": "animation", "Type": {"Category": "Class", "Name": "Animation"}}], "ReturnType": {"Category": "Class", "Name": "AnimationTrack"}}]},
+{"Name": "BodyVelocity", "Superclass": "Instance", "Tags": ["Deprecated", {"PreferredDescriptorName": "LinearVelocity", "ThreadSafety": "Unknown"}], "Members": []},
+{"Name": "LinearVelocity", "Superclass": "Instance", "Members": []},
+{"Name": "FloorWire", "Superclass": "Instance", "Tags": ["Deprecated"], "Members": []},
+{"Name": "PhysicsService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "SetPartCollisionGroup", "Security": "None", "Tags": ["Deprecated", {"PreferredDescriptorName": "CollisionGroup", "ThreadSafety": "Unsafe"}], "Parameters": [{"Name": "part", "Type": {"Category": "Class", "Name": "BasePart"}}, {"Name": "name", "Type": {"Category": "Primitive", "Name": "string"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}}]},
+{"Name": "PointsService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service", "Deprecated"], "Members": []},
+{"Name": "ServerStorage", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": []},
 {"Name": "Pages", "Superclass": "Instance", "Tags": ["NotCreatable"], "Members": [
  {"MemberType": "Property", "Name": "IsFinished", "Security": {"Read": "None", "Write": "None"}, "Tags": ["ReadOnly"], "ValueType": {"Category": "Primitive", "Name": "bool"}},
  {"MemberType": "Function", "Name": "AdvanceToNextPageAsync", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "null"}},
@@ -118,6 +147,9 @@
  {"MemberType": "Function", "Name": "PublishAsync", "Security": "None", "Parameters": [{"Name": "topic", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "message", "Type": {"Category": "Group", "Name": "Variant"}}], "ReturnType": {"Category": "Primitive", "Name": "null"}},
  {"MemberType": "Function", "Name": "SubscribeAsync", "Security": "None", "Parameters": [{"Name": "topic", "Type": {"Category": "Primitive", "Name": "string"}}, {"Name": "callback", "Type": {"Category": "Group", "Name": "Function"}}], "ReturnType": {"Category": "DataType", "Name": "RBXScriptConnection"}}]},
 {"Name": "RunService", "Superclass": "Instance", "Tags": ["NotCreatable", "Service"], "Members": [
+ {"MemberType": "Function", "Name": "IsEdit", "Security": "None", "Capabilities": ["PluginOrOpenCloud"], "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "bool"}},
+ {"MemberType": "Event", "Name": "Heartbeat", "Security": "None", "Parameters": [{"Name": "deltaTime", "Type": {"Category": "Primitive", "Name": "double"}}]},
+ {"MemberType": "Event", "Name": "RenderStepped", "Security": "None", "Parameters": [{"Name": "deltaTime", "Type": {"Category": "Primitive", "Name": "double"}}]},
  {"MemberType": "Function", "Name": "IsStudio", "Security": "None", "Parameters": [], "ReturnType": {"Category": "Primitive", "Name": "bool"}}]}], "Enums": [
 {"Name": "EasingStyle", "Items": [{"Name": "Linear", "Value": 0}, {"Name": "Quad", "Value": 3}]},
 {"Name": "Material", "Items": [{"Name": "Plastic", "Value": 256}, {"Name": "Neon", "Value": 288}]},

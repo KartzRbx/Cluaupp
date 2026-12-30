@@ -36,5 +36,7 @@ O que ele faz:
   lista, `return` e mensagem de um `.flare`.
 - `enum class` sem dados como chave de um `dictionary` salvo no DataServiceV2.
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
+- Erro ao mudar com `++` uma propriedade só de leitura, e as que só o Studio
+  muda, como `Workspace.StreamingEnabled`.
 - `trace`: um erro do Output do Roblox vira a linha do `.clp`.
 - Autocomplete e erros da Roblox na extensão CL++ do VS Code.

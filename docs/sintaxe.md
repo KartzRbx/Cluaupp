@@ -571,6 +571,12 @@ Proposto (S8): nos lugares em que o tipo da função já é conhecido, como no
 `part.Touched.Connect(func(hit) { })`, com `hit` sendo `BasePart`. É uma
 mudança na CL++ (repositório CLpp), útil fora do Roblox também.
 
+### O que existe mas não serve
+
+| Situação | O que o `check` diz |
+| --- | --- |
+| propriedade que um script não muda (só leitura, ou só pelo Studio) | erro: `Workspace.StreamingEnabled não pode ser mudado` |
+
 ## 17. Esperar e rodar em paralelo
 
 | Luau | CL++ |

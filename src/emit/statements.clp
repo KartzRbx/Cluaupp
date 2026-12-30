@@ -826,6 +826,7 @@ export abstract def Statements:Objects.Objects {
     }
 
     string StepCode(Ast.Node node) {
+        @CheckChanged(node.Children[0])
         string sign = "+="
         if (node.Name == "--") {
             sign = "-="
@@ -851,15 +852,20 @@ export abstract def Statements:Objects.Objects {
         return @Expression(place, "").Code
     }
 
-    void Assign(Ast.Node node) {
-        Ast.Node place = node.Children[0]
-        string type = @TypeOf(place)
+    << `part.Mass = 1` e `part.Mass++`: a Roblox deixa?
+    void CheckChanged(Ast.Node place) {
         if (place.Kind == Ast.NodeKind::MemberExpression and place.Name != "[]") {
             string owner = @TypeOf(place.Children[0])
             if (@RobloxName(owner) != "") {
                 @CheckWritable(place, owner)
             }
         }
+    }
+
+    void Assign(Ast.Node node) {
+        Ast.Node place = node.Children[0]
+        string type = @TypeOf(place)
+        @CheckChanged(place)
         if (place.Kind == Ast.NodeKind::IdentifierExpression and find(@Unit.Globals, place.Name) and not @IsLocal(place.Name)) {
             type = @GlobalType(@Unit, place.Name)
         }
