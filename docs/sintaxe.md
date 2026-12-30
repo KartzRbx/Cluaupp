@@ -192,6 +192,40 @@ o gerador já faz a conta: `0 .. 5` vira `for i = 0, 4 do`.
 | `!deprecated("motivo")` | `@deprecated` na função |
 | `!test` / `void TestX()` | não vai para o build; roda no `cluaupp test` |
 
+Uma lambda que muda uma variável da função onde nasceu muda só a cópia dela. O
+`check`, o `build` e o `serve` avisam quando alguém de fora conta com a mudança:
+
+```clpp
+void Slider(TextButton knob) {
+    bool isHeld = false
+    knob.MouseButton1Down.Connect(func() {
+        isHeld = true          << warning: 'isHeld' muda só dentro desta lambda
+    })
+    UserInputService.InputChanged.Connect(func(InputObject input) {
+        if (isHeld) { }        << continua false
+    })
+}
+```
+
+O que se divide fica num campo de um def, que todas veem. Uma variável do
+arquivo, fora de qualquer função ou bloco, também não é copiada:
+
+```clpp
+def Drag {
+    bool IsHeld = false
+}
+
+void Slider(TextButton knob) {
+    Drag drag = {}
+    knob.MouseButton1Down.Connect(func() {
+        drag.IsHeld = true
+    })
+    UserInputService.InputChanged.Connect(func(InputObject input) {
+        if (drag.IsHeld) { }   << true depois do clique
+    })
+}
+```
+
 Os nomes ficam como foram escritos: `Add` continua `Add`. Nome que é palavra
 do Luau (`end`, `local`, `then`, `elseif`, `repeat`, `until`, `function`,
 `nil`) ganha `_` no fim.

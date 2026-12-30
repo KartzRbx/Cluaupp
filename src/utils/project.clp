@@ -13,6 +13,7 @@ link "../cli/files.clp" as Files
 link "../clpp/frontend.clp" as Frontend
 link "../emit/emitter.clp" as Emitter
 link "../emit/writer.clp" as Writer
+link "../target/captures.clp" as Captures
 link "../target/rules.clp" as Rules
 link "./rojo.clp" as Rojo
 link "../target/trace.clp" as Trace
@@ -37,6 +38,7 @@ export def Game {
     << Id do arquivo -> o Luau.
     dictionary<number, string> Code
     array<string> Errors
+    array<string> Warnings
     << O mapa de cada arquivo, para o `cluaupp trace`.
     array<Trace.File> Maps
     number Count
@@ -44,6 +46,7 @@ export def Game {
 
 export def Result {
     array<string> Errors
+    array<string> Warnings
     number Written
     number Removed
     number Total
@@ -186,6 +189,9 @@ void Circles(Game game, Frontend.Unit unit, dictionary<number, number> state, ar
 
 void Translate(Game game, Rojo.Spot runtime, Api.Model api, bool isChecked) {
     for (Frontend.Unit unit in game.Program.Units) {
+        for (string warning in Captures.Check(unit)) {
+            push(game.Warnings, warning)
+        }
         for (string error in Rules.Check(unit, api)) {
             push(game.Errors, error)
         }
@@ -331,7 +337,7 @@ bool IsOurs(Game game, string file, string mark) {
 << Grava o jogo. Com erro, não toca em nada.
 export Result Build(string folder, string runtimes, Api.Model api, bool isChecked) {
     Game game = Open(folder, api, isChecked)
-    Result result = Result { Errors = game.Errors, Total = game.Count }
+    Result result = Result { Errors = game.Errors, Warnings = game.Warnings, Total = game.Count }
     if (len(game.Errors) > 0) {
         return result
     }

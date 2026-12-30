@@ -30,5 +30,6 @@ O que ele faz:
 - `link` em módulos Luau que já existem.
 - Libs em CL++: Signal, Janitor e DataServiceV2, com a API do ProfileStore
   ([docs/libs.md](docs/libs.md)), e Promise ([docs/promise.md](docs/promise.md)).
+- Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
 - `trace`: um erro do Output do Roblox vira a linha do `.clp`.
 - Autocomplete e erros da Roblox na extensão CL++ do VS Code.

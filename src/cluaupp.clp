@@ -18,6 +18,7 @@ link "./cli/files.clp" as Files
 link "./clpp/frontend.clp" as Frontend
 link "./emit/emitter.clp" as Emitter
 link "./emit/writer.clp" as Writer
+link "./target/captures.clp" as Captures
 link "./target/rules.clp" as Rules
 link "./target/trace.clp" as Trace
 link "./cli/init.clp" as Init
@@ -113,6 +114,13 @@ array<string> Problems(Frontend.Program program, Api.Model api) {
     return errors
 }
 
+<< Não param nada: o jogo roda, mas provavelmente não como quem escreveu queria.
+void Warn(array<string> warnings) {
+    for (string warning in warnings) {
+        post("warning: " .: warning)
+    }
+}
+
 void Fail(array<string> errors) {
     for (string error in errors) {
         post("error: " .: error)
@@ -142,6 +150,7 @@ void Build(array<string> given) {
     ShareApi(folder)
     ShareLibs(folder)
     Project.Result result = Project.Build(folder, Home() .: "runtime", LoadApi(), isChecked)
+    Warn(result.Warnings)
     if (len(result.Errors) > 0) {
         Fail(result.Errors)
     }
@@ -152,6 +161,7 @@ void Build(array<string> given) {
 void Rebuild(string folder, Api.Model api) {
     try {
         Project.Result result = Project.Build(folder, Home() .: "runtime", api, false)
+        Warn(result.Warnings)
         for (string error in result.Errors) {
             post("error: " .: error)
         }
@@ -257,6 +267,7 @@ void Check(string path) {
         ShareApi(path)
         ShareLibs(path)
         Project.Game game = Project.Open(path, LoadApi(), false)
+        Warn(game.Warnings)
         if (len(game.Errors) > 0) {
             Fail(game.Errors)
         }
@@ -275,7 +286,16 @@ void Check(string path) {
     dictionary<string, bool> seen = {}
     number total = 0
     for (string file in files) {
-        for (string error in Problems(Frontend.Load(file), api)) {
+        Frontend.Program program = Frontend.Load(file)
+        for (Frontend.Unit unit in program.Units) {
+            for (string warning in Captures.Check(unit)) {
+                if (not find(seen, warning)) {
+                    seen[warning] = true
+                    post("warning: " .: warning)
+                }
+            }
+        }
+        for (string error in Problems(program, api)) {
             << O mesmo arquivo pode ser ligado por vários.
             if (not find(seen, error)) {
                 seen[error] = true

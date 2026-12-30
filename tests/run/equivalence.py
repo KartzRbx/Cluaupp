@@ -136,28 +136,31 @@ def main():
     analyze = [lsp, "analyze", "--platform=roblox", "--definitions:@roblox=" + types]
 
     checks = os.path.join(os.path.dirname(HERE), "check")
-    for path in sorted(glob.glob(os.path.join(checks, "*.fail.*"))):
-        name = os.path.basename(path).split(".fail.")[0]
+    for path in sorted(glob.glob(os.path.join(checks, "*.fail.*")) + glob.glob(os.path.join(checks, "*.warn.*"))):
+        name = re.split(r"\.(?:fail|warn)\.", os.path.basename(path))[0]
         if not a.names or name in a.names:
             cases.append((name, path, "check"))
 
     def check(name, path):
         want = {}
         for at, line in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
-            if "<< expect: " in line:
-                want[at] = line.split("<< expect: ")[1].strip()
+            for mark, level in (("<< expect: ", "error: "), ("<< warn: ", "warning: ")):
+                if mark in line:
+                    want[at] = (level, line.split(mark)[1].strip())
         code, out, err = run([vm, command, "check", os.path.basename(path)], cwd=checks, env=env)
-        got = [l for l in out.replace("\r", "").split("\n") if l.startswith("error: ")]
+        got = [l for l in out.replace("\r", "").split("\n") if l.startswith(("error: ", "warning: "))]
         notes = []
         for line in got:
             part = line.split(":", 3)
             at = int(part[2]) if len(part) > 3 and part[2].isdigit() else 0
-            if at not in want or want[at] not in line:
+            if at not in want or not line.startswith(want[at][0]) or want[at][1] not in line:
                 notes.append("a mais: " + line)
             else:
                 del want[at]
-        notes += [f"faltou na linha {at}: {text}" for at, text in want.items()]
-        if code == 0:
+        notes += [f"faltou na linha {at}: {text}" for at, (_, text) in want.items()]
+        if ".warn." in path and code:
+            notes.append("um aviso não é erro")
+        elif ".warn." not in path and code == 0:
             notes.append("devia sair com erro")
         return (name, "CHECK", "\n".join(notes) + err) if notes else (name, "ok", "")
 
