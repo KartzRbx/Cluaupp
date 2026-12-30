@@ -729,10 +729,17 @@ export abstract def Expressions:Splits.Splits {
 
     << A função de um Connect: pode receber menos do que o evento entrega, nunca
     << mais, e cada parâmetro precisa aceitar o que chega.
-    void CheckHandler(Ast.Node node, string event, array<string> sent, string handler) {
+    void CheckHandler(Ast.Node node, string event, array<string> given, string handler) {
         if (Types.Base(handler) != "func" or handler == "func") {
             return
         }
+        << Args lê `signal<>` como um valor sem tipo.
+        array<string> sent = len(given) == 1 and given[0] == "" ? {} : given
+        array<string> names = {}
+        for (string type in sent) {
+            push(names, type == "any" ? "any..." : @Shown(type))
+        }
+        string right = ": o evento chama func(" .: Text.join(names, ", ") .: ")"
         array<string> takes = {}
         array<string> parts = Types.Args(handler)
         for (string part in parts[0 .. len(parts) - 1]) {
@@ -743,13 +750,13 @@ export abstract def Expressions:Splits.Splits {
         << `any` no fim: os valores que o outro lado mandou, quantos forem.
         bool open = len(sent) > 0 and sent[len(sent) - 1] == "any"
         if (len(takes) > len(sent) and not open) {
-            @Error(node, event .: " entrega " .: len(sent) .: " valor(es), mas a função recebe " .: len(takes))
+            @Error(node, event .: " entrega " .: len(sent) .: " valor(es), mas a função recebe " .: len(takes) .: right)
             return
         }
         number i = 0
         while (i < len(takes) and i < len(sent)) {
             if (not @Matches(Types.Strip(takes[i]), Types.Strip(sent[i]))) {
-                @Error(node, event .: ": o valor " .: (i + 1) .: " é " .: @Shown(sent[i]) .: ", mas a função recebe " .: @Given(takes[i]))
+                @Error(node, event .: ": o valor " .: (i + 1) .: " é " .: @Shown(sent[i]) .: ", mas a função recebe " .: @Given(takes[i]) .: right)
             }
             i += 1
         }

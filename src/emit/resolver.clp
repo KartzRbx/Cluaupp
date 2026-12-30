@@ -189,8 +189,7 @@ export abstract def Resolver:Writer.Writer {
         }
         if (member.Type == "RBXScriptSignal") {
             << part.GetPropertyChangedSignal("Position"): um evento como os outros.
-            string given = Text.startsWith(name, "GetInstance") ? "rbx$Instance" : ""
-            return Writer.Found { Kind = "method", Type = "signal<" .: given .: ">", Params = @ApiTypes(member.Params) }
+            return Writer.Found { Kind = "method", Type = "signal<" .: @SignalSends(name) .: ">", Params = @ApiTypes(member.Params) }
         }
         string kind = "field"
         if (member.Kind == "method") {
@@ -201,6 +200,17 @@ export abstract def Resolver:Writer.Writer {
             found.Forms = @FormsOf(member)
         }
         return found
+    }
+
+    << O que entrega o evento que um método devolve. O dump não conta: `any`, no
+    << que não se sabe, aceita qualquer função.
+    string SignalSends(string method) {
+        match (method) {
+            "GetPropertyChangedSignal", "GetAttributeChangedSignal" => return ""
+            "GetInstanceAddedSignal", "GetInstanceRemovedSignal" => return "rbx$Instance"
+            "GetMarkerReachedSignal" => return "string"
+            _ => return "any"
+        }
     }
 
     array<string> FormsOf(Api.Member member) {

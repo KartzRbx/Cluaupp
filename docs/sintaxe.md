@@ -571,6 +571,16 @@ Proposto (S8): nos lugares em que o tipo da função já é conhecido, como no
 `part.Touched.Connect(func(hit) { })`, com `hit` sendo `BasePart`. É uma
 mudança na CL++ (repositório CLpp), útil fora do Roblox também.
 
+A função pode receber menos do que o evento entrega, nunca mais, e cada
+parâmetro precisa aceitar o que chega. O erro mostra a forma certa:
+
+```
+error: Porta.clp:8: Touched entrega 1 valor(es), mas a função recebe 2: o evento chama func(BasePart)
+```
+
+O `GetPropertyChangedSignal` e o `GetAttributeChangedSignal` não entregam nada:
+o valor novo se lê na propriedade.
+
 ### O que existe mas não serve
 
 | Situação | O que o `check` diz |
