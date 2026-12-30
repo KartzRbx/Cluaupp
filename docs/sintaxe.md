@@ -330,6 +330,20 @@ local Shape = {
 | `A, B =>` | `if s.kind == "A" or s.kind == "B" then` |
 | `match` sobre número ou texto | `if v == 1 then ... elseif v == 2 then` |
 
+O `match` da CL++ é um comando, não um valor: `string s = match (x) { ... }` não
+existe *(medido)*. Cada caso muda a variável ou, numa função, dá o `return`:
+
+```clpp
+string NameOf(Shape shape) {
+    match (shape) {
+        Shape::Circle(r) => return "círculo de " .: r
+        _ => return "outro"
+    }
+}
+```
+
+Para dois casos, `x == 1 ? "a" : "b"` é um valor.
+
 O formato `{ kind = "..." }` é a "união com tag" do próprio Luau: o checker
 do Studio entende e estreita o tipo dentro de cada `if`.
 

@@ -115,7 +115,7 @@ export string For(string written) {
         return "uma função é func(BasePart hit) { ... }, sem =>"
     }
     if (HasWord(line, "match") and not Text.startsWith(Text.trim(line), "match")) {
-        return "um match não é um valor: mude a variável dentro de cada caso"
+        return "um match não é um valor: escreva o return, ou mude a variável, dentro de cada caso"
     }
     if (HasWord(line, "new")) {
         return "sem new: Vector3(1, 2, 3), ou Part { Name = \"A\" }"
