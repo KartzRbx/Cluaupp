@@ -267,7 +267,17 @@ export abstract def Buffers:Resolver.Resolver {
         if (value.Type == "string") {
             return value
         }
+        if (value.Text != "") {
+            number prec = Text.startsWith(value.Text, "if ") ? Writer.P_IF : Writer.P_PREFIX
+            if (joined or Text.startsWith(value.Text, "Clpp.")) {
+                return @Make(value.Text, prec, "string")
+            }
+            return @Make("tostring(" .: value.Text .: ")", Writer.P_PREFIX, "string")
+        }
         if (Types.IsInt(value.Type)) {
+            if (value.HasZeroSign) {
+                value = @Make(@Wrap(value, Writer.P_ADD) .: " + 0", Writer.P_ADD, value.Type)
+            }
             if (joined) {
                 return value
             }

@@ -171,6 +171,19 @@ function Clpp.float(value: number?, size: string?): string
 	return text
 end
 
+-- O texto de um Math.min, max ou clamp com number e float misturados: a resposta
+-- é do tipo de quem ganhou (`kinds`: "nf" quando `a` é number e `b` é float).
+function Clpp.chosen(name: string, kinds: string, a: number, b: number, c: number?): string
+	local value, place = a, 1
+	if c then
+		value = math.clamp(a, b, c)
+		place = if a < b then 2 elseif a > c then 3 else 1
+	elseif (a <= b) ~= (name == "min") then
+		value, place = b, 2
+	end
+	return if string.sub(kinds, place, place) == "f" then Clpp.float(value) else plain(value + 0)
+end
+
 -- Os arrays compactos; os campos deles estão na seção Packed.
 const Packed: any = {}
 
@@ -206,7 +219,8 @@ const function write(value: any, shape: Shape, nested: boolean, above: { [any]: 
 	elseif kind == "string" then
 		return if nested then `"{string.gsub(value, '[\\"\n\r\t]', ESCAPES)}"` else value
 	elseif kind == "number" then
-		return if type(shape) == "string" then Clpp.float(value, shape) else plain(value)
+		-- "+ 0": sem o sinal do zero, que um inteiro da CL++ não tem.
+		return if type(shape) == "string" then Clpp.float(value, shape) else plain(value + 0)
 	elseif kind == "function" then
 		return "function"
 	elseif kind ~= "table" then

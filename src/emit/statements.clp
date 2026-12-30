@@ -471,9 +471,11 @@ export abstract def Statements:Objects.Objects {
         string name = Names.Local(item.Name)
         string type = @Qualify(item.TypeName, @Unit)
         bool positive = false
+        bool signed = false
         if (source.Kind == Ast.NodeKind::BinaryExpression and source.Name == "..") {
-            string from = @Expression(source.Children[0], "number").Code
-            @Line("for " .: name .: " = " .: from .: ", " .: @Shifted(source.Children[1], -1) .: " do")
+            Writer.Ex from = @Expression(source.Children[0], "number")
+            signed = from.HasZeroSign and not find(@Mutated, item.Name)
+            @Line("for " .: name .: " = " .: from.Code .: ", " .: @Shifted(source.Children[1], -1) .: " do")
             type = "number"
             Ast.Node start = source.Children[0]
             positive = (start.Value == "0" or @IsPositiveLiteral(start)) and not find(@Mutated, item.Name)
@@ -567,6 +569,7 @@ export abstract def Statements:Objects.Objects {
         if (positive) {
             @Scopes[len(@Scopes) - 1]["positive:" .: item.Name] = "sim"
         }
+        @MarkZeroSign(item.Name, signed)
         @Loop(node.Children[2])
         @Close()
         @Line("end")
@@ -643,10 +646,18 @@ export abstract def Statements:Objects.Objects {
         }
     }
 
+    << `number x = -a`: quem escrever o `x` tira o sinal do zero.
+    void MarkZeroSign(string name, bool signed) {
+        if (signed and len(@Scopes) > 0) {
+            @Scopes[len(@Scopes) - 1]["zero:" .: name] = "sim"
+        }
+    }
+
     void Variable(Ast.Node node) {
         string type = @Qualify(node.TypeName, @Unit)
         string code = ""
         bool positive = false
+        bool signed = false
         if (@IsNewInstance(node)) {
             string made = @ScopeType(node.Children[0].Children[0])
             @NewInstance(node.Children[0], @Word(node), Names.Local(node.Name), made)
@@ -667,11 +678,13 @@ export abstract def Statements:Objects.Objects {
             code = value.Code
             << Quem nasce sem sinal e nunca muda segue assim.
             positive = value.Positive and Types.IsInt(value.Type) and not find(@Mutated, node.Name)
+            signed = value.HasZeroSign and Types.IsInt(value.Type) and not find(@Mutated, node.Name)
             if (type == "") {
                 type = value.Type
                 << `auto` guarda o tipo, mas não o escreve.
                 @Declare(node.Name, type)
                 @MarkPositive(node.Name, positive)
+                @MarkZeroSign(node.Name, signed)
                 @Line(@Word(node) .: Names.Local(node.Name) .: " = " .: code)
                 return
             }
@@ -680,6 +693,7 @@ export abstract def Statements:Objects.Objects {
         }
         @Declare(node.Name, type)
         @MarkPositive(node.Name, positive)
+        @MarkZeroSign(node.Name, signed)
         string annotated = @Word(node) .: Names.Local(node.Name) .: ": " .: @TypeText(type)
         if (code == "nil" and not node.IsConst) {
             if (not Types.IsOptional(type) and type != "") {

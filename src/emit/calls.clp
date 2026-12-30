@@ -388,7 +388,7 @@ export abstract def Calls:Expressions.Expressions {
         if (module == "text" and name == "format" and len(values) > 0) {
             array<string> codes = {}
             for (Writer.Ex value in values) {
-                if (len(codes) > 0 and Types.IsFloat(value.Type)) {
+                if (len(codes) > 0 and (Types.IsFloat(value.Type) or value.HasZeroSign)) {
                     push(codes, @TextOf(value, false).Code)
                 } else {
                     push(codes, value.Code)
@@ -481,7 +481,8 @@ export abstract def Calls:Expressions.Expressions {
             type = Text.replace(type, "T" .: i, plain)
             i -= 1
         }
-        if (len(values) == 2 and (name == "min" or name == "max") and module == "math" and Types.IsFloat(values[1].Type)) {
+        string kinds = module == "math" and (name == "min" or name == "max" or name == "clamp") ? @MixedKinds(values) : ""
+        if (kinds != "") {
             type = "float"
         }
         if (name == "pow" and Types.IsInt(Types.Strip(values[0].Type)) and Types.IsInt(Types.Strip(values[1].Type))) {
@@ -509,7 +510,51 @@ export abstract def Calls:Expressions.Expressions {
             << Uma função pronta devolve sempre uma tabela, mesmo de i16.
             return @Make(@Packed(type, code), Writer.P_PREFIX, type)
         }
-        return @Make(code, prec, type)
+        Writer.Ex made = @Make(code, prec, type)
+        if (kinds != "" and @IsBroken(values)) {
+            << Math.min(1, 2.5): sem fração, só pode ser o número inteiro.
+            made.Text = code
+        } else if (kinds != "") {
+            made.Text = @Runtime("chosen") .: "(" .: Names.Quote(name) .: ", " .: Names.Quote(kinds) .: ", " .: @Join(values) .: ")"
+        }
+        << O floor do Luau devolve -0 para um -x que é 0.
+        made.HasZeroSign = module == "math" and name == "floor" and values[0].Prec == Writer.P_UNARY
+        if (module == "math" and Types.IsInt(type) and (name == "min" or name == "max" or name == "clamp")) {
+            for (Writer.Ex value in values) {
+                made.HasZeroSign = made.HasZeroSign or value.HasZeroSign
+            }
+        }
+        return made
+    }
+
+    << number e float misturados: "nf" para (1, 2.5). "" quando são todos iguais,
+    << ou quando não se sabe.
+    string MixedKinds(array<Writer.Ex> values) {
+        string kinds = ""
+        for (Writer.Ex value in values) {
+            string type = Types.Strip(value.Type)
+            if (not Types.IsNumeric(type) or type == "f32" or type == "f16") {
+                return ""
+            }
+            kinds = kinds .: (Types.IsInt(type) ? "n" : "f")
+        }
+        return Text.contains(kinds, "n") and Text.contains(kinds, "f") ? kinds : ""
+    }
+
+    << Todos os floats são números com fração, escritos ali?
+    bool IsBroken(array<Writer.Ex> values) {
+        for (Writer.Ex value in values) {
+            if (Types.IsFloat(Types.Strip(value.Type))) {
+                if (not Text.isNumber(value.Code)) {
+                    return false
+                }
+                float written = Text.toNumber(value.Code)
+                if (written % 1.0 == 0.0) {
+                    return false
+                }
+            }
+        }
+        return true
     }
 
     << As funções da linguagem: post, len, push...

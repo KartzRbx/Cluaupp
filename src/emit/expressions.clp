@@ -199,7 +199,10 @@ export abstract def Expressions:Splits.Splits {
                 number prec = @LocalType("literal:" .: name) != "" ? Writer.P_LITERAL : Writer.P_PREFIX
                 return Writer.Ex { Code = code, Prec = prec, Type = type, Positive = @LocalType("positive:" .: name) != "" }
             }
-            return Writer.Ex { Code = Names.Local(name), Prec = Writer.P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) or @LocalType("positive:" .: name) != "" }
+            return Writer.Ex {
+                Code = Names.Local(name), Prec = Writer.P_PREFIX, Type = type, Positive = Types.IsUnsigned(type) or @LocalType("positive:" .: name) != "",
+                HasZeroSign = @LocalType("zero:" .: name) != ""
+            }
         }
         if (find(@Unit.Globals, name) or find(@Unit.Functions, name)) {
             return Writer.Ex { Code = @GlobalName(name), Prec = Writer.P_PREFIX, Type = @NameType(name), Positive = @IsPositiveLiteral(node) }
@@ -972,7 +975,12 @@ export abstract def Expressions:Splits.Splits {
                 } else {
                     @CheckOperand(node, "-", type)
                 }
-                return @Make("-" .: code, Writer.P_UNARY, type)
+                << A CL++ não tem -0 entre os inteiros.
+                bool signed = Types.IsInt(type) and node.Children[0].Value != "0" and not @IsPositiveLiteral(node.Children[0])
+                if (Types.IsInt(type) and node.Children[0].Value == "0") {
+                    return value
+                }
+                return Writer.Ex { Code = "-" .: code, Prec = Writer.P_UNARY, Type = type, HasZeroSign = signed }
             }
             "not", "!" => {
                 return @Make(@Negated(node.Children[0]), @NegatedPrecedence(node.Children[0]), "bool")
@@ -1081,6 +1089,11 @@ export abstract def Expressions:Splits.Splits {
             }
         }
         Writer.Ex value = @Operate(op, left, right, @IsPositiveLiteral(node.Children[1]))
+        if (op == "*" and value.Type == "number") {
+            << 0 * -5 é -0 no Luau. Vezes um número positivo, só se já era.
+            bool positive = @IsPositiveLiteral(node.Children[0]) or @IsPositiveLiteral(node.Children[1]) or (left.Positive and right.Positive)
+            value.HasZeroSign = left.HasZeroSign or right.HasZeroSign or not positive
+        }
         if (op == "%" and value.Type == "number") {
             value.Limit = Math.floor(Math.max(@PositiveLiteral(node.Children[1]) - 1.0, 0.0))
         }
@@ -1137,7 +1150,7 @@ export abstract def Expressions:Splits.Splits {
         if (op == "+" or op == "-") {
             return Writer.Ex {
                 Code = @Wrap(left, Writer.P_ADD) .: " " .: op .: " " .: @Wrap(right, Writer.P_ADD + 1), Prec = Writer.P_ADD, Type = type,
-                Positive = positive
+                Positive = positive, HasZeroSign = left.HasZeroSign and (op == "-" or right.HasZeroSign)
             }
         }
         string written = op
@@ -1221,7 +1234,14 @@ export abstract def Expressions:Splits.Splits {
         } else if (Types.IsInt(yes.Type) and Types.IsFloat(no.Type)) {
             type = "float"
         }
-        return @Make("if " .: test.Code .: " then " .: yes.Code .: " else " .: no.Code, Writer.P_IF, type)
+        Writer.Ex value = @Make("if " .: test.Code .: " then " .: yes.Code .: " else " .: no.Code, Writer.P_IF, type)
+        bool mixed = (Types.IsInt(yes.Type) and Types.IsFloat(no.Type)) or (Types.IsFloat(yes.Type) and Types.IsInt(no.Type))
+        if (mixed or yes.Text != "" or no.Text != "") {
+            << `ok ? 1 : 2.5`: cada lado escrito do jeito dele.
+            value.Text = "if " .: test.Code .: " then " .: @TextOf(yes, true).Code .: " else " .: @TextOf(no, true).Code
+        }
+        value.HasZeroSign = yes.HasZeroSign or no.HasZeroSign
+        return value
     }
 
     << `{ ... }`: um array, um dicionário, ou um def quando é o tipo esperado.

@@ -36,6 +36,12 @@ export def Ex {
     number Limit
     << Uma propriedade da Roblox que pode ser nil (Parent), sem um teste antes.
     bool MayBeNull
+    << Uma conta de inteiros que no Luau pode dar -0 (`-x`, `a * b`): o texto dela
+    << soma 0.
+    bool HasZeroSign
+    << O texto do valor, quando o tipo não basta: em `Math.min(1, x)` a CL++
+    << escreve 1 ou 2.5, conforme quem ganhou.
+    string Text
 }
 
 export def Field {
@@ -317,6 +323,7 @@ export abstract def Writer {
         scope[name] = type
         scope["cast:" .: name] = ""
         scope["positive:" .: name] = ""
+        scope["zero:" .: name] = ""
         scope["split:" .: name] = ""
         scope["code:" .: name] = ""
     }

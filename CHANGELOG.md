@@ -38,6 +38,8 @@ O que ele faz:
 - O `check` recusa criar um def sem um campo que ficaria `null`: um def, um enum,
   uma instância ou uma `func`.
 - O `check` recusa guardar `null` num dicionário, que no Luau perderia a chave.
+- Os números saem escritos como na CL++: nenhum inteiro vira `-0`, e
+  `Math.min(1, 2.5)` é `1`.
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
 - Aviso em classe, membro ou evento obsoleto da Roblox, com o substituto quando
   se sabe. Precisa de um `cluaupp api` novo.

@@ -112,6 +112,7 @@ conferida na compilação e na validação dos remotes (seção 18).
 | `/` entre `float` | `/` | |
 | `/` entre `number` | `a // b` se `a` nunca é negativo (`u8`..`u64`, `len`, contas só com eles) e `b` é um número positivo escrito ou `const`; `math.modf(a / 3) + 0` se só `b` é; senão `Clpp.idiv(a, b)` | a CL++ trunca para zero *(medido: `-7 / 2` = `-3`)*, o `//` do Luau arredonda para baixo (`-4`) |
 | `%` entre `number` | `a % b` e `math.fmod(a, 3) + 0` nos mesmos casos; senão `Clpp.imod(a, b)`. O `+ 0` tira o sinal do zero | *(medido: `-7 % 2` = `-1` na CL++, `1` no Luau)* |
+| `-x` e `a * b` entre `number` | igual; só ao virar texto, `-x + 0` e `a * b + 0`, quando podem dar `-0` | na CL++ nenhum inteiro é `-0`. O que sobra: um `-0` guardado num campo, numa variável do arquivo ou numa que muda, ou que passou por uma função, e só depois escrito, aparece `-0` |
 | `== != < <= > >=` | `== ~= < <= > >=` | |
 | `and or not` (`!`) | `and or not` | |
 | `.:` | `..` (seção 6) | |
@@ -130,6 +131,8 @@ conferida na compilação e na validação dos remotes (seção 18).
 | `"a" .: b` com `b` string | `"a" .. b` | |
 | `"a" .: n` com `n` number | `"a" .. n` | inteiros saem iguais (`3`) |
 | `"a" .: f` com `f` float | `"a" .. Clpp.text(f)` | *(medido)* a CL++ escreve `2.0`, o Luau `2` |
+| `Math.min(1, f)`, `max` e `clamp` com `number` e `float` juntos | `Clpp.chosen("min", "nf", 1, f)`; o valor sozinho quando os floats são escritos com fração | *(medido)* a CL++ responde o próprio valor escolhido: `1`, não `1.0` |
+| `ok ? 1 : 2.0` | `if ok then 1 else Clpp.float(2.0)` | cada lado sai do jeito dele |
 | `.:` com `bool`, `null`, array, def, enum | `Clpp.text(v)` | a CL++ escreve `{1, 2}`, `E::A(3)`, `null` |
 | `` `${x}` `` | `` `{x}` `` ou `` `{Clpp.text(x)}` `` | mesma regra |
 | `len(s)` | `utf8.len(s)` | *(medido)* `len("ação")` = 4: conta letras, não bytes |
