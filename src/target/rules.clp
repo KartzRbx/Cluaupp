@@ -13,6 +13,7 @@ link "pkg:clpp/checker/linked.clp" as Linked
 link "pkg:clpp/checker/names.clp" as Names
 link "../clpp/frontend.clp" as Frontend
 link "../api/model.clp" as Api
+link "./uses.clp" as Uses
 
 << "12: mensagem" -> "arquivo:12: mensagem".
 string Place(Frontend.Unit unit, string line) {
@@ -105,6 +106,9 @@ export array<string> Check(Frontend.Unit unit, Api.Model api) {
         if (Text.contains(line, "is used before it is declared") or Text.contains(line, "comptime cannot")) {
             push(errors, Place(unit, line))
         }
+    }
+    for (string line in Uses.Links(unit, api)) {
+        push(errors, Place(unit, line))
     }
     if (unit.Mode == "client" and unit.IsNative) {
         push(errors, Place(unit, "1: !native não ajuda num !client: o código nativo é do servidor"))

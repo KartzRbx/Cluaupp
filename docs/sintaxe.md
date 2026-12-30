@@ -586,9 +586,13 @@ o valor novo se lê na propriedade.
 | Situação | O que o `check` diz |
 | --- | --- |
 | classe, membro ou evento obsoleto | aviso, com o substituto quando se sabe: `Part.Velocity está obsoleto na Roblox: use AssemblyLinearVelocity` |
+| algo do servidor num arquivo do cliente, ou o contrário | erro: `Players.LocalPlayer só vale no cliente, e este arquivo roda no servidor` |
 | propriedade que um script não muda (só leitura, ou só pelo Studio) | erro: `Workspace.StreamingEnabled não pode ser mudado` |
 
-O que é obsoleto sai do dump da Roblox.
+O lado do arquivo vem do `!server` ou `!client` e, num projeto, também da pasta.
+Um módulo que os dois lados ligam pode usar o que é de um só: ele escolhe na
+hora, e o `check` fica calado. O que é obsoleto sai do dump da Roblox; o que só
+vale de um lado está em `api/overrides/types.api`.
 
 ## 17. Esperar e rodar em paralelo
 

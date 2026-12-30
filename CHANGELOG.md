@@ -38,6 +38,8 @@ O que ele faz:
 - Aviso quando uma lambda muda só a cópia dela de uma variável que outros leem.
 - Aviso em classe, membro ou evento obsoleto da Roblox, com o substituto quando
   se sabe. Precisa de um `cluaupp api` novo.
+- Erro no que só vale do outro lado: `DataStoreService` num `!client`,
+  `Players.LocalPlayer` num `!server`.
 - O erro da função de um evento mostra o que ele entrega: `func(BasePart)`. Um
   `GetPropertyChangedSignal` ligado a uma função com parâmetro também é erro.
 - Erro ao mudar com `++` uma propriedade só de leitura, e as que só o Studio

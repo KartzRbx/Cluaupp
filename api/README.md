@@ -17,12 +17,14 @@ bloco `forms Classe` faz o mesmo para uma classe do dump, que não diz que o
 tempo do `WaitForChild` pode faltar nem separa `...` de "qualquer valor". Sem
 linha `x`, valem os parâmetros do dump; um construtor sem ela não é conferido.
 
-Mais uma linha fala de um membro que já existe (`*` é a própria classe):
+Mais duas linhas falam de um membro que já existe (`*` é a própria classe):
 
 - `d Velocity AssemblyLinearVelocity`: obsoleto, e o que usar no lugar. O
   `cluaupp api` escreve essas linhas com o que o dump diz; em `types.api` ficam
   só os substitutos que faltam nele e que a documentação da Roblox dá. Sem
   certeza do substituto, a linha fica sem ele.
+- `w client LocalPlayer`: só vale naquele lado. O dump não conta; só entra aqui
+  o que a documentação diz ou o que foi testado no Studio.
 
 Uma lista baixada antes disso continua servindo, mas quase não tem avisos de
 coisa obsoleta: rode `cluaupp api` de novo.

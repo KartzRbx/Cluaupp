@@ -1,8 +1,9 @@
-<<[ O que existe na Roblox mas está obsoleto: um aviso. Quem sabe disso é o
-    índice: as linhas `d` de api/model.clp.
+<<[ O que existe na Roblox mas não serve: o que está obsoleto (aviso) e o que só
+    vale do outro lado (erro). Quem sabe disso é o índice: as linhas `d` e `w`
+    de api/model.clp.
 
     Os membros dependem do tipo de cada valor, então quem os acha é o emissor;
-    aqui ficam a mensagem e as classes escritas no arquivo.
+    aqui ficam as mensagens, os links e as classes escritas no arquivo.
 ]>>
 !as Uses
 
@@ -13,6 +14,30 @@ link "../api/model.clp" as Api
 
 export string Old(string name, string newer) {
     return name .: " está obsoleto na Roblox" .: (newer == "" ? "" : ": use " .: newer)
+}
+
+<< Um arquivo que os dois lados usam pode escolher na hora: fica calado.
+export bool IsElsewhere(string wanted, string side) {
+    return wanted != "" and side != "shared" and wanted != side
+}
+
+export string Elsewhere(string name, string wanted) {
+    if (wanted == "server") {
+        return name .: " só vale no servidor, e este arquivo roda no cliente"
+    }
+    return name .: " só vale no cliente, e este arquivo roda no servidor"
+}
+
+<< Os serviços do outro lado: "12: mensagem", como as outras regras.
+export array<string> Links(Frontend.Unit unit, Api.Model api) {
+    array<string> errors = {}
+    for (string alias in unit.Roblox) {
+        optional<Api.Class> known = api.Get(unit.Roblox[alias])
+        if (known != null and IsElsewhere(known.Side, unit.Side)) {
+            push(errors, unit.LinkLines[alias] .: ": " .: Elsewhere(known.Name, known.Side))
+        }
+    }
+    return errors
 }
 
 def Finder {

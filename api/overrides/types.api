@@ -403,6 +403,32 @@ forms HttpService
 x JSONEncode any
 forms MessagingService
 x PublishAsync string any
+w server *
+forms DataStoreService
+w server *
+forms ConfigService
+w server *
+forms ServerStorage
+w server *
+forms ServerScriptService
+w server *
+forms IntegrityService
+w server EvaluatePlayerDeviceTrust
+forms Players
+w client LocalPlayer
+forms RunService
+w client PreRender RenderStepped
+forms TextChatService
+w client OnChatWindowAdded
+forms RemoteEvent
+w server FireAllClients FireClient OnServerEvent
+w client FireServer OnClientEvent
+forms UnreliableRemoteEvent
+w server FireAllClients FireClient OnServerEvent
+w client FireServer OnClientEvent
+forms RemoteFunction
+w server InvokeClient OnServerInvoke
+w client InvokeServer OnClientInvoke
 forms Hat
 d * Accessory
 forms SelectionPartLasso

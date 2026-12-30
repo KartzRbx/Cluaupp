@@ -35,7 +35,7 @@ const dictionary<string, string> LISTS = {
 }
 
 << As linhas que falam de um membro que outra linha já descreveu.
-const array<string> EXTRAS = { "d", "x" }
+const array<string> EXTRAS = { "d", "w", "x" }
 
 export def Member {
     << "property", "method", "event", "callback", "static", "function".
@@ -50,6 +50,8 @@ export def Member {
     << "PivotTo", "Animator.LoadAnimation" ou "" (não se sabe).
     bool IsOld
     string Newer
+    << "server" ou "client": o único lado onde funciona. "" nos dois.
+    string Side
 }
 
 export def Class {
@@ -68,6 +70,7 @@ export def Class {
     << Como em Member, para a classe inteira.
     bool IsOld
     string Newer
+    string Side
 }
 
 export def Model {
@@ -188,21 +191,33 @@ export def Model {
     <<
     <<     x SetAttribute string any    mais um jeito de chamar
     <<     d Velocity AssemblyLinearVelocity    obsoleto, e o que usar no lugar
+    <<     w client LocalPlayer    o lado onde vale, e quem só vale nele
     <<
-    << Em `d`, `*` é a própria classe.
+    << Em `d` e `w`, `*` é a própria classe.
     void AddExtra(Class owner, array<string> words) {
         if (words[0] == "x") {
             @AddForm(owner, words)
             return
         }
-        string newer = len(words) > 2 ? words[2] : ""
-        if (words[1] == "*") {
-            owner.IsOld = true
-            owner.Newer = newer
-        } else if (find(owner.Members, words[1])) {
-            Member member = owner.Members[words[1]]
-            member.IsOld = true
-            member.Newer = newer
+        if (words[0] == "d") {
+            string newer = len(words) > 2 ? words[2] : ""
+            if (words[1] == "*") {
+                owner.IsOld = true
+                owner.Newer = newer
+            } else if (find(owner.Members, words[1])) {
+                Member member = owner.Members[words[1]]
+                member.IsOld = true
+                member.Newer = newer
+            }
+            return
+        }
+        for (string name in words[2 .. len(words)]) {
+            if (name == "*") {
+                owner.Side = words[1]
+            } else if (find(owner.Members, name)) {
+                Member member = owner.Members[name]
+                member.Side = words[1]
+            }
         }
     }
 

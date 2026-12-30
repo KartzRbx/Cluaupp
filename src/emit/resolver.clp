@@ -263,7 +263,7 @@ export abstract def Resolver:Writer.Writer {
         return Writer.Found { Kind = "" }
     }
 
-    << O membro existe, mas pode estar obsoleto.
+    << O membro existe, mas pode estar obsoleto ou só valer do outro lado.
     void CheckUse(Ast.Node node, string owner) {
         optional<Api.Member> member = @Api.Find(owner, node.Name)
         if (member == null) {
@@ -271,6 +271,9 @@ export abstract def Resolver:Writer.Writer {
         }
         if (member.IsOld) {
             @Warn(node, Uses.Old(owner .: "." .: node.Name, @Api.NewerOf(owner, member)))
+        }
+        if (Uses.IsElsewhere(member.Side, @Unit.Side)) {
+            @Error(node, Uses.Elsewhere(owner .: "." .: node.Name, member.Side))
         }
     }
 
