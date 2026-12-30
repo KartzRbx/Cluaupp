@@ -8,5 +8,13 @@ def Tree {
     dictionary<bool, number> Flags
 }
 
+enum class Rank { Bronze, Silver }
+
+def Save {
+    number Coins
+    Rank Best
+}
+
 DataServiceV2.ProfileStore<Tree> trees = { Name = "x" }
 DataServiceV2.ProfileStore<number> numbers = { Name = "y" }
+DataServiceV2.ProfileStore<Save> saves = { Name = "z" }

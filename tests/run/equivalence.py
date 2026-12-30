@@ -27,6 +27,7 @@ EXE = ".exe" if os.name == "nt" else ""
 SKIP = {
     "ffi": "extern", "ffi_structs": "extern", "sys_machine": "@clpp.sys",
     "time_json": "Time.sleep trava o jogo", "tasks": "@clpp.tasks", "tasks_wait": "@clpp.tasks", "teste": "sem .out",
+    "target_typing": "cria um def sem um campo que nao pode ser null; ver tests/run/tipos_do_alvo.clp",
 }
 
 

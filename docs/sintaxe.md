@@ -276,6 +276,24 @@ ada:Hit(30)
 | `!private` | campo normal; a regra é só do check |
 | `operator +` (e `- * / % == <`) | `__add`, `__sub`, `__mul`, `__div`, `__mod`, `__eq`, `__lt` |
 
+Um campo sem padrão começa com o valor inicial do tipo: `0`, `""`, `false`, uma
+coleção vazia, ou `null` numa `optional`. Um def, um enum, uma instância e uma
+`func` não têm um: na CL++ o campo ficaria `null` *(medido)* e o erro só viria no
+uso, longe dali. O `check` recusa e diz o que falta:
+
+```clpp
+def Hero {
+    string Name
+    Weapon Held
+}
+
+Hero ada = { Name = "Ada" }     << error: falta o campo Held de Hero
+```
+
+Há quatro saídas: escrever `Held = ...`, dar um padrão no def (`Weapon Held = { }`),
+preencher logo depois, no mesmo bloco (`ada.Held = sword`), ou, se o campo pode
+mesmo não ter nada, `optional<Weapon> Held`.
+
 Criar o objeto com todos os campos de uma vez, sempre na mesma ordem, dá a
 todos os objetos o mesmo formato de tabela: é o que o guia de desempenho do
 Luau pede.

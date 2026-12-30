@@ -8,11 +8,12 @@ error: erros/src/client/Modulos.clp:2: erros/src/server/Segredo.luau é do servi
 error: erros/src/client/Modulos.clp:3: erros/Fora.luau não está em nenhum $path do default.project.json
 error: erros/src/client/Salvos.clp:1: erros/clpp_packages/cluaupp/DataServiceV2.clp é do servidor: o cliente não enxerga
 error: erros/src/client/Trocado.clp: um !server não pode ficar em StarterPlayer
-error: erros/src/server/Salvar.clp:11: Tree.Act (func<void>) não pode ser salvo
-error: erros/src/server/Salvar.clp:11: Tree.Body (Part) não pode ser salvo
-error: erros/src/server/Salvar.clp:11: Tree.Flags: só dá para salvar um dicionário com chave string, número inteiro ou enum sem dados
-error: erros/src/server/Salvar.clp:11: não dá para salvar um Tree dentro dele mesmo
-error: erros/src/server/Salvar.clp:12: só um def pode ser salvo, não number: escreva o def entre < >
+error: erros/src/server/Salvar.clp:18: Tree.Act (func<void>) não pode ser salvo
+error: erros/src/server/Salvar.clp:18: Tree.Body (Part) não pode ser salvo
+error: erros/src/server/Salvar.clp:18: Tree.Flags: só dá para salvar um dicionário com chave string, número inteiro ou enum sem dados
+error: erros/src/server/Salvar.clp:18: não dá para salvar um Tree dentro dele mesmo
+error: erros/src/server/Salvar.clp:19: só um def pode ser salvo, não number: escreva o def entre < >
+error: erros/src/server/Salvar.clp:20: falta o campo Best de Save: sem valor, ele seria null. Escreva Best = ..., dê um padrão no def ou use optional<Rank>
 error: erros/src/server/Sobra.clp: @roblox.task não é um serviço: Task já pode ser usado sem link
 error: erros/src/shared/Chave.clp: um !server não pode ficar em ReplicatedStorage: o cliente recebe uma cópia
 error: erros/src/shared/Chave.luau: o nome 'Chave' já é de erros/src/shared/Chave.clp na mesma pasta

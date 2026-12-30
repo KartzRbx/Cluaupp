@@ -201,12 +201,17 @@ export abstract def Objects:Calls.Calls {
         number indent = @Indent
         @Indent = 1
         array<string> fields = {}
+        number errors = len(@Errors)
         for (Writer.Field field in @Fields(type)) {
             string shape = @SavedAs(node, @NameOf(type) .: "." .: field.Name, field.Type)
             push(fields, "\t\t{ " .: Names.Quote(Names.Member(field.Name)) .: ", " .: shape .: " },")
         }
         @Indent = 2
-        string made = @Build(node, type, array<Ast.Node>()).Code
+        string made = "nil"
+        if (len(@Errors) == errors) {
+            << Sem repetir a queixa de um campo que nem pode ser salvo.
+            made = @Build(node, type, array<Ast.Node>()).Code
+        }
         @Indent = indent
         pop(@Describing)
         string name = @NameOf(type) .: "Schema"
@@ -377,6 +382,15 @@ export abstract def Objects:Calls.Calls {
         return (@DefOf(wanted) != null and @DefOf(actual) != null) or @Matches(wanted, actual)
     }
 
+    << Um campo sem padrão que não pode ser null, de um tipo sem valor inicial (um
+    << def, um enum, uma instância, uma func). `any` e o que não se sabe ficam
+    << como estão.
+    bool StaysNull(Writer.Field field) {
+        string base = Types.Base(field.Type)
+        return len(field.Node.Children) == 0 and @ZeroValue(field.Type) == "nil" and not @IsSchema(field.Type)
+            and (base == "func" or Text.contains(base, "$"))
+    }
+
     << O valor de cada campo, na ordem do def: o escrito, ou o padrão.
     array<Writer.Ex> FieldValues(Ast.Node node, string type, array<Ast.Node> given) {
         dictionary<string, Writer.Ex> written = {}
@@ -398,8 +412,16 @@ export abstract def Objects:Calls.Calls {
             }
             written[field.Name] = @Convert(value, wanted)
         }
+        string place = @Unit.Id .: ":" .: node.StartToken
+        dictionary<string, bool> later = {}
+        if (find(@Filled, place)) {
+            later = @Filled[place]
+        }
         array<Writer.Ex> values = {}
         for (Writer.Field field in fields) {
+            if (not find(written, field.Name) and not find(later, field.Name) and @StaysNull(field)) {
+                @Error(node, "falta o campo " .: field.Name .: " de " .: @NameOf(type) .: ": sem valor, ele seria null. Escreva " .: field.Name .: " = ..., dê um padrão no def ou use optional<" .: @Shown(field.Type) .: ">")
+            }
             push(values, find(written, field.Name) ? written[field.Name] : @Make(@DefaultOf(node, field), Writer.P_IF, field.Type))
         }
         return values

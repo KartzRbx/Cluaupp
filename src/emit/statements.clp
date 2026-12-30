@@ -243,6 +243,36 @@ export abstract def Statements:Objects.Objects {
         return false
     }
 
+    << Os campos de `name` que estes comandos preenchem: `ada.Held = sword`.
+    void CollectFilled(Ast.Node node, string name, dictionary<string, bool> fields) {
+        if (node.Kind == Ast.NodeKind::Assignment and node.Name == "=") {
+            Ast.Node place = node.Children[0]
+            if (place.Kind == Ast.NodeKind::MemberExpression and place.Name != "[]" and place.Children[0].Kind == Ast.NodeKind::IdentifierExpression and place.Children[0].Name == name) {
+                fields[place.Name] = true
+            }
+        }
+        for (Ast.Node child in node.Children) {
+            @CollectFilled(child, name, fields)
+        }
+    }
+
+    << `Hero ada = { ... }` no comando `at`: guarda o que os seguintes preenchem.
+    void FindFilled(array<Ast.Node> nodes, number at) {
+        Ast.Node node = nodes[at]
+        if (node.Kind != Ast.NodeKind::VariableDeclaration or len(node.Children) == 0) {
+            return
+        }
+        Ast.Node value = node.Children[0]
+        if (value.Kind != Ast.NodeKind::ObjectConstruction and value.Kind != Ast.NodeKind::DictionaryLiteral and value.Kind != Ast.NodeKind::ArrayLiteral) {
+            return
+        }
+        dictionary<string, bool> fields = {}
+        for (Ast.Node next in nodes[at + 1 .. len(nodes)]) {
+            @CollectFilled(next, node.Name, fields)
+        }
+        @Filled[@Unit.Id .: ":" .: value.StartToken] = fields
+    }
+
     << Um bloco; depois de um `defer`, o resto vai para um pcall.
     void Statements(array<Ast.Node> nodes) {
         @Open()
@@ -273,6 +303,7 @@ export abstract def Statements:Objects.Objects {
                     continue
                 }
             }
+            @FindFilled(nodes, i)
             @IsTail = i == len(nodes) - 1
             @Statement(node)
             << O que vem depois de um return nunca roda.

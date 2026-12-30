@@ -171,6 +171,9 @@ export abstract def Writer {
     dictionary<string, bool> Mutated
     << Os match já escritos, pelo começo: true quando cobre todos os casos.
     dictionary<number, bool> Totals
+    << `arquivo:token` de cada `Hero ada = { ... }`, e os campos que o resto do
+    << bloco preenche.
+    dictionary<string, dictionary<string, bool>> Filled
     << `nome:token` das lambdas que são as únicas a usar a variável: sem cópia.
     dictionary<string, bool> Owned
     << Nomes criados para instâncias soltas no código do arquivo.

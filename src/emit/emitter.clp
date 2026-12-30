@@ -521,6 +521,10 @@ def Emitter:Statements.Statements {
             }
         }
 
+        for (number i in 0 .. len(main)) {
+            @FindFilled(main, i)
+        }
+
         << Constantes
         for (Ast.Node node in main) {
             if (node.Kind == Ast.NodeKind::VariableDeclaration and @IsConstant(node)) {
