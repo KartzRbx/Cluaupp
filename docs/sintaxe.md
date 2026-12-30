@@ -112,7 +112,7 @@ conferida na compilação e na validação dos remotes (seção 18).
 | `/` entre `float` | `/` | |
 | `/` entre `number` | `a // b` se `a` nunca é negativo (`u8`..`u64`, `len`, contas só com eles) e `b` é um número positivo escrito ou `const`; `math.modf(a / 3) + 0` se só `b` é; senão `Clpp.idiv(a, b)` | a CL++ trunca para zero *(medido: `-7 / 2` = `-3`)*, o `//` do Luau arredonda para baixo (`-4`) |
 | `%` entre `number` | `a % b` e `math.fmod(a, 3) + 0` nos mesmos casos; senão `Clpp.imod(a, b)`. O `+ 0` tira o sinal do zero | *(medido: `-7 % 2` = `-1` na CL++, `1` no Luau)* |
-| `-x` e `a * b` entre `number` | igual; só ao virar texto, `-x + 0` e `a * b + 0`, quando podem dar `-0` | na CL++ nenhum inteiro é `-0`. O que sobra: um `-0` guardado num campo, numa variável do arquivo ou numa que muda, ou que passou por uma função, e só depois escrito, aparece `-0` |
+| `-x` e `a * b` entre `number` | igual; só ao virar texto, `-x + 0` e `a * b + 0`, quando podem dar `-0` | na CL++ nenhum inteiro é `-0`. O que sobra: um `-0` guardado num campo, numa variável do arquivo ou numa que muda, ou que passou por uma função, e só depois escrito, aparece `-0`; e `-a * r`, com `a` 0 e `r` float, aparece `-0.0` |
 | `== != < <= > >=` | `== ~= < <= > >=` | |
 | `and or not` (`!`) | `and or not` | |
 | `.:` | `..` (seção 6) | |
