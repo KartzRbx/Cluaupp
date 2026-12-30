@@ -19,6 +19,8 @@ sys.path.insert(0, os.path.join(ROOT, "tests", "flare"))
 import mundo
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "libs"))
 import dados, promise
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "mina"))
+import mina
 EXE = ".exe" if os.name == "nt" else ""
 
 # Programas que nao fazem sentido no Roblox, com o motivo.
@@ -238,7 +240,7 @@ def main():
         code, again, err = run(cluaupp + ["build"], cwd=folder, env=env)
         if not there or " 0 gravado(s), 1 apagado(s)" not in again or os.path.exists(os.path.join(folder, "out", "shared", "Sobra.luau")):
             return name, "PROJECT", "nao apagou o que sobrou: " + again + err
-        if name == "arena":
+        if name in ("arena", "mina"):
             state = simulate(name, folder)
             if state[1] != "ok":
                 return state
@@ -280,8 +282,9 @@ def main():
         """rede: os dois lados do contrato, com clientes que mentem.
         dados: as libs, com servidores que brigam pelos mesmos dados.
         arena: uma partida do jogo de examples/arena.
+        mina: o jogo de examples/mina, do servidor às telas.
         promessas: a Promise, num agendador de mentira."""
-        place, module = {"rede": ("flare", mundo), "dados": ("libs", dados), "arena": ("arena", mundo), "promessas": ("libs", promise)}[name]
+        place, module = {"rede": ("flare", mundo), "dados": ("libs", dados), "arena": ("arena", mundo), "mina": ("mina", mina), "promessas": ("libs", promise)}[name]
         world = os.path.join(folder, "mundo.luau")
         text = mundo.assemble(folder, os.path.join(ROOT, "tests", "arena", "arena.luau")) if name == "arena" else module.assemble(folder)
         open(world, "w", encoding="utf-8", newline="\n").write(text)

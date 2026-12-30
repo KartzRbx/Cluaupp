@@ -1,0 +1,101 @@
+<< Tudo que passa entre o servidor e o cliente da mina.
+
+enum Upgrade { Power, Luck, Kennel }
+
+enum Tone { Good, Bad, Special }
+
+enum PhaseName { Waiting, Countdown, Rush, Results }
+
+struct PetView {
+    id: string(1..24)
+    level: u8(1..50)
+    equipped: bool
+}
+
+struct Level {
+    upgrade: Upgrade
+    level: u8
+}
+
+struct Row {
+    place: u8
+    name: string(1..40)
+    coins: number
+}
+
+<< O cliente só diz em qual pedra bateu: força, recarga e prêmio são do servidor.
+event Mine {
+    from: Client
+    rate: 15
+    data: { rock: u8 }
+}
+
+<< Uma picareta que o jogador já tem.
+event Equip {
+    from: Client
+    rate: 5
+    data: { item: string(1..24) }
+}
+
+event TogglePet {
+    from: Client
+    rate: 5
+    data: { index: u8 }
+}
+
+event DrinkPotion {
+    from: Client
+    rate: 5
+    data: { item: string(1..24) }
+}
+
+query BuyItem {
+    rate: 5
+    data: { item: string(1..24) }
+    returns: Receipt
+}
+
+query BuyUpgrade {
+    rate: 5
+    data: { upgrade: Upgrade }
+    returns: Receipt
+}
+
+struct Receipt {
+    done: bool
+    text: string(1..120)
+}
+
+<< O que o jogador tem; vem inteiro a cada mudança.
+event WalletChanged {
+    from: Server
+    data: {
+        coins: number
+        pickaxe: string(1..24)
+        items: dictionary<string(1..24), u16>(0..40)
+        pets: array<PetView>(0..60)
+        levels: array<Level>(0..8)
+        boost: optional<f32>
+    }
+}
+
+<< Um golpe que valeu, para o número que sobe da pedra.
+event Mined {
+    from: Server
+    data: { rock: u8, coins: number, critical: bool }
+}
+
+event RoundChanged {
+    from: Server
+    data: { phase: PhaseName, seconds: f32(0..600) }
+}
+
+event RankingChanged {
+    from: Server
+    data: { rows: array<Row>(0..10) }
+}
+
+event Notice {
+    from: Server
+    data: { text: string(1..200), tone: Tone }
+}

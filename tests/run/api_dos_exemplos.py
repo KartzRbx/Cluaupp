@@ -1,5 +1,5 @@
 """Grava api/fixtures/exemplos.api: o pedaço da API da Roblox que os jogos de
-examples/ usam, para a suíte montar cada um sem baixar a lista inteira.
+examples/ e as libs usam, para a suíte montar cada um sem baixar a lista inteira.
 
   python tests/run/api_dos_exemplos.py     (depois de um `cluaupp api`)
 """
@@ -10,6 +10,9 @@ text = ""
 for kind in ("clp", "flare"):
     for path in glob.glob(os.path.join(ROOT, "examples", "*", "src", "**", "*." + kind), recursive=True):
         text += open(path, encoding="utf-8").read() + "\n"
+# As libs são compiladas junto com o jogo que as usa.
+for path in glob.glob(os.path.join(ROOT, "libs", "**", "*.clp"), recursive=True):
+    text += open(path, encoding="utf-8").read() + "\n"
 words = set(re.findall(r"\w+", text))
 
 blocks, order = {}, []

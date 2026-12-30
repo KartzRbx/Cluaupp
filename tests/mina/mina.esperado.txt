@@ -1,0 +1,100 @@
+30 pedras na mina
+
+== Ana entra: os dados novos chegam à tela
+   $ 25 | Corrida do ouro em 10 s | PLACAR / 1. Ana · 0
+   mochila: 🪵 Picareta de madeira <Na mão>
+   loja: 💪 Força <$ 20>, 🍀 Sorte <$ 35>, 🏠 Canil <$ 200>, 🪵 Picareta de madeira <Comprado>, ⛏️ Picareta de ferro <$ 60>, 💎 Picareta de rubi <$ 900>, 🐹 Toupeira <$ 100>, 🦇 Morcego <$ 450>, 🐉 Dragão <$ 4000>, 🍵 Chá do mineiro <$ 40>
+   uma janela por vez: true false
+
+== comprar sem moedas não muda nada
+   Faltam 35 moedas | 25 wood
+   Faltam 35 moedas; Faltam 175 moedas
+
+== com moedas: a melhoria, e o preço seguinte
+   5 💪 Força
+Nível 1 de 30
+   Faltam 35 moedas; Faltam 175 moedas; Força por 20 moedas; Você já tem: Picareta de madeira
+
+== minerar segurando o botão
+   ganhou: 7 | pedra caída: true
+   $ 12 | Corrida do ouro em 7 s | PLACAR / 1. Ana · 7
+   a pedra volta: true true
+
+== a recarga é do servidor: 60 golpes de uma vez valem 1
+   [servidor] [Flare] Mine de Ana recusado: mais de 15 por segundo
+   ganhou: 2
+
+== pedra longe, que não existe ou já caída
+   ganhou: 0
+
+== pedidos que a tela nunca faria
+   BuyItem: false Esse item não existe
+   BuyItem: BuyItem.item: 0 letras, fora de 1..24
+   BuyItem: BuyItem.item: 500 letras, fora de 1..24
+   nada mudou: true
+
+== bytes escritos à mão
+   [servidor] [Flare] Remotes de Ana recusado: não veio um buffer
+   [servidor] [Flare] Equip de Ana recusado: Equip.item: 0 letras, fora de 1..24
+   pergunta: nil nil
+   pergunta: nil nil
+   pergunta: nil nil
+   pergunta: nil nil
+   pergunta: nil nil
+   nada mudou: true
+
+== mascotes: o canil limita quantos ajudam
+   mochila: 🪵 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Levar> | bônus 1.25
+   Não cabe mais um mascote; Toupeira por 100 moedas; Toupeira por 100 moedas; Não cabe mais um mascote
+   mochila: 🪵 Picareta de madeira <Na mão>, 🐹 Toupeira nv. 1 <Guardar>, 🐹 Toupeira nv. 1 <Guardar> | bônus 1.5
+   bônus sem o primeiro: 1.25
+
+== poção: dobra por 30 s, e outra recomeça a conta
+   multiplicador: 2 🪵 Picareta de madeira <Na mão>, 🍵 Chá do mineiro x1 <Beber>, 🐹 Toupeira nv. 1 <Levar>, 🐹 Toupeira nv. 1 <Guardar>
+   40 s depois: 2
+   acabou: 1 | O efeito da poção acabou
+
+== sair e voltar: tudo salvo
+   salvo: {Coins=4460 Earned=9 Items={iron=1 tea=0 wood=1} Levels={Kennel=1 Power=1} Pets={{Id=mole IsEquipped=false Level=1} {Id=mole IsEquipped=true Level=1}} Pickaxe=iron} (sem sessão)
+   sessões abertas: 0
+   igual: true | nível da Força: 1
+   $ 4460 | Corrida do ouro em 10 s | PLACAR / 1. Ana · 9
+
+== VIP: a internet falha duas vezes, e a terceira vale
+   ainda não: false
+   agora: true VIP: suas moedas valem 1.5x
+
+== VIP: falha sempre, ou o jogador sai no meio
+   [servidor] VIP de Caio: HTTP 429
+   Caio joga sem o bônus: false tentativas: 4
+   depois de sair ninguém pergunta mais: true
+
+== placar: empate divide o lugar
+   PLACAR / 1. Bia · 900 / 2. Ana · 500 / 2. Caio · 500
+   1:J3 1:J6 3:J1 3:J2 3:J5 6:J4 | vazio: 
+
+== corrida: tudo em dobro, e quem sai no meio não conta
+   true pedras acesas: 30
+   Ana: 4 4
+   Bia na frente: Bia 21
+   sem a Bia, empatados: 2 4
+   prêmio: 100 | Ana: Você venceu a corrida do ouro: +100 moedas!
+   pedras acesas: 0
+
+== corrida em que ninguém minera, e em que todos saem
+   Ninguém minerou na corrida do ouro
+   pedras acesas: 30
+   vazio: 0 pedras acesas: 0
+
+== a volta depois de sair no meio: o que ganhou ficou
+   Bia: true 0 Corrida do ouro em 10 s
+
+== o DataStore fora do ar: a loja espera, e nada é apagado
+   [servidor] DataServiceV2: Mina/Player_1: 502: API Services rejected request
+   [servidor] DataServiceV2: Mina/Player_1: 502: API Services rejected request
+   BuyItem: false Seus dados ainda estão carregando
+   intacto: true true
+
+== o servidor fecha: todos salvos
+   Bia expulso: Seus dados foram abertos em outro servidor.
+   salvo: {Coins=46 Earned=921 Items={wood=1} Levels={} Pets={} Pickaxe=wood} (sem sessão)

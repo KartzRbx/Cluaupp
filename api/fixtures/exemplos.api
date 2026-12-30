@@ -3,39 +3,60 @@ e Changed string
 class Instance Object NotCreatable
 p Name string
 p Parent Instance
+m AddTag void string
 m Destroy void
 m FindFirstChild Instance string optional<bool>
 m FindFirstChildOfClass Instance string
+m GetAttribute any string
+m GetChildren array<Instance>
 m IsDescendantOf bool Instance
 m Remove void
 m SetAttribute void string any
 m WaitForChild Instance string float
 m remove void
+e Destroying
 class BasePlayerGui Instance NotCreatable
 class PlayerGui BasePlayerGui NotCreatable
+class DataStoreGetOptions Instance
+class DataStoreService Instance NotCreatable Service
+m GetDataStore DataStore string optional<string> optional<Instance>
+class DataStoreSetOptions Instance
 class Explosion Instance
 p BlastPressure float
 p BlastRadius float
 p DestroyJointRadiusPercent float
 p Position Vector3
+p Visible bool
 e Hit BasePart float
 class Fire Instance
 p Color Color3
 p Size float
 p size float
 class Folder Instance
+class GlobalDataStore Instance NotCreatable
+m GetAsync any string optional<DataStoreGetOptions>
+m RemoveAsync any string
+m SetAsync any string any optional<array<any>> optional<DataStoreSetOptions>
+m UpdateAsync any string func
+class DataStore GlobalDataStore NotCreatable
+m GetVersionAsync any string string
+m ListVersionsAsync DataStoreVersionPages string optional<Enum.SortDirection> optional<number> optional<number> optional<number>
 class GuiBase Instance NotCreatable
 class GuiBase2d GuiBase NotCreatable
 class GuiObject GuiBase2d NotCreatable
 p AnchorPoint Vector2
+p AutomaticSize Enum.AutomaticSize
 p BackgroundColor3 Color3
 p BackgroundTransparency float
+p BorderSizePixel number
 p LayoutOrder number
 p Position UDim2
 p Size UDim2
 p Transparency float
+p Visible bool
 e InputBegan InputObject
 e InputChanged InputObject
+e InputEnded InputObject
 class Frame GuiObject
 class GuiButton GuiObject NotCreatable
 p AutoButtonColor bool
@@ -48,6 +69,8 @@ p TextColor3 Color3
 p TextScaled bool
 p TextSize float
 p TextTransparency float
+p TextWrapped bool
+p TextXAlignment Enum.TextXAlignment
 p TextYAlignment Enum.TextYAlignment
 class GuiLabel GuiObject NotCreatable
 class TextLabel GuiLabel
@@ -58,10 +81,26 @@ p TextColor3 Color3
 p TextScaled bool
 p TextSize float
 p TextTransparency float
+p TextWrapped bool
+p TextXAlignment Enum.TextXAlignment
 p TextYAlignment Enum.TextYAlignment
+class ScrollingFrame GuiObject
+p AutomaticCanvasSize Enum.AutomaticSize
+p CanvasSize UDim2
+p ScrollBarThickness number
 class LayerCollector GuiBase2d NotCreatable
 p ResetOnSpawn bool
+class BillboardGui LayerCollector
+p AlwaysOnTop bool
+p Size UDim2
+p StudsOffset Vector3
 class ScreenGui LayerCollector
+class Highlight Instance
+p FillColor Color3
+p FillTransparency float
+class HttpService Instance NotCreatable Service
+m GenerateGUID string optional<bool>
+m GetAsync string any optional<bool> any
 class Humanoid Instance
 p DisplayName string
 p Health float
@@ -77,6 +116,13 @@ p Delta Vector3
 p KeyCode Enum.KeyCode
 p Position Vector3
 p UserInputType Enum.UserInputType
+class MarketplaceService Instance NotCreatable Service
+m UserOwnsGamePassAsync bool User number
+class Message Instance Deprecated
+p Text string
+class MessagingService Instance NotCreatable Service
+m PublishAsync void string any
+m SubscribeAsync RBXScriptConnection string func
 class PVInstance Instance NotCreatable
 m GetPivot CFrame
 class BasePart PVInstance NotCreatable
@@ -103,18 +149,32 @@ class Camera PVInstance
 p CFrame CFrame
 p CameraType Enum.CameraType
 p focus CFrame
+m ViewportPointToRay Ray float float optional<float>
 class Model PVInstance
 p PrimaryPart BasePart
 m MoveTo void Vector3
+class BackpackItem Model NotCreatable
+class Tool BackpackItem
+e Activated
+class Status Model NotCreatable Deprecated
 class WorldRoot Model NotCreatable
 m Raycast optional<RaycastResult> Vector3 Vector3 optional<RaycastParams>
 class Workspace WorldRoot NotCreatable Service
 p CurrentCamera Camera
+class Pages Instance NotCreatable
+r IsFinished bool
+m GetCurrentPage array<any>
+m AdvanceToNextPageAsync void
+class DataStoreVersionPages Pages NotCreatable
 class Path Instance NotCreatable
+r Status Enum.PathStatus
 class Player Instance
 p Character Model
 p DisplayName string
 p Neutral bool
+p UserId number
+p userId number
+m Kick void optional<string>
 m Move void Vector3 optional<bool>
 e CharacterAdded Model
 class PlayerData Instance NotCreatable
@@ -132,19 +192,25 @@ p RequiresLineOfSight bool
 e Triggered Player
 class RunService Instance NotCreatable Service
 m BindToRenderStep void string number func
+m IsStudio bool
 e Heartbeat float
 e PreRender float
 class ServiceProvider Instance NotCreatable
 e Close
 class DataModel ServiceProvider NotCreatable
+r JobId string
+r PlaceId number
 r RunService RunService
 r Workspace Workspace
+m BindToClose void func
 class Stats Instance NotCreatable Service
+class Studio Instance NotCreatable Service
 class Trail Instance
 p Color ColorSequence
 p Transparency NumberSequence
 m Clear void
 class TweenBase Instance NotCreatable
+m Cancel void
 m Pause void
 m Play void
 e Completed Enum.PlaybackState
@@ -160,12 +226,19 @@ p CornerRadius UDim
 class UILayout UIComponent NotCreatable
 class UIGridStyleLayout UILayout NotCreatable
 p SortOrder Enum.SortOrder
+p VerticalAlignment Enum.VerticalAlignment
 class UIListLayout UIGridStyleLayout
 p Padding UDim
+class UIPadding UIComponent
+p PaddingBottom UDim
+p PaddingLeft UDim
+p PaddingTop UDim
 class UserInputService Instance NotCreatable Service
+m GetMouseLocation Vector2
 m IsMouseButtonPressed bool Enum.UserInputType
 e InputBegan InputObject bool
 e InputChanged InputObject bool
+e InputEnded InputObject bool
 class ValueBase Instance NotCreatable
 class IntValue ValueBase
 p Value number
@@ -177,21 +250,29 @@ class WeldConstraint Instance
 p Part0 BasePart
 p Part1 BasePart
 class Wire Instance
+r Connected bool
+enum AutomaticSize X Y
 enum Button
-enum CameraType Scriptable
-enum EasingDirection In Out
-enum EasingStyle Back Quad Spring
+enum CameraType Attach Watch Scriptable
+enum EasingDirection In Out InOut
+enum EasingStyle Sine Back Quad Spring
 enum FilterType Exclude
 enum Font GothamMedium GothamBold GothamBlack
-enum KeyCode Clear Pause One At A B E K M O Q R T X Y Z Left Home Menu Power ButtonX MouseWheel
-enum Material SmoothPlastic Neon Glass
-enum NormalId Top Back Left
+enum InOut
+enum KeyCode Clear Pause One At A B E K L M O Q R T X Y Z Left Home End Break Menu Power Undo ButtonX MouseWheel
+enum Material SmoothPlastic Neon Slate Rock CorrodedMetal Metal Glass
+enum NormalId Top Back Left Bottom
 enum PartType Cylinder
-enum PlaybackState Playing Completed
+enum PathStatus Success
+enum PlaybackState Playing Completed Cancelled
 enum PlayerExitReason
 enum RaycastFilterType Exclude
-enum RenderPriority First Input Camera Character
+enum RenderPriority First Input Camera Character Last
+enum SortDirection
 enum SortOrder Name LayoutOrder
+enum Status
 enum SurfaceType Smooth
-enum TextYAlignment Top
+enum TextXAlignment Left
+enum TextYAlignment Top Bottom
 enum UserInputType MouseButton1 MouseButton2 MouseWheel MouseMovement Touch
+enum VerticalAlignment Top Bottom

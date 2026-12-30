@@ -1,0 +1,3 @@
+# Por este arquivo a CL++ acha as libs: link "pkg:cluaupp/Signal.clp" as Signal
+[package]
+name = "mina"
