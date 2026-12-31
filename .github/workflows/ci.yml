@@ -10,19 +10,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A CL++ vem da release, a mesma que os usuários baixam.
-      - name: Install CL++
-        run: |
-          curl -sSL -o clpp.zip https://github.com/KartzRbx/CLpp/releases/download/v0.1.2/clpp-0.1.2-linux-x64.zip
-          unzip -q clpp.zip -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/clpp-0.1.2-linux-x64/bin/linux-x64" >> "$GITHUB_PATH"
-
-      # O parser, a biblioteca padrão e os programas de teste da CL++.
+      # O compilador, o parser, a biblioteca padrão e os programas de teste da
+      # CL++. O sort com função e o match que sempre responde ainda não saíram
+      # numa release: na 0.1.3, isto volta a ser um download.
       - uses: actions/checkout@v4
         with:
           repository: KartzRbx/CLpp
-          ref: v0.1.2
+          ref: f37ac2da51b5814ba601ff243573b6686d66a914
           path: .clpp
+
+      - name: Keep the built CL++
+        id: clpp
+        uses: actions/cache@v4
+        with:
+          path: .clpp/bootstrap/target/release/clpp-*
+          key: clpp-f37ac2da51b5814ba601ff243573b6686d66a914-${{ runner.os }}
+
+      - name: Build CL++
+        if: steps.clpp.outputs.cache-hit != 'true'
+        run: cargo build --release --manifest-path .clpp/bootstrap/Cargo.toml
+
+      - name: Put CL++ on the path
+        run: |
+          echo "$GITHUB_WORKSPACE/.clpp/bootstrap/target/release" >> "$GITHUB_PATH"
+          echo "CLPP_STD=$GITHUB_WORKSPACE/.clpp/std" >> "$GITHUB_ENV"
 
       - name: Point the clpp package at the checkout
         run: |
@@ -66,7 +77,9 @@ jobs:
           ROJO: ${{ runner.temp }}/luau/rojo
           ROBLOX_TYPES: ${{ runner.temp }}/luau/types.d.luau
         run: |
-          export CLPP_BIN="$RUNNER_TEMP/clpp-0.1.2-linux-x64/bin/linux-x64"
+          # O fim da saída aparece na página da execução, sem precisar do log.
+          exec > >(tee "$RUNNER_TEMP/suite.log") 2>&1
+          trap 'sleep 1; echo "::error title=Equivalence failed::$(tail -15 "$RUNNER_TEMP/suite.log" | tr "\n" "|")"' ERR
           python3 tests/run/equivalence.py --strict --clpp "$GITHUB_WORKSPACE/.clpp"
 
       # O executável, usado de outra pasta e sem as variáveis da CL++.

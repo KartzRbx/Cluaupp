@@ -47,7 +47,8 @@ A pasta de saída tem tudo e pode ir para qualquer lugar: ponha-a no `PATH` e us
 
 ## Rodar pelo código
 
-Precisa da [CL++ 0.1.2+](https://github.com/KartzRbx/CLpp/releases).
+Precisa da [CL++ 0.1.3+](https://github.com/KartzRbx/CLpp/releases), que ainda não
+saiu: até lá, compile o `bootstrap/` do repositório dela.
 
 ```
 clpp-boot --no-check src/cluaupp.clp api                 baixa a lista de classes da Roblox (uma vez)
